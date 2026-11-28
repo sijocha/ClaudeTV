@@ -528,3 +528,21 @@ body[data-nav='left'] .hero-dots { left: calc(50% + var(--nav-w) / 2); }
 .card-compact.card-more b { font-size: 13px; }
 .row-wall .wall .card-more { display: block !important; }
 .row-wall .wall .card-more .card-img { height: 100%; }
+
+/* Mode TV : le bloc titre + description occupe toute la hauteur de la zone bande-annonce */
+.hero-backdrop .hero-content {
+  top: calc(var(--nav-h) + 2vh);
+  height: calc(58vh - var(--nav-h) - 2vh - 56px);
+  width: min(820px, 56vw);
+  display: flex; flex-direction: column; justify-content: center; gap: clamp(10px, 2.2vh, 26px);
+}
+.hero-backdrop .hero-logo { max-height: min(200px, 19vh); max-width: min(560px, 50vw); }
+.hero-backdrop .hero-title { font-size: clamp(40px, 6vw, 96px); }
+.hero-backdrop .hero-meta { font-size: clamp(15px, 1.35vw, 20px); gap: 14px; }
+.hero-backdrop .hero-meta .pill { font-size: 14px; padding: 3px 10px; }
+.hero-backdrop .hero-desc { font-size: clamp(17px, 1.7vw, 25px); line-height: 1.5; -webkit-line-clamp: 4; max-width: 62ch; }
+.hero-backdrop .hero-actions .btn { height: clamp(44px, 5.6vh, 58px); padding: 0 clamp(20px, 2vw, 32px); font-size: clamp(15px, 1.2vw, 18px); }
+.hero-backdrop .hero-actions .round { width: clamp(42px, 5.6vh, 56px); height: clamp(42px, 5.6vh, 56px); }
+.hero-backdrop .hero-hint { font-size: 14px; }
+@media (max-height: 820px) { .hero-backdrop .hero-desc { -webkit-line-clamp: 3; } }
+@media (max-height: 640px) { .hero-backdrop .hero-desc { -webkit-line-clamp: 2; } }
