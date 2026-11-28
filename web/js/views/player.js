@@ -2,7 +2,7 @@
 import { state, enabledAddons, saveProgress } from '../store.js';
 import { fetchSubtitles, backdropOf } from '../stremio.js';
 import { h, icon, toast } from '../ui.js';
-import { serverAvailable, transcodeUrl, attachHls } from '../server.js';
+import { serverAvailable, transcodeUrl, attachHls, proxyUrl, isHls } from '../server.js';
 
 const LANGS = { fre: 'Français', fra: 'Français', fr: 'Français', eng: 'Anglais', en: 'Anglais', spa: 'Espagnol', ger: 'Allemand', ita: 'Italien', por: 'Portugais', ara: 'Arabe', jpn: 'Japonais' };
 
@@ -115,6 +115,7 @@ export function openPlayer({ meta, video, videoId, stream, addonName }) {
 
   let hls = null;
   let transcoding = false;
+  let lastError = '';
   const showError = (why) => {
     err.hidden = false;
     status.textContent = '';
@@ -133,7 +134,7 @@ export function openPlayer({ meta, video, videoId, stream, addonName }) {
     if (transcoding) return showError('Même transcodé par le serveur Stremio, ce fichier ne passe pas. Essaie une autre source ou VLC.');
     transcoding = true;
     if (!(await serverAvailable(true))) {
-      return showError('Le format vidéo ou audio (souvent HEVC, DTS ou AC3 dans un MKV) n’est pas lisible par le navigateur. Lance Stremio sur ce PC : ClaudeFlix utilisera son serveur pour convertir la vidéo à la volée. Sinon, ouvre-la dans VLC.');
+      return showError('Erreur du navigateur : ' + lastError + '. Le format vidéo ou audio (souvent HEVC, DTS ou AC3 dans un MKV) n’est pas lisible par le navigateur, ou le lien a expiré. Lance Stremio sur ce PC : ClaudeFlix utilisera son serveur pour convertir la vidéo à la volée. Sinon, ouvre-la dans VLC.');
     }
     status.textContent = 'Conversion par le serveur Stremio…';
     const resume = v.currentTime || (prev ? prev.pos : 0);
@@ -146,7 +147,12 @@ export function openPlayer({ meta, video, videoId, stream, addonName }) {
       showError('Conversion impossible : ' + e.message);
     }
   }
-  v.addEventListener('error', () => transcode());
+  v.addEventListener('error', () => {
+    const codes = { 1: 'lecture interrompue', 2: 'erreur réseau', 3: 'décodage impossible', 4: 'format non pris en charge ou lien refusé' };
+    lastError = (v.error && codes[v.error.code]) || 'inconnue';
+    if (hls) return; // géré par hls.js
+    transcode();
+  });
   // Fichier annoncé incompatible par l'addon : on vérifie si le navigateur décode quelque chose, sinon on transcode
   if (stream.behaviorHints && stream.behaviorHints.notWebReady) {
     setTimeout(() => {
@@ -155,8 +161,44 @@ export function openPlayer({ meta, video, videoId, stream, addonName }) {
   }
   const origClose = close;
 
-  v.src = url;
-  v.play().catch(() => {});
+  // Démarrage : flux HLS (chaînes TV, certains addons) via hls.js ; en-têtes requis via le relais Stremio
+  async function start() {
+    const headers = stream.behaviorHints && stream.behaviorHints.proxyHeaders && stream.behaviorHints.proxyHeaders.request;
+    const serverOk = await serverAvailable();
+    let src = url;
+    if (headers && Object.keys(headers).length) {
+      if (serverOk) src = proxyUrl(url, headers);
+      else status.textContent = 'Cette source demande des en-têtes spéciaux : lance Stremio sur ce PC si elle ne démarre pas.';
+    }
+    if (isHls(url)) {
+      try {
+        hls = await attachHls(v, src);
+        if (hls) {
+          let retriedViaProxy = false;
+          hls.on('error', async (_, d) => {
+            if (!d.fatal) return;
+            // Échec direct (souvent CORS) : on retente une fois via le relais du serveur Stremio
+            if (!retriedViaProxy && src === url && (await serverAvailable(true))) {
+              retriedViaProxy = true;
+              hls.destroy();
+              src = proxyUrl(url, headers || {});
+              hls = await attachHls(v, src);
+              v.play().catch(() => {});
+              return;
+            }
+            showError(`Le flux ne répond pas (${d.details}). ${serverOk ? '' : 'Lance Stremio sur ce PC pour passer par son relais (indispensable pour beaucoup de chaînes). '}Sinon, essaie une autre source ou VLC.`);
+          });
+        }
+        v.play().catch(() => {});
+        return;
+      } catch (e) {
+        return showError('Lecteur HLS indisponible : ' + e.message);
+      }
+    }
+    v.src = src;
+    v.play().catch(() => {});
+  }
+  start();
 
   // Sous-titres depuis les addons (OpenSubtitles, etc.)
   const extra = {};

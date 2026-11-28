@@ -77,3 +77,16 @@ export async function attachHls(video, url) {
   hls.attachMedia(video);
   return hls;
 }
+
+// Relais du serveur Stremio : ajoute les en-têtes exigés par certaines chaînes (Referer, User-Agent…)
+// et contourne les restrictions CORS. Format : /proxy/d=<origine>&h=<En-tête:valeur>/<chemin>?<requête>
+export function proxyUrl(mediaUrl, headers = {}) {
+  const u = new URL(mediaUrl);
+  const parts = ['d=' + encodeURIComponent(u.origin)];
+  Object.entries(headers || {}).forEach(([k, v]) => parts.push('h=' + encodeURIComponent(`${k}:${v}`)));
+  return `${serverBase()}/proxy/${parts.join('&')}${u.pathname}${u.search}`;
+}
+
+export function isHls(url) {
+  return /\.m3u8(\?|$)/i.test(url) || /\/hls\/|format=m3u8|type=m3u8/i.test(url);
+}
