@@ -510,3 +510,11 @@ body:not(.gamepad) .vkb.auto-hide { display: none; }
 
 /* Lecteur : statut du serveur */
 .player-status { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #fff; text-align: center; font-size: 15px; pointer-events: none; text-shadow: 0 2px 8px #000; }
+
+/* Indicateurs des extraits mis en avant : plus gros et centrés */
+.hero-dots { left: 50%; right: auto; transform: translateX(-50%); bottom: 16%; gap: 12px; z-index: 3; }
+.dot { width: 16px; height: 16px; border-radius: 16px; background: color-mix(in srgb, var(--text) 40%, transparent); box-shadow: 0 2px 10px rgba(0,0,0,.5); }
+.dot.active { width: 52px; }
+.dot:hover { background: var(--text); }
+.hero-backdrop .hero-dots { top: calc(58vh - 40px); bottom: auto; }
+body[data-nav='left'] .hero-dots { left: calc(50% + var(--nav-w) / 2); }
