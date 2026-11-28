@@ -190,15 +190,37 @@ function hero(slot, pool) {
       muteBtn.onclick = toggleMute;
       el.__toggleMute = toggleMute;
       setTimeout(() => my === token && el.classList.add('trailer-on'), 4000);
-      scheduleNext(Math.max(interval, 45000));
+      scheduleNext(interval + 2500); // + temps de démarrage du lecteur
     }, delay);
   }
 
+  // Reprise du défilement automatique quand on quitte les tuiles
+  let resumeTimer = null;
+  const resumeSoon = () => {
+    clearTimeout(resumeTimer);
+    resumeTimer = setTimeout(() => {
+      const a = document.activeElement;
+      const onCard = a && a.classList && a.classList.contains('card') && a.closest('.home');
+      const hoverRows = document.querySelector('.home .rows:hover');
+      if (controlled && !onCard && !hoverRows && document.body.contains(el)) {
+        controlled = false;
+        showIndex(idx);
+      }
+    }, 3500);
+  };
+  const onFocusIn = (e) => {
+    if (!(e.target.classList && e.target.classList.contains('card'))) resumeSoon();
+  };
+  const rowsEl = document.querySelector('.home .rows');
+
   if (backdropMode) {
     setFocusHandler((meta) => {
+      clearTimeout(resumeTimer);
       controlled = true;
       show(meta, true);
     });
+    document.addEventListener('focusin', onFocusIn);
+    rowsEl && rowsEl.addEventListener('mouseleave', resumeSoon);
   }
   showIndex(0);
 
@@ -214,6 +236,8 @@ function hero(slot, pool) {
       clearTimeout(trailerTimer);
       token++;
       setFocusHandler(null);
+      clearTimeout(resumeTimer);
+      document.removeEventListener('focusin', onFocusIn);
       document.removeEventListener('keydown', onKey);
       obs.disconnect();
     }

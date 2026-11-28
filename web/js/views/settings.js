@@ -115,7 +115,8 @@ function home(body) {
     section('Position du menu', navChoice),
     section('Header de l’accueil',
       toggle('hero', 'Afficher le header', 'Grand bandeau avec des propositions qui défilent'),
-      range('heroInterval', 'Défilement toutes les', 4, 30, 1, ' s'),
+      range('heroInterval', 'Durée de chaque extrait / défilement', 10, 120, 5, ' s'),
+      h('p', { class: 'muted small' }, 'Au repos, le header enchaîne les extraits. Dès qu’une tuile est sélectionnée, c’est son extrait qui passe ; le défilement reprend quelques secondes après avoir quitté les tuiles.'),
       toggle('heroTrailer', 'Bande-annonce en fond du header'),
       h('p', { class: 'muted small' }, 'Choisis les catalogues qui alimentent le header dans l’onglet Catalogues (étoile).')
     ),

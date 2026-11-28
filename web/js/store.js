@@ -42,7 +42,7 @@ const DEFAULT_SETTINGS = {
   cardStyle: 'poster',
   cardSize: 'M', // S | M | L
   hero: true,
-  heroInterval: 9,
+  heroInterval: 30,
   heroTrailer: true,
   focusTrailer: true,
   previewMode: 'backdrop', // backdrop (fond plein écran, façon TV) | popup (carte agrandie)
@@ -75,6 +75,13 @@ export const state = {
   progress: saved.progress || {}, // videoId -> { id, type, name, poster, pos, dur, t, season, episode }
   firstRun: !saved.addons,
 };
+
+// Migration v4 : durée des extraits du header
+if (!state.settings.intervalV4) {
+  if (state.settings.heroInterval < 15) state.settings.heroInterval = 30;
+  state.settings.intervalV4 = true;
+  setTimeout(() => save(), 0);
+}
 
 // Migration v3 : aperçu dans la moitié haute de l'écran (plus dans la tuile)
 if (!state.settings.backdropV3) {
