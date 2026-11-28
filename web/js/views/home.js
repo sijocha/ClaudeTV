@@ -123,7 +123,7 @@ function hero(slot, pool) {
       ? h('div', { class: 'hero-hint muted small' }, 'Entrée : ouvrir la fiche · M : son · F : plein écran')
       : h('div', { class: 'hero-actions' },
           h('a', { class: 'btn primary', href: '#' + detailPath(meta) + '?play=1', 'data-focus': '1' }, icon('play'), 'Lecture'),
-          h('a', { class: 'btn', href: '#' + detailPath(meta), 'data-focus': '1' }, icon('info'), 'Plus d’infos'),
+          h('a', { class: 'btn', href: '#' + detailPath(meta) + '?info=1', 'data-focus': '1' }, icon('info'), 'Plus d’infos'),
           h('button', {
             class: 'round ghost', 'data-focus': '1', title: 'Ma liste',
             onclick: (e) => {

@@ -139,3 +139,67 @@ export function clearTrailerCache() {
     /* ignore */
   }
 }
+
+// Casting (photos), équipe, recommandations et fiche technique depuis TMDB, dans la langue choisie.
+const extrasCache = new Map();
+export function getTmdbExtras(meta) {
+  if (!state.settings.tmdbKey.trim() || !meta) return Promise.resolve(null);
+  const lang = state.settings.trailerLang || 'fr';
+  const k = lang + ':' + meta.id;
+  if (extrasCache.has(k)) return extrasCache.get(k);
+  const p = (async () => {
+    let hit = null;
+    const m = /^tmdb:(movie|tv):(\d+)/.exec(meta.id);
+    if (m) hit = { kind: m[1], id: m[2] };
+    else hit = await tmdbFind(meta);
+    if (!hit) return null;
+    const d = await tmdbGet(`/${hit.kind}/${hit.id}`, { language: lang, append_to_response: 'credits,recommendations,similar' });
+    const img = (path, size = 'w185') => (path ? `https://image.tmdb.org/t/p/${size}${path}` : null);
+    const crew = (d.credits && d.credits.crew) || [];
+    const recoSrc = (d.recommendations && d.recommendations.results && d.recommendations.results.length ? d.recommendations.results : (d.similar && d.similar.results) || []);
+    return {
+      overview: d.overview || null,
+      tagline: d.tagline || null,
+      genres: (d.genres || []).map((g) => g.name),
+      cast: ((d.credits && d.credits.cast) || []).slice(0, 20).map((c) => ({ name: c.name, character: c.character, photo: img(c.profile_path) })),
+      directors: crew.filter((c) => c.job === 'Director').map((c) => c.name),
+      writers: [...new Set(crew.filter((c) => ['Screenplay', 'Writer', 'Novel', 'Story'].includes(c.job)).map((c) => c.name))].slice(0, 4),
+      creators: (d.created_by || []).map((c) => c.name),
+      composer: crew.filter((c) => c.job === 'Original Music Composer').map((c) => c.name),
+      release: d.release_date || d.first_air_date || null,
+      runtime: d.runtime || (d.episode_run_time && d.episode_run_time[0]) || null,
+      countries: (d.production_countries || []).map((c) => c.name),
+      language: d.original_language || null,
+      status: d.status || null,
+      studios: (d.networks && d.networks.length ? d.networks : d.production_companies || []).slice(0, 3).map((c) => c.name),
+      seasons: d.number_of_seasons || null,
+      episodes: d.number_of_episodes || null,
+      vote: d.vote_average ? Math.round(d.vote_average * 10) / 10 : null,
+      budget: d.budget || null,
+      revenue: d.revenue || null,
+      recommendations: recoSrc.slice(0, 20).map((r) => ({
+        id: `tmdb:${hit.kind}:${r.id}`,
+        type: hit.kind === 'tv' ? 'series' : 'movie',
+        name: r.title || r.name,
+        poster: img(r.poster_path, 'w342'),
+        background: img(r.backdrop_path, 'w780'),
+        releaseInfo: (r.release_date || r.first_air_date || '').slice(0, 4),
+        imdbRating: r.vote_average ? (Math.round(r.vote_average * 10) / 10).toString() : null,
+        description: r.overview,
+      })),
+    };
+  })().catch((e) => {
+    console.warn('tmdb extras', e);
+    return null;
+  });
+  extrasCache.set(k, p);
+  return p;
+}
+
+// Convertit un identifiant TMDB (recommandations) en identifiant IMDb utilisable par les addons
+export async function resolveTmdbId(id) {
+  const m = /^tmdb:(movie|tv):(\d+)/.exec(id);
+  if (!m || !state.settings.tmdbKey.trim()) return null;
+  const ext = await tmdbGet(`/${m[1]}/${m[2]}/external_ids`);
+  return ext.imdb_id || null;
+}

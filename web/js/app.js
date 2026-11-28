@@ -190,7 +190,9 @@ onChange((what) => {
 
 // --- Navigation au clavier / télécommande (flèches) ---
 function focusables() {
-  return [...document.querySelectorAll('[data-focus], .player button, .modal button')].filter((el) => {
+  // Dans une surcouche (lecteur, bande-annonce, sources), la navigation reste à l'intérieur
+  const scope = document.querySelector('.player') || document.querySelector('.modal') || document.querySelector('.sources') || document;
+  return [...scope.querySelectorAll('[data-focus], .player button, .modal button')].filter((el) => {
     if (el.disabled || el.closest('[hidden]')) return false;
     const r = el.getBoundingClientRect();
     return r.width > 0 && r.height > 0;

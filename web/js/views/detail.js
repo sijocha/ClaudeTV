@@ -1,14 +1,27 @@
-// Fiche film / série : fond + bande-annonce, infos, saisons/épisodes, sources.
+// Fiche film / série façon Nuvio : en-tête (bande-annonce), épisodes, casting, recommandations, infos,
+// et sources en plein écran groupées par addon.
 import { state, enabledAddons, toggleLibrary } from '../store.js';
-import { fetchMeta, fetchStreams, backdropOf, logoOf } from '../stremio.js';
-import { getTrailer, getLocalInfo } from '../trailers.js';
-import { h, icon, toast, trailerLayer, ytCommand, ytEmbedUrl, emptyState, row } from '../ui.js';
+import { fetchMeta, fetchStreams, backdropOf, logoOf, supports } from '../stremio.js';
+import { getTrailer, getTmdbExtras, resolveTmdbId } from '../trailers.js';
+import { h, icon, toast, trailerLayer, ytCommand, ytEmbedUrl, emptyState, row, go } from '../ui.js';
 import { openPlayer } from './player.js';
 import { serverAvailable, torrentUrl } from '../server.js';
+
+const LANG_NAMES = { fr: 'Français', en: 'Anglais', es: 'Espagnol', de: 'Allemand', it: 'Italien', ja: 'Japonais', ko: 'Coréen', zh: 'Chinois', pt: 'Portugais', ru: 'Russe', hi: 'Hindi' };
 
 export async function renderDetail(root, type, id, query) {
   const page = h('div', { class: 'page detail' }, h('div', { class: 'loader center' }, 'Chargement…'));
   root.append(page);
+
+  // Recommandation TMDB : on retrouve l'identifiant IMDb pour interroger les addons
+  if (id.startsWith('tmdb:')) {
+    const imdb = await resolveTmdbId(id).catch(() => null);
+    if (imdb) {
+      location.replace(`#/detail/${type}/${imdb}`);
+      return;
+    }
+  }
+
   const meta = await fetchMeta(enabledAddons(), type, id);
   if (!document.body.contains(page)) return;
   if (!meta) {
@@ -22,33 +35,38 @@ export async function renderDetail(root, type, id, query) {
   const logo = logoOf(meta);
   const lib = !!state.library[meta.id];
   const muteBtn = h('button', { class: 'round ghost', title: 'Son', 'data-focus': '1', hidden: true }, icon(muted ? 'volumeOff' : 'volumeOn'));
-
-  const streamsPanel = h('aside', { class: 'streams-panel' });
   const trailerBtn = h('button', { class: 'btn', 'data-focus': '1', hidden: true }, icon('movie'), 'Bande-annonce');
 
   const videos = (meta.videos || []).filter((v) => v.season !== undefined || v.episode !== undefined);
   const isSeries = meta.type === 'series' && videos.length > 0;
+  const body = h('div', { class: 'detail-body' });
 
-  const playMain = () => {
-    if (isSeries) {
-      const firstUnwatched = videos.find((v) => (v.season || 0) > 0) || videos[0];
-      openStreams(meta, firstUnwatched);
-    } else openStreams(meta, null);
+  const openSources = (video) => renderSources(meta, video);
+  const scrollTo = (sel) => {
+    const el = body.querySelector(sel);
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      const f = el.querySelector('[data-focus]');
+      if (f) setTimeout(() => f.focus({ preventScroll: true }), 400);
+    }
   };
 
+  const desc = h('p', { class: 'detail-desc' }, meta.description || '');
+  const metaLine = h('div', { class: 'hero-meta' },
+    meta.imdbRating ? h('span', { class: 'rating' }, icon('star'), meta.imdbRating) : null,
+    meta.releaseInfo || meta.year ? h('span', {}, meta.releaseInfo || meta.year) : null,
+    meta.runtime ? h('span', {}, meta.runtime) : null,
+    h('span', { class: 'pill' }, meta.type === 'series' ? 'Série' : 'Film'),
+    h('span', { class: 'muted genres' }, (meta.genres || []).join(' • '))
+  );
   const info = h('div', { class: 'detail-info' },
     logo ? h('img', { class: 'detail-logo', src: logo, alt: meta.name, onerror: (e) => e.target.replaceWith(h('h1', { class: 'detail-title' }, meta.name)) }) : h('h1', { class: 'detail-title' }, meta.name),
-    h('div', { class: 'hero-meta' },
-      meta.imdbRating ? h('span', { class: 'rating' }, icon('star'), meta.imdbRating) : null,
-      meta.releaseInfo || meta.year ? h('span', {}, meta.releaseInfo || meta.year) : null,
-      meta.runtime ? h('span', {}, meta.runtime) : null,
-      h('span', { class: 'pill' }, meta.type === 'series' ? 'Série' : 'Film'),
-      meta.genres ? h('span', { class: 'muted' }, meta.genres.join(' • ')) : null
-    ),
-    h('p', { class: 'detail-desc' }, meta.description || ''),
+    metaLine,
+    desc,
     h('div', { class: 'hero-actions' },
-      h('button', { class: 'btn primary', 'data-focus': '1', onclick: playMain }, icon('play'), isSeries ? 'Épisodes & sources' : 'Lecture'),
+      h('button', { class: 'btn primary', 'data-focus': '1', onclick: () => (isSeries ? scrollTo('.episodes-section') : openSources(null)) }, icon('play'), isSeries ? 'Épisodes' : 'Lecture'),
       trailerBtn,
+      h('button', { class: 'btn', 'data-focus': '1', onclick: () => scrollTo('.more-info') }, icon('info'), 'Plus d’infos'),
       h('button', {
         class: 'round ghost', 'data-focus': '1', title: 'Ma liste',
         onclick: (e) => {
@@ -58,19 +76,37 @@ export async function renderDetail(root, type, id, query) {
         },
       }, icon(lib ? 'check' : 'plus')),
       muteBtn
-    ),
-    credits(meta)
+    )
   );
 
-  const body = h('div', { class: 'detail-body' });
-  page.replaceChildren(bg, h('div', { class: 'detail-shade' }), h('div', { class: 'detail-top' }, info), body, streamsPanel);
+  page.replaceChildren(bg, h('div', { class: 'detail-shade' }), h('div', { class: 'detail-top' }, info), body);
 
-  getLocalInfo(meta).then((fr) => {
-    if (!fr || !document.body.contains(page)) return;
-    const d = page.querySelector('.detail-desc');
-    if (fr.overview && d) d.textContent = fr.overview;
+  // Épisodes
+  if (isSeries) body.append(episodes(meta, videos, (v) => openSources(v)));
+
+  // Sections « Plus d'infos » : casting, recommandations, fiche technique
+  const castSlot = h('section', { class: 'detail-section cast-section' });
+  const recoSlot = h('div', { class: 'reco-slot' });
+  const factsSlot = h('section', { class: 'detail-section facts-section' });
+  body.append(h('div', { class: 'more-info' }, castSlot, recoSlot, factsSlot));
+  drawCast(castSlot, (meta.cast || []).map((n) => ({ name: n })));
+  drawFacts(factsSlot, meta, null);
+
+  getTmdbExtras(meta).then((x) => {
+    if (!document.body.contains(page)) return;
+    if (!x) {
+      if (!state.settings.tmdbKey) recoSlot.append(h('p', { class: 'muted small hint-tmdb' }, 'Ajoute ta clé TMDB (Réglages › Accueil & menu) pour le casting avec photos, les recommandations et les résumés en français.'));
+      return;
+    }
+    if (x.overview) desc.textContent = x.overview;
+    if (x.genres.length) metaLine.querySelector('.genres').textContent = x.genres.join(' • ');
+    if (x.tagline) desc.before(h('p', { class: 'detail-tagline' }, x.tagline));
+    if (x.cast.length) drawCast(castSlot, x.cast);
+    if (x.recommendations.length) recoSlot.replaceChildren(row('Recommandés', x.recommendations, { style: 'poster' }));
+    drawFacts(factsSlot, meta, x);
   });
 
+  // Bande-annonce (fond + bouton)
   getTrailer(meta).then((tr) => {
     if (!tr || !document.body.contains(page)) return;
     trailerBtn.hidden = false;
@@ -91,34 +127,67 @@ export async function renderDetail(root, type, id, query) {
     }, Math.max(1, state.settings.trailerDelay) * 1000 + 1000);
   });
 
-  if (isSeries) body.append(episodes(meta, videos, (v) => openStreams(meta, v)));
-
-  if (meta.links) {
-    const similar = meta.links.filter((l) => l.category === 'Similar' || l.category === 'similar');
-    if (similar.length) body.append(h('p', { class: 'muted small' }, 'Similaires : ', similar.map((l) => l.name).join(', ')));
-  }
-
-  function openStreams(meta, video) {
-    page.classList.add('streams-open');
-    renderStreams(streamsPanel, meta, video, () => page.classList.remove('streams-open'));
-  }
-
-  if (query.get('play') === '1') playMain();
+  if (query.get('play') === '1') isSeries ? setTimeout(() => scrollTo('.episodes-section'), 300) : openSources(null);
+  if (query.get('info') === '1') setTimeout(() => scrollTo('.more-info'), 500);
   if (query.get('resume')) {
     const vid = query.get('resume');
-    const v = videos.find((x) => x.id === vid) || null;
-    openStreams(meta, v);
+    openSources(videos.find((x) => x.id === vid) || null);
   }
 }
 
-function credits(meta) {
-  const parts = [];
-  const cast = meta.cast || (meta.credits_cast || []).map((c) => c.name);
-  const director = meta.director || [];
-  if (cast && cast.length) parts.push(h('div', {}, h('span', { class: 'muted' }, 'Avec : '), cast.slice(0, 6).join(', ')));
-  if (director && director.length) parts.push(h('div', {}, h('span', { class: 'muted' }, 'Réalisation : '), [].concat(director).join(', ')));
-  if (meta.writer && meta.writer.length) parts.push(h('div', {}, h('span', { class: 'muted' }, 'Scénario : '), [].concat(meta.writer).join(', ')));
-  return parts.length ? h('div', { class: 'credits' }, parts) : null;
+function initials(name) {
+  return (name || '?').split(/\s+/).map((p) => p[0]).slice(0, 2).join('').toUpperCase();
+}
+
+function drawCast(slot, cast) {
+  if (!cast.length) return slot.replaceChildren();
+  slot.replaceChildren(
+    h('h2', {}, 'Casting'),
+    h('div', { class: 'cast-track' },
+      cast.map((c) => h('div', { class: 'person', 'data-focus': '1', tabindex: '0' },
+        h('div', { class: 'person-photo' }, c.photo ? h('img', { src: c.photo, alt: '', loading: 'lazy', onerror: (e) => e.target.replaceWith(h('span', {}, initials(c.name))) }) : h('span', {}, initials(c.name))),
+        h('b', {}, c.name),
+        c.character ? h('small', { class: 'muted' }, c.character) : null
+      ))
+    )
+  );
+}
+
+function fmtDate(d) {
+  try {
+    return new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+  } catch (e) {
+    return d;
+  }
+}
+function fmtMoney(n) {
+  return n ? (n / 1e6).toLocaleString('fr-FR', { maximumFractionDigits: 0 }) + ' M$' : null;
+}
+
+function drawFacts(slot, meta, x) {
+  const facts = [
+    ['Réalisation', (x && x.directors.length ? x.directors : [].concat(meta.director || [])).join(', ')],
+    ['Création', x && x.creators.length ? x.creators.join(', ') : ''],
+    ['Scénario', (x && x.writers.length ? x.writers : [].concat(meta.writer || [])).join(', ')],
+    ['Musique', x && x.composer.length ? x.composer.join(', ') : ''],
+    ['Sortie', x && x.release ? fmtDate(x.release) : meta.released ? fmtDate(meta.released) : meta.releaseInfo || ''],
+    ['Durée', x && x.runtime ? `${Math.floor(x.runtime / 60) ? Math.floor(x.runtime / 60) + ' h ' : ''}${x.runtime % 60} min` : meta.runtime || ''],
+    ['Saisons', x && x.seasons ? `${x.seasons} saison${x.seasons > 1 ? 's' : ''}${x.episodes ? ` · ${x.episodes} épisodes` : ''}` : ''],
+    ['Statut', x && x.status ? ({ 'Returning Series': 'En cours', Ended: 'Terminée', Canceled: 'Annulée', Released: 'Sorti', 'In Production': 'En production' }[x.status] || x.status) : ''],
+    ['Pays', x && x.countries.length ? x.countries.join(', ') : meta.country || ''],
+    ['Langue originale', x && x.language ? LANG_NAMES[x.language] || x.language.toUpperCase() : ''],
+    [meta.type === 'series' ? 'Chaîne' : 'Studio', x && x.studios.length ? x.studios.join(', ') : ''],
+    ['Note IMDb', meta.imdbRating ? `${meta.imdbRating} / 10` : ''],
+    ['Note TMDB', x && x.vote ? `${x.vote} / 10` : ''],
+    ['Récompenses', meta.awards || ''],
+    ['Budget', x ? fmtMoney(x.budget) : ''],
+    ['Recettes', x ? fmtMoney(x.revenue) : ''],
+  ].filter(([, v]) => v);
+  if (!facts.length) return slot.replaceChildren();
+  slot.replaceChildren(
+    h('h2', {}, 'Infos'),
+    h('dl', { class: 'facts' }, facts.map(([k, v]) => h('div', { class: 'fact' }, h('dt', {}, k), h('dd', {}, v))))
+  );
 }
 
 function episodes(meta, videos, onPick) {
@@ -153,93 +222,200 @@ function episodes(meta, videos, onPick) {
     );
   }
   draw(current);
-  return h('section', { class: 'episodes-section' }, h('h2', {}, 'Épisodes'), select, list);
+  return h('section', { class: 'detail-section episodes-section' }, h('h2', {}, 'Épisodes'), select, list);
 }
 
-function parseQuality(s) {
-  const t = `${s.name || ''} ${s.title || ''} ${s.description || ''}`;
-  if (/2160|4k|uhd/i.test(t)) return '4K';
-  if (/1080/.test(t)) return '1080p';
-  if (/720/.test(t)) return '720p';
-  if (/480|sd\b/i.test(t)) return 'SD';
-  return '';
+// ---------- Analyse d'une source (titre / description fournis par l'addon) ----------
+export function parseStream(s) {
+  const bh = s.behaviorHints || {};
+  const text = [s.name, s.title, s.description, bh.filename].filter(Boolean).join('\n');
+  const t = text.replace(/[._]/g, ' ');
+  const tags = [];
+  const has = (re) => re.test(t);
+  const quality = has(/2160p|\b4k\b|\buhd\b/i) ? '4K' : has(/1080p|\bfhd\b/i) ? '1080p' : has(/720p/i) ? '720p' : has(/480p|576p|\bsd\b/i) ? 'SD' : '';
+  const hdr = has(/\b(dv|dovi|dolby ?vision)\b/i) ? (has(/hdr/i) ? 'DV · HDR' : 'DV') : has(/hdr10\+|hdr10plus/i) ? 'HDR10+' : has(/\bhdr/i) ? 'HDR' : '';
+  if (has(/remux/i)) tags.push('REMUX');
+  else if (has(/blu-?ray|bdrip|brrip/i)) tags.push('BluRay');
+  else if (has(/web-?dl/i)) tags.push('WEB-DL');
+  else if (has(/web-?rip/i)) tags.push('WEBRip');
+  else if (has(/hdtv/i)) tags.push('HDTV');
+  else if (has(/\b(cam|hdcam|telesync)\b/i)) tags.push('CAM');
+  const codec = has(/\bav1\b/i) ? 'AV1' : has(/x265|hevc|h ?265/i) ? 'HEVC' : has(/x264|h ?264|\bavc\b/i) ? 'H.264' : '';
+  if (codec) tags.push(codec);
+  const audio = has(/atmos/i) ? 'Atmos' : has(/truehd/i) ? 'TrueHD' : has(/dts-?hd|dts ?x|\bdts\b/i) ? 'DTS' : has(/\b(ddp|dd\+|eac3|e-ac-3)/i) ? 'DD+' : has(/\b(ac3|dd5|dd 5)/i) ? 'AC3' : has(/\baac\b/i) ? 'AAC' : '';
+  if (audio) tags.push(audio);
+  const ch = /\b([257]\.[01])\b/.exec(t);
+  if (ch) tags.push(ch[1]);
+  const langs = [];
+  if (/\bmulti\b/i.test(t)) langs.push('MULTI');
+  if (/\b(truefrench|vff)\b/i.test(t)) langs.push('VFF');
+  else if (/\bvfq\b/i.test(t)) langs.push('VFQ');
+  else if (/\b(french|vf|vf2|vfi)\b/i.test(t) || /🇫🇷/.test(text)) langs.push('VF');
+  if (/\bvostfr\b/i.test(t)) langs.push('VOSTFR');
+  if (/🇬🇧|🇺🇸|\benglish\b/i.test(text) && !langs.includes('MULTI')) langs.push('EN');
+  const sizeM = /(\d+(?:[.,]\d+)?)\s?(TB|To|GB|Go|GiB|MB|Mo|MiB)\b/i.exec(text);
+  const unit = sizeM ? ({ t: 'To', g: 'Go', m: 'Mo' }[sizeM[2][0].toLowerCase()]) : '';
+  const size = sizeM ? `${sizeM[1].replace(',', '.')} ${unit}` : '';
+  const seedM = /👤\s?(\d+)|seed(?:er)?s?[:\s]+(\d+)/i.exec(text);
+  const seeders = seedM ? Number(seedM[1] || seedM[2]) : null;
+  const cached = /⚡|\[(RD|AD|TB|PM|DL|OC|ED|PKP)\+\]|\bcached\b|instant/i.test(text);
+  const fr = langs.some((l) => ['MULTI', 'VFF', 'VFQ', 'VF'].includes(l));
+  const kind = s.url ? 'direct' : s.infoHash ? 'torrent' : s.ytId ? 'youtube' : s.externalUrl ? 'lien' : '?';
+  // Ligne principale : nom de fichier si connu, sinon première ligne utile
+  const lines = (s.title || s.description || '').split('\n').map((l) => l.trim()).filter(Boolean);
+  const main = bh.filename || lines[0] || (s.name || '').replace(/\n/g, ' ');
+  const rest = lines.filter((l) => l !== main).slice(0, 3);
+  return { quality, hdr, tags, langs, size, seeders, cached, fr, kind, main, rest };
 }
 
-function renderStreams(panel, meta, video, onClose) {
+// ---------- Sources en plein écran, séparées par addon ----------
+function renderSources(meta, video) {
+  document.querySelector('.sources')?.remove();
   const videoId = video ? video.id : meta.id;
-  const label = video ? `S${video.season} · E${video.episode}${video.name || video.title ? ' — ' + (video.name || video.title) : ''}` : meta.name;
-  const list = h('div', { class: 'streams-list' });
-  const status = h('div', { class: 'streams-status muted' }, 'Recherche des sources…');
-  const filterBar = h('div', { class: 'stream-filters' });
-  panel.replaceChildren(
-    h('div', { class: 'streams-head' },
-      h('div', {}, h('small', { class: 'muted' }, 'Sources'), h('h3', {}, label)),
-      h('button', { class: 'round ghost', 'data-focus': '1', onclick: onClose, title: 'Fermer' }, icon('close'))
+  const label = video ? `S${video.season} · É${video.episode}${video.name || video.title ? ' — ' + (video.name || video.title) : ''}` : meta.releaseInfo || '';
+  const addons = enabledAddons().filter((a) => supports(a.manifest, 'stream', meta.type, videoId));
+
+  const view = { addon: 'all', quality: 'Toutes', frOnly: false };
+  const results = new Map(addons.map((a) => [a.manifest.id, { addon: a, streams: [], status: 'loading', error: null }]));
+
+  const side = h('nav', { class: 'src-addons' });
+  const filters = h('div', { class: 'src-filters' });
+  const list = h('div', { class: 'src-list' });
+  const close = () => {
+    overlay.classList.remove('open');
+    document.removeEventListener('keydown', onKey, true);
+    setTimeout(() => overlay.remove(), 250);
+    const back = document.querySelector('.detail .hero-actions [data-focus]');
+    if (back) back.focus({ preventScroll: true });
+  };
+  const onKey = (e) => {
+    if (document.querySelector('.player')) return;
+    if (e.key === 'Escape' || (e.key === 'Backspace' && !/input|textarea/i.test(e.target.tagName || ''))) {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+    }
+  };
+
+  const overlay = h('div', { class: 'sources' },
+    h('div', { class: 'src-bg' }, h('img', { src: backdropOf(meta), alt: '' })),
+    h('header', { class: 'src-head' },
+      h('button', { class: 'round ghost', 'data-focus': '1', onclick: close, title: 'Retour' }, icon('left')),
+      meta.poster ? h('img', { class: 'src-poster', src: meta.poster, alt: '' }) : null,
+      h('div', { class: 'src-title' }, h('small', { class: 'muted' }, 'Sources'), h('h2', {}, meta.name), label ? h('span', { class: 'muted' }, label) : null)
     ),
-    filterBar,
-    status,
-    list
+    h('div', { class: 'src-main' }, side, h('div', { class: 'src-content' }, filters, list))
   );
-  const all = [];
-  let active = 'Toutes';
-  const addons = enabledAddons();
-  let pending = addons.filter((a) => (a.manifest.resources || []).some((r) => (typeof r === 'string' ? r : r.name) === 'stream')).length;
-  if (!pending) {
-    status.textContent = 'Aucun addon de sources installé (ex. AIOStreams, Torrentio…).';
+  document.body.append(overlay);
+  document.addEventListener('keydown', onKey, true);
+  requestAnimationFrame(() => overlay.classList.add('open'));
+
+  if (!addons.length) {
+    list.append(emptyState('Aucun addon de sources', 'Installe un addon de sources (AIOStreams, Lumio, Torrentio…) dans Réglages › Addons.'));
     return;
   }
 
-  function draw() {
-    const qualities = ['Toutes', ...new Set(all.map((x) => x.q).filter(Boolean))];
-    filterBar.replaceChildren(...qualities.map((q) => h('button', { class: 'chip' + (q === active ? ' active' : ''), 'data-focus': '1', onclick: () => { active = q; draw(); } }, q)));
-    const shown = all.filter((x) => active === 'Toutes' || x.q === active);
-    list.replaceChildren(
-      ...shown.map(({ addon, s, q }) => {
-        const playable = !!s.url || !!s.infoHash;
-        const kind = s.url ? (s.behaviorHints && s.behaviorHints.notWebReady ? 'compat ?' : 'direct') : s.infoHash ? 'torrent' : s.ytId ? 'YouTube' : s.externalUrl ? 'lien' : '?';
-        return h('button', { class: 'stream' + (playable ? '' : ' unplayable'), 'data-focus': '1', onclick: () => pick(addon, s) },
-          h('div', { class: 'stream-name' }, (s.name || addon.manifest.name).split('\n').map((l) => h('span', {}, l))),
-          h('div', { class: 'stream-title' }, (s.title || s.description || '').split('\n').filter(Boolean).map((l) => h('span', {}, l))),
-          h('div', { class: 'stream-tags' }, q ? h('span', { class: 'pill' }, q) : null, h('span', { class: 'pill ghost' }, kind))
-        );
-      })
+  const QORDER = { '4K': 0, '1080p': 1, '720p': 2, SD: 3, '': 4 };
+  const sorted = (items) => items.sort((a, b) => (b.p.cached - a.p.cached) || (QORDER[a.p.quality] - QORDER[b.p.quality]) || ((b.p.seeders || 0) - (a.p.seeders || 0)));
+  const visible = (r) => r.streams.filter((x) => (view.quality === 'Toutes' || x.p.quality === view.quality) && (!view.frOnly || x.p.fr));
+
+  function drawSide() {
+    const all = [...results.values()];
+    const total = all.reduce((n, r) => n + visible(r).length, 0);
+    const loading = all.some((r) => r.status === 'loading');
+    const btn = (key, name, count, status, logo) =>
+      h('button', { class: 'src-addon' + (view.addon === key ? ' active' : ''), 'data-focus': '1', 'data-key': key, onclick: () => { view.addon = key; drawAll(); } },
+        logo ? h('img', { src: logo, alt: '', onerror: (e) => e.target.remove() }) : h('span', { class: 'src-addon-ico' }, icon(key === 'all' ? 'list' : 'puzzle')),
+        h('span', { class: 'src-addon-name' }, name),
+        status === 'loading' ? h('i', { class: 'spinner' }) : status === 'error' ? h('em', { class: 'src-err' }, '!') : h('em', {}, String(count))
+      );
+    side.replaceChildren(
+      btn('all', 'Toutes', total, loading ? 'loading' : 'ok'),
+      ...all.map((r) => btn(r.addon.manifest.id, r.addon.manifest.name, visible(r).length, r.status, r.addon.manifest.logo))
     );
   }
 
-  function pick(addon, s) {
-    if (s.url) {
-      openPlayer({ meta, video, videoId, stream: s, addonName: addon.manifest.name });
-    } else if (s.ytId) {
-      trailerModal(s.ytId, true);
-    } else if (s.externalUrl) {
-      window.open(s.externalUrl, '_blank', 'noopener');
-    } else if (s.infoHash) {
-      playTorrent(addon, s);
+  function drawFilters() {
+    const allStreams = [...results.values()].flatMap((r) => r.streams);
+    const qs = ['Toutes', ...['4K', '1080p', '720p', 'SD'].filter((q) => allStreams.some((x) => x.p.quality === q))];
+    filters.replaceChildren(
+      ...qs.map((q) => h('button', { class: 'chip' + (view.quality === q ? ' active' : ''), 'data-focus': '1', 'data-key': 'q' + q, onclick: () => { view.quality = q; drawAll(); } }, q)),
+      allStreams.some((x) => x.p.fr) ? h('button', { class: 'chip' + (view.frOnly ? ' active' : ''), 'data-focus': '1', 'data-key': 'fr', onclick: () => { view.frOnly = !view.frOnly; drawAll(); } }, '🇫🇷 Français') : null
+    );
+  }
+
+  function streamRow(addon, s, p, i) {
+    return h('button', { class: `src-item q-${(p.quality || 'na').toLowerCase()}${p.kind === 'torrent' ? ' is-torrent' : ''}`, 'data-focus': '1', 'data-key': addon.manifest.id + ':' + i, onclick: () => pick(addon, s) },
+      h('div', { class: 'src-q' }, h('b', {}, p.quality || '—'), p.hdr ? h('small', {}, p.hdr) : null),
+      h('div', { class: 'src-body' },
+        h('div', { class: 'src-name' }, p.main),
+        p.rest.length ? h('div', { class: 'src-rest muted' }, p.rest.join(' · ')) : null,
+        h('div', { class: 'src-tags' },
+          p.cached ? h('span', { class: 'tag ok' }, '⚡ En cache') : null,
+          p.langs.map((l) => h('span', { class: 'tag lang' + (['VF', 'VFF', 'VFQ', 'MULTI'].includes(l) ? ' fr' : '') }, l)),
+          p.size ? h('span', { class: 'tag' }, p.size) : null,
+          p.tags.map((t) => h('span', { class: 'tag' }, t)),
+          p.seeders !== null ? h('span', { class: 'tag' }, '👤 ' + p.seeders) : null,
+          h('span', { class: 'tag ghost' }, { direct: 'Lien direct', torrent: 'Torrent', youtube: 'YouTube', lien: 'Lien externe' }[p.kind] || '?')
+        )
+      ),
+      h('div', { class: 'src-play' }, icon('play'))
+    );
+  }
+
+  function drawList() {
+    const groups = [...results.values()].filter((r) => view.addon === 'all' || r.addon.manifest.id === view.addon);
+    const blocks = [];
+    groups.forEach((r) => {
+      const items = sorted(visible(r));
+      const headLine = h('div', { class: 'src-group-head' },
+        h('h3', {}, r.addon.manifest.name),
+        h('span', { class: 'muted small' }, r.status === 'loading' ? 'Recherche…' : r.status === 'error' ? 'Indisponible (' + r.error + ')' : `${items.length} source${items.length > 1 ? 's' : ''}`)
+      );
+      if (r.status === 'loading' && !items.length) return blocks.push(h('section', { class: 'src-group' }, headLine, h('div', { class: 'src-skel' })));
+      if (!items.length && view.addon === 'all') return; // groupes vides masqués dans « Toutes »
+      blocks.push(h('section', { class: 'src-group' }, headLine, items.length ? items.map((x, i) => streamRow(r.addon, x.s, x.p, i)) : h('p', { class: 'muted' }, 'Aucune source avec ces filtres.')));
+    });
+    if (!blocks.length) blocks.push(h('p', { class: 'muted src-empty' }, [...results.values()].some((r) => r.status === 'loading') ? 'Recherche des sources…' : 'Aucune source trouvée.'));
+    list.replaceChildren(...blocks);
+  }
+
+  function drawAll() {
+    // On garde la sélection (clavier / manette) à travers les rafraîchissements
+    const key = document.activeElement && overlay.contains(document.activeElement) ? document.activeElement.dataset.key : null;
+    drawSide();
+    drawFilters();
+    drawList();
+    if (key) overlay.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
+  }
+
+  async function pick(addon, s) {
+    if (s.url) openPlayer({ meta, video, videoId, stream: s, addonName: addon.manifest.name });
+    else if (s.ytId) trailerModal(s.ytId, true);
+    else if (s.externalUrl) window.open(s.externalUrl, '_blank', 'noopener');
+    else if (s.infoHash) {
+      if (!(await serverAvailable(true))) {
+        toast('Pour lire les torrents, lance Stremio (ou Stremio Service) sur ce PC : ClaudeFlix utilisera son serveur de streaming.', 7000);
+        return;
+      }
+      toast('Préparation du torrent…', 2000);
+      try {
+        const url = await torrentUrl(s);
+        openPlayer({ meta, video, videoId, stream: { ...s, url }, addonName: addon.manifest.name });
+      } catch (e) {
+        toast('Torrent impossible à démarrer : ' + e.message, 5000);
+      }
     }
   }
 
-  async function playTorrent(addon, s) {
-    if (!(await serverAvailable(true))) {
-      toast('Pour lire les torrents, lance Stremio (ou Stremio Service) sur ce PC : ClaudeFlix utilisera son serveur de streaming.', 7000);
-      return;
-    }
-    toast('Préparation du torrent…', 2000);
-    try {
-      const url = await torrentUrl(s);
-      openPlayer({ meta, video, videoId, stream: { ...s, url }, addonName: addon.manifest.name });
-    } catch (e) {
-      toast('Torrent impossible à démarrer : ' + e.message, 5000);
-    }
-  }
-
+  drawAll();
+  setTimeout(() => overlay.querySelector('.src-addon')?.focus({ preventScroll: true }), 50);
   fetchStreams(addons, meta.type, videoId, (addon, streams, err) => {
-    pending--;
-    streams.forEach((s) => all.push({ addon, s, q: parseQuality(s) }));
-    const order = { '4K': 0, '1080p': 1, '720p': 2, SD: 3, '': 4 };
-    all.sort((a, b) => (!!b.s.url - !!a.s.url) || order[a.q] - order[b.q]);
-    if (err) console.warn('streams', addon.manifest.name, err);
-    status.textContent = pending > 0 ? `Recherche des sources… (${all.length} trouvées)` : all.length ? `${all.length} sources` : 'Aucune source trouvée.';
-    draw();
+    const r = results.get(addon.manifest.id);
+    r.status = err ? 'error' : 'ok';
+    r.error = err ? err.message : null;
+    r.streams = streams.map((s) => ({ s, p: parseStream(s) }));
+    drawAll();
   });
 }
 
@@ -266,4 +442,4 @@ export function trailerModal(ytId, sound = true) {
   m.querySelector('.modal-close').focus();
 }
 
-export { row };
+export { row, go };

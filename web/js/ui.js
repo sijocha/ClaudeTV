@@ -247,7 +247,7 @@ function attachPreview(el, meta, style) {
       previewTimer = setTimeout(() => focusHandler && focusHandler(meta), 250);
       return;
     }
-    if (!state.settings.focusTrailer || style === 'wall') return;
+    if (!state.settings.focusTrailer || style === 'wall' || state.settings.previewMode === 'backdrop') return; // jamais d'aperçu dans la tuile en mode TV
     clearTimeout(previewTimer);
     previewTimer = setTimeout(() => openPreview(el, meta), state.settings.trailerDelay * 1000);
   };
