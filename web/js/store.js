@@ -80,6 +80,7 @@ export const state = {
 if (!state.settings.soundV2) {
   state.settings.trailerMuted = false;
   state.settings.soundV2 = true;
+  setTimeout(() => save(), 0);
 }
 
 let saveTimer = null;
