@@ -314,16 +314,19 @@ async function openPreview(anchor, meta) {
 export function row(title, items, { style, moreHref, cardExtra } = {}) {
   style = style || state.settings.cardStyle;
   const cards = items.map((m) => card(m, style, cardExtra ? cardExtra(m) : {}));
+  // Grosse tuile « Voir + » en fin de rangée (option des réglages)
+  if (moreHref && state.settings.showMore) {
+    cards.push(h('a', { class: `card card-${style} card-more`, href: '#' + moreHref, 'data-focus': '1', tabindex: '0' },
+      h('div', { class: 'card-img' }, h('span', { class: 'more-plus' }, '+'), h('b', {}, 'Voir +'))));
+  }
+  const head = h('div', { class: 'row-head' }, h('h2', {}, title));
   if (style === 'wall') {
-    return h('section', { class: 'row row-wall' },
-      h('div', { class: 'row-head' }, h('h2', {}, title), moreHref ? h('a', { class: 'more', href: '#' + moreHref, 'data-focus': '1' }, 'Tout voir', icon('right')) : null),
-      h('div', { class: 'wall' }, cards)
-    );
+    return h('section', { class: 'row row-wall' }, head, h('div', { class: 'wall' }, cards));
   }
   const track = h('div', { class: 'track' }, cards);
   const scroll = (dir) => track.scrollBy({ left: dir * track.clientWidth * 0.85, behavior: 'smooth' });
   return h('section', { class: `row row-${style}` },
-    h('div', { class: 'row-head' }, h('h2', {}, title), moreHref ? h('a', { class: 'more', href: '#' + moreHref, 'data-focus': '1' }, 'Tout voir', icon('right')) : null),
+    head,
     h('div', { class: 'track-wrap' },
       h('button', { class: 'arrow arrow-left', onclick: () => scroll(-1), tabindex: '-1', 'aria-label': 'Précédent' }, icon('left')),
       track,

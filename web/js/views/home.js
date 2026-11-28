@@ -65,7 +65,7 @@ export function renderHome(root, { type } = {}) {
     fetchCatalog(c.addon, c.cat.type, c.cat.id)
       .then((metas) => {
         if (!metas.length) return slot.remove();
-        const r = row(title, metas.slice(0, style === 'wall' ? 18 : 30), { style, moreHref: `/catalog/${encodeURIComponent(c.key)}` });
+        const r = row(title, metas.slice(0, 20), { style, moreHref: `/catalog/${encodeURIComponent(c.key)}` });
         slot.replaceWith(r);
         if (heroSource.includes(c)) {
           heroPool.push(...metas.filter((m) => m.poster || m.background).slice(0, 8));

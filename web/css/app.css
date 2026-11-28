@@ -518,3 +518,13 @@ body:not(.gamepad) .vkb.auto-hide { display: none; }
 .dot:hover { background: var(--text); }
 .hero-backdrop .hero-dots { top: calc(58vh - 40px); bottom: auto; }
 body[data-nav='left'] .hero-dots { left: calc(50% + var(--nav-w) / 2); }
+
+/* Tuile « Voir + » */
+.card-more .card-img { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; background: var(--soft); border: 2px dashed color-mix(in srgb, var(--text) 25%, transparent); box-shadow: none; }
+.card-more .more-plus { font-size: 54px; font-weight: 300; line-height: 1; color: var(--accent); }
+.card-more b { font-size: 18px; text-transform: uppercase; letter-spacing: .05em; }
+.card-more:hover .card-img, .card-more:focus .card-img { background: var(--text); color: var(--bg); border-color: var(--text); }
+.card-more:hover .more-plus, .card-more:focus .more-plus { color: var(--bg); }
+.card-compact.card-more b { font-size: 13px; }
+.row-wall .wall .card-more { display: block !important; }
+.row-wall .wall .card-more .card-img { height: 100%; }

@@ -47,6 +47,7 @@ const DEFAULT_SETTINGS = {
   radius: 10,
   cardStyle: 'poster',
   cardSize: 'M', // S | M | L
+  showMore: false, // grosse tuile « Voir + » en fin de rangée
   hero: true,
   heroInterval: 30,
   heroTrailer: true,

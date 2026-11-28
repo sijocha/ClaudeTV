@@ -109,7 +109,7 @@ onChange((what) => {
     if (what === 'settings:nav') renderNav();
     return;
   }
-  if (['addons', 'catalogs', 'all', 'settings:cardStyle', 'settings:hero', 'settings:cardSize'].includes(what) && page !== 'detail') route();
+  if (['addons', 'catalogs', 'all', 'settings:cardStyle', 'settings:hero', 'settings:cardSize', 'settings:showMore'].includes(what) && page !== 'detail') route();
 });
 
 // --- Navigation au clavier / télécommande (flèches) ---

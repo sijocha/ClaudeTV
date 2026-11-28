@@ -138,6 +138,7 @@ function home(body) {
     section('Cartes',
       field('Style par défaut', h('select', { class: 'select', 'data-focus': '1', onchange: (e) => setSetting('cardStyle', e.target.value) }, cardStyleOptions(state.settings.cardStyle))),
       choice('cardSize', 'Taille', { S: 'Petite', M: 'Moyenne', L: 'Grande' }),
+      toggle('showMore', 'Tuile « Voir + » en fin de rangée', 'Chaque rangée affiche 20 titres ; « Voir + » ouvre le catalogue complet'),
       h('p', { class: 'muted small' }, 'Chaque rangée peut avoir son propre style dans l’onglet Catalogues.')
     ),
     section('Sous-titres',
