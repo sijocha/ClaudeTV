@@ -75,7 +75,7 @@ function keyboard(input) {
     h('button', { class: 'wide', 'data-focus': '1', onclick: () => type(() => (input.value += ' ')) }, 'Espace'),
     h('button', { class: 'mid', 'data-focus': '1', onclick: () => type(() => (input.value = input.value.slice(0, -1))) }, '⌫ Effacer'),
     h('button', { class: 'mid', 'data-focus': '1', onclick: () => type(() => (input.value = '')) }, 'Tout effacer'),
-    h('button', { class: 'wide', 'data-focus': '1', onclick: () => { const first = document.querySelector('.search .rows .card'); if (first) first.focus(); } }, 'Résultats ↓')
+    h('button', { class: 'wide', 'data-focus': '1', onclick: () => { const first = document.querySelector('.search .rows .card'); if (first) { first.focus(); first.scrollIntoView({ block: 'center' }); } } }, 'Résultats ↑')
   );
   return h('div', { class: 'vkb auto-hide' }, keys);
 }
