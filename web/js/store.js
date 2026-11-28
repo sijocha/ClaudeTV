@@ -45,7 +45,10 @@ const DEFAULT_SETTINGS = {
   heroInterval: 9,
   heroTrailer: true,
   focusTrailer: true,
-  trailerDelay: 1.5,
+  previewMode: 'backdrop', // backdrop (fond plein écran, façon TV) | popup (carte agrandie)
+  trailerDelay: 0.8,
+  trailerLang: 'fr',
+  tmdbKey: '',
   trailerMuted: true,
   animations: true,
   blur: true,

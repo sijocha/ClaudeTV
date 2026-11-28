@@ -6,6 +6,7 @@ import {
 import { fetchManifest, normalizeManifestUrl, stremioLogin, stremioAddons } from '../stremio.js';
 import { h, icon, toast, cardStyleOptions, go } from '../ui.js';
 import { catalogTitle } from './home.js';
+import { testTmdbKey, clearTrailerCache } from '../trailers.js';
 
 const TABS = [
   ['look', 'Apparence'],
@@ -119,10 +120,13 @@ function home(body) {
       h('p', { class: 'muted small' }, 'Choisis les catalogues qui alimentent le header dans l’onglet Catalogues (étoile).')
     ),
     section('Aperçus façon Netflix',
-      toggle('focusTrailer', 'Aperçu avec bande-annonce au survol', 'Aussi en fond des fiches film/série'),
-      range('trailerDelay', 'Délai avant l’aperçu', 0.5, 5, 0.5, ' s'),
-      toggle('trailerMuted', 'Bandes-annonces sans le son')
+      choice('previewMode', 'Quand une tuile est sélectionnée', { backdrop: 'Fond plein écran (TV)', popup: 'Carte agrandie' }),
+      h('p', { class: 'muted small' }, 'Fond plein écran : le titre sélectionné au clavier, à la manette ou à la souris prend tout le haut de l’écran et sa bande-annonce démarre. Idéal avec une manette.'),
+      toggle('focusTrailer', 'Lancer la bande-annonce de la tuile sélectionnée', 'Aussi en fond des fiches film/série'),
+      range('trailerDelay', 'Délai avant la bande-annonce', 0.5, 5, 0.5, ' s'),
+      toggle('trailerMuted', 'Bandes-annonces sans le son', 'Touche M pour couper / remettre le son')
     ),
+    trailersSection(),
     section('Cartes',
       field('Style par défaut', h('select', { class: 'select', 'data-focus': '1', onchange: (e) => setSetting('cardStyle', e.target.value) }, cardStyleOptions(state.settings.cardStyle))),
       choice('cardSize', 'Taille', { S: 'Petite', M: 'Moyenne', L: 'Grande' }),
@@ -132,6 +136,33 @@ function home(body) {
       field('Langue préférée', h('select', { class: 'select', 'data-focus': '1', onchange: (e) => setSetting('subLang', e.target.value) },
         [['fre', 'Français'], ['eng', 'Anglais'], ['spa', 'Espagnol'], ['ger', 'Allemand'], ['ita', 'Italien']].map(([v, l]) => h('option', { value: v, selected: state.settings.subLang === v }, l))))
     )
+  );
+}
+
+function trailersSection() {
+  const key = h('input', { class: 'input', type: 'password', placeholder: 'Clé API TMDB (v3) ou jeton de lecture (v4)', value: state.settings.tmdbKey, autocomplete: 'off', 'data-focus': '1' });
+  const status = h('small', { class: 'muted' }, state.settings.tmdbKey ? 'Clé enregistrée.' : 'Sans clé : bandes-annonces Cinemeta (souvent en anglais).');
+  const saveBtn = h('button', {
+    class: 'btn', 'data-focus': '1',
+    onclick: async () => {
+      setSetting('tmdbKey', key.value.trim());
+      clearTrailerCache();
+      if (!key.value.trim()) return (status.textContent = 'Clé supprimée.');
+      status.textContent = 'Vérification…';
+      try {
+        await testTmdbKey();
+        status.textContent = 'Clé valide ✓ — bandes-annonces en français activées.';
+      } catch (e) {
+        status.textContent = 'Clé refusée par TMDB (' + e.message + ').';
+      }
+    },
+  }, 'Enregistrer');
+  return section('Bandes-annonces en français',
+    field('Langue préférée', h('select', { class: 'select', 'data-focus': '1', onchange: (e) => { setSetting('trailerLang', e.target.value); clearTrailerCache(); } },
+      [['fr', 'Français'], ['en', 'Anglais'], ['es', 'Espagnol'], ['de', 'Allemand'], ['it', 'Italien']].map(([v, l]) => h('option', { value: v, selected: state.settings.trailerLang === v }, l)))),
+    h('p', { class: 'muted small' }, 'Les bandes-annonces en français viennent de TMDB. Colle ta clé API TMDB (themoviedb.org > Paramètres > API). Repli automatique sur l’anglais si aucune version française n’existe. La clé reste dans ce navigateur.'),
+    h('div', { class: 'inline wrap' }, key, saveBtn),
+    status
   );
 }
 

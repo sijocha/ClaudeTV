@@ -153,11 +153,92 @@ function moveFocus(dir) {
     best.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: state.settings.animations ? 'smooth' : 'auto' });
     if (best.closest('.row') && dir !== 'left' && dir !== 'right') {
       const rowEl = best.closest('.row');
-      const r = rowEl.getBoundingClientRect();
-      if (r.top < 80 || r.bottom > innerHeight) window.scrollBy({ top: r.top - innerHeight * 0.35, behavior: 'smooth' });
+      if (rowEl.closest('.mode-backdrop')) {
+        // Mode TV : la rangée sélectionnée se cale en haut de la zone des rangées
+        rowEl.scrollIntoView({ block: 'start', inline: 'nearest', behavior: state.settings.animations ? 'smooth' : 'auto' });
+      } else {
+        const r = rowEl.getBoundingClientRect();
+        if (r.top < 80 || r.bottom > innerHeight) window.scrollBy({ top: r.top - innerHeight * 0.35, behavior: 'smooth' });
+      }
     }
   }
 }
+
+// --- Manette (API Gamepad) : croix / stick = flèches, A = valider, B = retour ---
+const PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, BACK: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
+const padState = {};
+let padLoop = null;
+
+function key(k) {
+  const target = document.activeElement || document.body;
+  target.dispatchEvent(new KeyboardEvent('keydown', { key: k, bubbles: true, cancelable: true }));
+}
+
+function padAction(name) {
+  switch (name) {
+    case 'UP': return moveFocusFromPad('up');
+    case 'DOWN': return moveFocusFromPad('down');
+    case 'LEFT': return moveFocusFromPad('left');
+    case 'RIGHT': return moveFocusFromPad('right');
+    case 'A': {
+      const el = document.activeElement;
+      if (el && el !== document.body) el.click();
+      else moveFocus('down');
+      return;
+    }
+    case 'B': return key('Backspace');
+    case 'Y': return key('m');
+    case 'START': return (location.hash = '#/search');
+    case 'BACK': return (location.hash = '#/settings');
+  }
+}
+
+function moveFocusFromPad(dir) {
+  const v = document.querySelector('.player video');
+  if (v && document.activeElement && !document.activeElement.closest('.player-top')) {
+    if (dir === 'left') v.currentTime -= 10;
+    else if (dir === 'right') v.currentTime += 10;
+    else moveFocus(dir);
+    return;
+  }
+  moveFocus(dir);
+}
+
+function pollPads(t) {
+  const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
+  if (!pads.length) { padLoop = null; return; }
+  for (const gp of pads) {
+    const pressed = (i) => gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5);
+    const ax = gp.axes[0] || 0;
+    const ay = gp.axes[1] || 0;
+    const inputs = {
+      UP: pressed(PAD.UP) || ay < -0.6,
+      DOWN: pressed(PAD.DOWN) || ay > 0.6,
+      LEFT: pressed(PAD.LEFT) || ax < -0.6,
+      RIGHT: pressed(PAD.RIGHT) || ax > 0.6,
+      A: pressed(PAD.A), B: pressed(PAD.B), Y: pressed(PAD.Y), START: pressed(PAD.START), BACK: pressed(PAD.BACK),
+    };
+    for (const [name, down] of Object.entries(inputs)) {
+      const id = gp.index + name;
+      const st = padState[id] || (padState[id] = { down: false, next: 0 });
+      if (down && !st.down) {
+        st.down = true;
+        st.next = t + 380; // répétition après un appui long
+        padAction(name);
+      } else if (down && st.down && ['UP', 'DOWN', 'LEFT', 'RIGHT'].includes(name) && t >= st.next) {
+        st.next = t + 110;
+        padAction(name);
+      } else if (!down) st.down = false;
+    }
+  }
+  padLoop = requestAnimationFrame(pollPads);
+}
+
+window.addEventListener('gamepadconnected', (e) => {
+  document.body.classList.add('gamepad');
+  if (!padLoop) padLoop = requestAnimationFrame(pollPads);
+  import('./ui.js').then(({ toast }) => toast('Manette connectée 🎮 — A : valider · B : retour · Y : son'));
+});
 
 document.addEventListener('keydown', (e) => {
   if (document.querySelector('.player') && !e.target.closest('.player')) return;

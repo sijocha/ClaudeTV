@@ -1,6 +1,7 @@
 // Fiche film / série : fond + bande-annonce, infos, saisons/épisodes, sources.
 import { state, enabledAddons, toggleLibrary } from '../store.js';
-import { fetchMeta, fetchStreams, backdropOf, logoOf, trailerId } from '../stremio.js';
+import { fetchMeta, fetchStreams, backdropOf, logoOf } from '../stremio.js';
+import { getTrailer } from '../trailers.js';
 import { h, icon, toast, trailerLayer, ytCommand, ytEmbedUrl, emptyState, row } from '../ui.js';
 import { openPlayer } from './player.js';
 
@@ -15,7 +16,6 @@ export async function renderDetail(root, type, id, query) {
   }
   meta.type = meta.type || type;
 
-  const yt = trailerId(meta);
   let muted = state.settings.trailerMuted;
   const bg = h('div', { class: 'detail-bg' }, h('img', { src: backdropOf(meta), alt: '' }));
   const logo = logoOf(meta);
@@ -23,6 +23,7 @@ export async function renderDetail(root, type, id, query) {
   const muteBtn = h('button', { class: 'round ghost', title: 'Son', 'data-focus': '1', hidden: true }, icon(muted ? 'volumeOff' : 'volumeOn'));
 
   const streamsPanel = h('aside', { class: 'streams-panel' });
+  const trailerBtn = h('button', { class: 'btn', 'data-focus': '1', hidden: true }, icon('movie'), 'Bande-annonce');
 
   const videos = (meta.videos || []).filter((v) => v.season !== undefined || v.episode !== undefined);
   const isSeries = meta.type === 'series' && videos.length > 0;
@@ -46,7 +47,7 @@ export async function renderDetail(root, type, id, query) {
     h('p', { class: 'detail-desc' }, meta.description || ''),
     h('div', { class: 'hero-actions' },
       h('button', { class: 'btn primary', 'data-focus': '1', onclick: playMain }, icon('play'), isSeries ? 'Épisodes & sources' : 'Lecture'),
-      yt ? h('button', { class: 'btn', 'data-focus': '1', onclick: () => trailerModal(yt) }, icon('movie'), 'Bande-annonce') : null,
+      trailerBtn,
       h('button', {
         class: 'round ghost', 'data-focus': '1', title: 'Ma liste',
         onclick: (e) => {
@@ -63,10 +64,15 @@ export async function renderDetail(root, type, id, query) {
   const body = h('div', { class: 'detail-body' });
   page.replaceChildren(bg, h('div', { class: 'detail-shade' }), h('div', { class: 'detail-top' }, info), body, streamsPanel);
 
-  if (yt && state.settings.focusTrailer) {
+  getTrailer(meta).then((tr) => {
+    if (!tr || !document.body.contains(page)) return;
+    trailerBtn.hidden = false;
+    trailerBtn.onclick = () => trailerModal(tr.ytId);
+    if (tr.lang === 'fr') trailerBtn.append(h('span', { class: 'pill accent' }, 'VF'));
+    if (!state.settings.focusTrailer) return;
     setTimeout(() => {
       if (!document.body.contains(page)) return;
-      const iframe = trailerLayer(yt, { muted, start: 5 });
+      const iframe = trailerLayer(tr.ytId, { muted, start: tr.lang === 'fr' ? 0 : 5 });
       bg.append(iframe);
       page.classList.add('trailer-on');
       muteBtn.hidden = false;
@@ -75,8 +81,8 @@ export async function renderDetail(root, type, id, query) {
         ytCommand(iframe, muted ? 'mute' : 'unMute');
         muteBtn.replaceChildren(icon(muted ? 'volumeOff' : 'volumeOn'));
       };
-    }, Math.max(1, state.settings.trailerDelay) * 1000 + 1500);
-  }
+    }, Math.max(1, state.settings.trailerDelay) * 1000 + 1000);
+  });
 
   if (isSeries) body.append(episodes(meta, videos, (v) => openStreams(meta, v)));
 

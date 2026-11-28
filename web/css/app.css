@@ -414,3 +414,33 @@ body.no-anim *, body.no-anim *::before, body.no-anim *::after { transition-durat
   .field { flex-wrap: wrap; }
   .rows { margin-top: -6vw; }
 }
+
+/* ---------- Mode « fond plein écran » (façon TV) ---------- */
+.pill.accent { background: var(--accent); color: #fff; }
+.btn .pill { margin-left: 4px; }
+.mode-backdrop .hero-slot:empty { position: fixed; inset: 0; height: auto; min-height: 0; }
+.hero.hero-backdrop { position: fixed; inset: 0; height: 100vh; min-height: 0; z-index: 0; }
+.hero-backdrop .hero-shade {
+  background:
+    linear-gradient(to right, color-mix(in srgb, var(--bg) 90%, transparent) 0%, color-mix(in srgb, var(--bg) 45%, transparent) 40%, transparent 70%),
+    linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 92%, transparent) 40%, transparent 68%);
+}
+.hero-backdrop .hero-content { bottom: auto; top: calc(var(--nav-h) + 3vh); width: min(620px, 70vw); gap: 12px; }
+body[data-nav='left'] .hero-backdrop .hero-content { left: calc(var(--nav-w) + var(--pad)); top: 6vh; }
+body[data-nav='bottom'] .hero-backdrop .hero-content { top: 6vh; }
+.hero-backdrop .hero-logo { max-height: 140px; }
+.hero-backdrop .hero-title { font-size: clamp(36px, 5vw, 72px); }
+.hero-backdrop .hero-dots { bottom: auto; top: calc(50vh - 30px); }
+.hero-backdrop .hero-content, .hero-backdrop .hero-logo { animation: heroIn .45s var(--ease); }
+@keyframes heroIn { from { opacity: 0; transform: translateY(8px); } }
+.hero-hint { opacity: .8; }
+.mode-backdrop .rows {
+  position: fixed; top: 50vh; bottom: 0; left: 0; right: 0; z-index: 2; margin: 0; padding: 18px 0 40px;
+  overflow-y: auto; scrollbar-width: none; gap: 26px;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 36px); mask-image: linear-gradient(to bottom, transparent 0, #000 36px);
+}
+.mode-backdrop .rows::-webkit-scrollbar { display: none; }
+body[data-nav='left'] .mode-backdrop .rows { left: var(--nav-w); }
+body[data-nav='bottom'] .mode-backdrop .rows { padding-bottom: 120px; }
+body[data-nav='left'] #view:has(.mode-backdrop) { margin-left: 0; }
+@media (max-width: 760px) { body[data-nav='left'] .mode-backdrop .rows { left: 64px; } }

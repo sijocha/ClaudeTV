@@ -1,7 +1,8 @@
 // Accueil (et pages Films / Séries) : header défilant + rangées de catalogues.
 import { state, allCatalogs, continueWatching, enabledAddons, toggleLibrary } from '../store.js';
-import { fetchCatalog, fetchMeta, backdropOf, logoOf, trailerId } from '../stremio.js';
-import { h, icon, row, card, skeletonRow, detailPath, trailerLayer, ytCommand, toast, emptyState } from '../ui.js';
+import { fetchCatalog, fetchMeta, backdropOf, logoOf } from '../stremio.js';
+import { h, icon, row, card, skeletonRow, detailPath, trailerLayer, ytCommand, toast, emptyState, setFocusHandler } from '../ui.js';
+import { getTrailer } from '../trailers.js';
 
 const TYPE_LABEL = { movie: 'Films', series: 'Séries', anime: 'Anime', tv: 'TV', channel: 'Chaînes' };
 
@@ -27,8 +28,11 @@ export function renderHome(root, { type } = {}) {
   }
 
   // Header
+  const backdropMode = state.settings.previewMode === 'backdrop';
+  const showHero = state.settings.hero || backdropMode;
   const heroSlot = h('div', { class: 'hero-slot' });
-  if (state.settings.hero) page.append(heroSlot);
+  if (backdropMode) page.classList.add('mode-backdrop');
+  if (showHero) page.append(heroSlot);
   else page.classList.add('no-hero');
 
   const rows = h('div', { class: 'rows' });
@@ -65,7 +69,7 @@ export function renderHome(root, { type } = {}) {
         slot.replaceWith(r);
         if (heroSource.includes(c)) {
           heroPool.push(...metas.filter((m) => m.poster || m.background).slice(0, 8));
-          if (state.settings.hero && !heroStarted && heroPool.length) {
+          if (showHero && !heroStarted && heroPool.length) {
             heroStarted = true;
             setTimeout(() => hero(heroSlot, heroPool), 50);
           }
@@ -79,21 +83,31 @@ export function renderHome(root, { type } = {}) {
 }
 
 // Header façon Netflix : fond, logo, résumé, bande-annonce en fond, rotation automatique.
+// En mode « fond plein écran », il suit aussi la tuile sélectionnée au clavier / à la manette.
 function hero(slot, pool) {
+  const backdropMode = state.settings.previewMode === 'backdrop';
   let idx = 0;
   let timer = null;
+  let trailerTimer = null;
+  let token = 0;
+  let controlled = false; // l'utilisateur a pris la main : plus de rotation automatique
   let muted = state.settings.trailerMuted;
   const items = pool.slice(0, 8);
 
-  const el = h('section', { class: 'hero' });
+  const el = h('section', { class: 'hero' + (backdropMode ? ' hero-backdrop' : '') });
   slot.replaceChildren(el);
 
-  const dots = h('div', { class: 'hero-dots' }, items.map((_, i) => h('button', { class: 'dot', tabindex: '-1', 'aria-label': `Titre ${i + 1}`, onclick: () => show(i, true) })));
+  const dots = h('div', { class: 'hero-dots' }, items.map((_, i) => h('button', { class: 'dot', tabindex: '-1', 'aria-label': `Titre ${i + 1}`, onclick: () => { controlled = false; showIndex(i); } })));
 
-  async function show(i, manual) {
+  function showIndex(i) {
     idx = (i + items.length) % items.length;
+    show(items[idx], false);
+  }
+
+  async function show(meta, focused) {
+    const my = ++token;
     clearTimeout(timer);
-    const meta = items[idx];
+    clearTimeout(trailerTimer);
     const bg = h('div', { class: 'hero-bg' }, h('img', { src: backdropOf(meta), alt: '' }));
     const logo = logoOf(meta);
     const titleEl = logo
@@ -101,73 +115,100 @@ function hero(slot, pool) {
       : h('h1', { class: 'hero-title' }, meta.name);
     const lib = !!state.library[meta.id];
     const desc = h('p', { class: 'hero-desc' }, meta.description || '');
-    const muteBtn = h('button', { class: 'round ghost hero-mute', 'data-focus': '1', title: 'Son', hidden: true }, icon(muted ? 'volumeOff' : 'volumeOn'));
+    const genres = h('span', { class: 'muted' }, meta.genres ? meta.genres.slice(0, 3).join(' • ') : '');
+    const langBadge = h('span', { class: 'pill accent', hidden: true }, 'VF');
+    const muteBtn = h('button', { class: 'round ghost hero-mute', 'data-focus': focused ? null : '1', title: 'Son (M)', hidden: true }, icon(muted ? 'volumeOff' : 'volumeOn'));
+    const actions = focused
+      ? h('div', { class: 'hero-hint muted small' }, 'Entrée : ouvrir la fiche · M : son')
+      : h('div', { class: 'hero-actions' },
+          h('a', { class: 'btn primary', href: '#' + detailPath(meta) + '?play=1', 'data-focus': '1' }, icon('play'), 'Lecture'),
+          h('a', { class: 'btn', href: '#' + detailPath(meta), 'data-focus': '1' }, icon('info'), 'Plus d’infos'),
+          h('button', {
+            class: 'round ghost', 'data-focus': '1', title: 'Ma liste',
+            onclick: (e) => {
+              const now = toggleLibrary(meta);
+              e.currentTarget.replaceChildren(icon(now ? 'check' : 'plus'));
+              toast(now ? 'Ajouté à Ma liste' : 'Retiré de Ma liste');
+            },
+          }, icon(lib ? 'check' : 'plus')),
+          muteBtn
+        );
     const content = h('div', { class: 'hero-content' },
       titleEl,
       h('div', { class: 'hero-meta' },
         meta.imdbRating ? h('span', { class: 'rating' }, icon('star'), meta.imdbRating) : null,
         meta.releaseInfo ? h('span', {}, meta.releaseInfo) : null,
-        meta.type === 'series' ? h('span', { class: 'pill' }, 'Série') : h('span', { class: 'pill' }, 'Film'),
-        meta.genres ? h('span', { class: 'muted' }, meta.genres.slice(0, 3).join(' • ')) : null
+        h('span', { class: 'pill' }, meta.type === 'series' ? 'Série' : 'Film'),
+        langBadge,
+        genres
       ),
       desc,
-      h('div', { class: 'hero-actions' },
-        h('a', { class: 'btn primary', href: '#' + detailPath(meta) + '?play=1', 'data-focus': '1' }, icon('play'), 'Lecture'),
-        h('a', { class: 'btn', href: '#' + detailPath(meta), 'data-focus': '1' }, icon('info'), 'Plus d’infos'),
-        h('button', {
-          class: 'round ghost', 'data-focus': '1', title: 'Ma liste',
-          onclick: (e) => {
-            const now = toggleLibrary(meta);
-            e.currentTarget.replaceChildren(icon(now ? 'check' : 'plus'));
-            toast(now ? 'Ajouté à Ma liste' : 'Retiré de Ma liste');
-          },
-        }, icon(lib ? 'check' : 'plus')),
-        muteBtn
-      )
+      actions
     );
-    el.replaceChildren(bg, h('div', { class: 'hero-shade' }), content, dots);
-    [...dots.children].forEach((d, j) => d.classList.toggle('active', j === idx));
+    el.classList.remove('trailer-on');
+    el.replaceChildren(...[bg, h('div', { class: 'hero-shade' }), content, focused ? null : dots].filter(Boolean));
+    [...dots.children].forEach((d, j) => d.classList.toggle('active', !focused && j === idx));
 
-    const next = () => show(idx + 1);
-    const interval = Math.max(4, state.settings.heroInterval) * 1000;
-
-    if (state.settings.heroTrailer) {
-      let full = meta;
-      let yt = trailerId(meta);
-      if (!yt || !meta.description) {
-        full = (await fetchMeta(enabledAddons(), meta.type, meta.id).catch(() => null)) || meta;
-        yt = trailerId(full);
-        if (items[idx] !== meta) return; // l'utilisateur a changé entre-temps
-        if (!desc.textContent && full.description) desc.textContent = full.description;
-      }
-      if (yt) {
-        const iframe = trailerLayer(yt, { muted, start: 10 });
-        bg.append(iframe);
-        muteBtn.hidden = false;
-        muteBtn.onclick = () => {
-          muted = !muted;
-          ytCommand(iframe, muted ? 'mute' : 'unMute');
-          muteBtn.replaceChildren(icon(muted ? 'volumeOff' : 'volumeOn'));
-        };
-        setTimeout(() => el.classList.add('trailer-on'), 4000);
-        // Laisse la bande-annonce tourner un moment avant de passer au suivant
-        timer = setTimeout(next, Math.max(interval, 45000));
-        return;
-      }
-    } else if (!meta.description) {
+    // Complète résumé et genres si le catalogue ne les fournit pas
+    if (!meta.description || !meta.genres) {
       fetchMeta(enabledAddons(), meta.type, meta.id).then((full) => {
-        if (full && items[idx] === meta && full.description) desc.textContent = full.description;
+        if (!full || my !== token) return;
+        if (!desc.textContent && full.description) desc.textContent = full.description;
+        if (!genres.textContent && full.genres) genres.textContent = full.genres.slice(0, 3).join(' • ');
       });
     }
-    el.classList.remove('trailer-on');
-    if (items.length > 1) timer = setTimeout(next, interval);
+
+    const interval = Math.max(4, state.settings.heroInterval) * 1000;
+    const scheduleNext = (ms) => {
+      if (!controlled && items.length > 1) timer = setTimeout(() => showIndex(idx + 1), ms);
+    };
+
+    const wantTrailer = focused ? state.settings.focusTrailer : state.settings.heroTrailer;
+    if (!wantTrailer) return scheduleNext(interval);
+
+    // En navigation, on attend que la sélection se pose avant de charger la bande-annonce
+    const delay = focused ? Math.max(0, state.settings.trailerDelay * 1000 - 250) : 0;
+    trailerTimer = setTimeout(async () => {
+      const tr = await getTrailer(meta).catch(() => null);
+      if (my !== token || !document.body.contains(el)) return;
+      if (!tr) return scheduleNext(interval);
+      langBadge.hidden = tr.lang !== 'fr';
+      const iframe = trailerLayer(tr.ytId, { muted, start: tr.lang === 'fr' ? 0 : 8 });
+      bg.append(iframe);
+      muteBtn.hidden = false;
+      const toggleMute = () => {
+        muted = !muted;
+        ytCommand(iframe, muted ? 'mute' : 'unMute');
+        muteBtn.replaceChildren(icon(muted ? 'volumeOff' : 'volumeOn'));
+      };
+      muteBtn.onclick = toggleMute;
+      el.__toggleMute = toggleMute;
+      setTimeout(() => my === token && el.classList.add('trailer-on'), 4000);
+      scheduleNext(Math.max(interval, 45000));
+    }, delay);
   }
 
-  show(0);
+  if (backdropMode) {
+    setFocusHandler((meta) => {
+      controlled = true;
+      show(meta, true);
+    });
+  }
+  showIndex(0);
+
+  const onKey = (e) => {
+    if ((e.key === 'm' || e.key === 'M') && el.__toggleMute && !e.target.closest('input,textarea')) el.__toggleMute();
+  };
+  document.addEventListener('keydown', onKey);
+
   // Arrête tout quand on quitte la page
   const obs = new MutationObserver(() => {
     if (!document.body.contains(el)) {
       clearTimeout(timer);
+      clearTimeout(trailerTimer);
+      token++;
+      setFocusHandler(null);
+      document.removeEventListener('keydown', onKey);
       obs.disconnect();
     }
   });

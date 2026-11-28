@@ -1,7 +1,8 @@
 // Petits outils DOM + composants partagés (cartes, rangées, aperçus).
 import { state, CARD_STYLES } from './store.js';
-import { landscapeOf, logoOf, trailerId, fetchMeta } from './stremio.js';
+import { landscapeOf, logoOf, fetchMeta } from './stremio.js';
 import { enabledAddons } from './store.js';
+import { getTrailer } from './trailers.js';
 
 export function h(tag, attrs = {}, ...children) {
   const el = document.createElement(tag);
@@ -162,8 +163,20 @@ export function closePreview() {
   }
 }
 
+// En mode « fond plein écran », la page d'accueil enregistre ici la fonction qui affiche le titre sélectionné.
+let focusHandler = null;
+export function setFocusHandler(fn) {
+  focusHandler = fn;
+}
+
 function attachPreview(el, meta, style) {
   const start = () => {
+    if (state.settings.previewMode === 'backdrop' && focusHandler && el.closest('#view .home')) {
+      clearTimeout(previewTimer);
+      // Petit délai pour ne pas lancer une bande-annonce à chaque tuile survolée en défilant vite
+      previewTimer = setTimeout(() => focusHandler && focusHandler(meta), 250);
+      return;
+    }
     if (!state.settings.focusTrailer || style === 'wall') return;
     clearTimeout(previewTimer);
     previewTimer = setTimeout(() => openPreview(el, meta), state.settings.trailerDelay * 1000);
@@ -218,15 +231,12 @@ async function openPreview(anchor, meta) {
   previewEl = p;
   requestAnimationFrame(() => p.classList.add('show'));
 
-  let yt = trailerId(meta);
-  if (!yt) {
-    const full = await fetchMeta(enabledAddons(), meta.type, meta.id).catch(() => null);
-    if (full) {
-      yt = trailerId(full);
-      const g = p.querySelector('.preview-genres');
-      if (!g && full.genres) p.querySelector('.preview-body').append(h('div', { class: 'preview-genres' }, full.genres.slice(0, 3).join(' • ')));
-    }
-  }
+  const [tr, full] = await Promise.all([
+    getTrailer(meta).catch(() => null),
+    meta.genres ? null : fetchMeta(enabledAddons(), meta.type, meta.id).catch(() => null),
+  ]);
+  if (full && full.genres && !p.querySelector('.preview-genres')) p.querySelector('.preview-body').append(h('div', { class: 'preview-genres' }, full.genres.slice(0, 3).join(' • ')));
+  const yt = tr && tr.ytId;
   if (yt && previewEl === p) media.append(trailerLayer(yt, { muted: state.settings.trailerMuted }));
 }
 
