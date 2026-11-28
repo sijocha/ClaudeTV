@@ -50,9 +50,9 @@ img { display: block; }
   transition: background .3s, backdrop-filter .3s;
 }
 .brand { display: flex; align-items: center; gap: 8px; font-family: var(--title-font); font-size: 26px; letter-spacing: .5px; white-space: nowrap; }
-.brand-mark { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 9px; background: var(--accent); color: #fff; }
-.brand-mark .icon { width: 22px; height: 22px; }
-.brand-text b { color: var(--accent); font-weight: inherit; }
+.brand-mark { width: 36px; height: 36px; border-radius: 9px; flex: none; }
+.brand-text { font-family: 'Bebas Neue', var(--title-font); font-size: 30px; letter-spacing: 1.5px; text-transform: uppercase; line-height: 1; }
+.brand-text b { font-weight: inherit; background: linear-gradient(135deg, #f08a5d, #e5482b 55%, #c8102e); -webkit-background-clip: text; background-clip: text; color: transparent; }
 .nav-links { display: flex; gap: 6px; }
 .nav-link { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border-radius: 999px; color: var(--muted); font-weight: 600; transition: color .2s, background .2s; }
 .nav-link:hover, .nav-link:focus { color: var(--text); background: var(--soft); outline: none; }
@@ -155,8 +155,7 @@ body[data-nav='left'] .hero-content { left: calc(var(--pad)); }
 .hero-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; font-size: 15px; }
 .hero-desc { margin: 0; color: color-mix(in srgb, var(--text) 85%, transparent); font-size: 17px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; transition: opacity .6s, max-height .6s; max-height: 6em; text-shadow: 0 2px 12px rgba(0,0,0,.6); }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; }
-.hero.trailer-on .hero-desc { opacity: 0; max-height: 0; }
-.hero.trailer-on .hero-logo { transform: scale(.78); }
+.hero.trailer-on .hero-logo { transform: scale(.85); }
 .hero-dots { position: absolute; right: var(--pad); bottom: 24%; display: flex; gap: 8px; }
 .dot { width: 9px; height: 9px; border-radius: 9px; background: color-mix(in srgb, var(--text) 35%, transparent); transition: width .3s, background .3s; }
 .dot.active { width: 26px; background: var(--accent); }
@@ -444,3 +443,17 @@ body[data-nav='left'] .mode-backdrop .rows { left: var(--nav-w); }
 body[data-nav='bottom'] .mode-backdrop .rows { padding-bottom: 120px; }
 body[data-nav='left'] #view:has(.mode-backdrop) { margin-left: 0; }
 @media (max-width: 760px) { body[data-nav='left'] .mode-backdrop .rows { left: 64px; } }
+
+/* Mode TV : la vidéo occupe exactement la moitié haute de l'écran, les tuiles la moitié basse */
+.hero-backdrop .hero-bg { bottom: auto; height: 56vh; }
+.hero-backdrop .hero-bg img { object-position: center 25%; }
+.hero-backdrop .yt-bg { width: max(100vw, 99.6vh); height: max(56.25vw, 56vh); min-width: 0; min-height: 0; transform: translate(-50%, -50%) scale(1.12); }
+.hero-backdrop .hero-bg::after { content: ''; position: absolute; inset: 0; pointer-events: none; background: linear-gradient(to top, var(--bg) 0%, transparent 28%); }
+.hero-backdrop .hero-shade {
+  background:
+    linear-gradient(to right, color-mix(in srgb, var(--bg) 88%, transparent) 0%, color-mix(in srgb, var(--bg) 40%, transparent) 38%, transparent 62%);
+  bottom: auto; height: 56vh;
+}
+.hero-backdrop { background: var(--bg); }
+.hero-backdrop .hero-content { max-height: calc(56vh - var(--nav-h) - 4vh); overflow: hidden; }
+.mode-backdrop .rows { top: 54vh; }

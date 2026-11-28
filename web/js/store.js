@@ -76,6 +76,13 @@ export const state = {
   firstRun: !saved.addons,
 };
 
+// Migration v3 : aperçu dans la moitié haute de l'écran (plus dans la tuile)
+if (!state.settings.backdropV3) {
+  state.settings.previewMode = 'backdrop';
+  state.settings.backdropV3 = true;
+  setTimeout(() => save(), 0);
+}
+
 // Migration : son des bandes-annonces activé par défaut (v2)
 if (!state.settings.soundV2) {
   state.settings.trailerMuted = false;

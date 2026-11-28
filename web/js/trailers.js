@@ -46,16 +46,49 @@ function pickVideo(results, lang) {
   return yt[0] ? { ytId: yt[0].key, lang: yt[0].iso_639_1, type: yt[0].type } : null;
 }
 
-async function fromTmdb(meta) {
+const findCache = new Map();
+function tmdbFind(meta) {
   const imdb = imdbId(meta.id);
-  if (!imdb) return null;
+  if (!imdb) return Promise.resolve(null);
+  if (findCache.has(imdb)) return findCache.get(imdb);
+  const p = tmdbGet(`/find/${imdb}`, { external_source: 'imdb_id' }).then((found) => {
+    const isTv = meta.type === 'series' || (!found.movie_results?.length && found.tv_results?.length);
+    const hit = isTv ? found.tv_results?.[0] : found.movie_results?.[0];
+    return hit ? { id: hit.id, kind: isTv ? 'tv' : 'movie' } : null;
+  });
+  findCache.set(imdb, p);
+  p.catch(() => findCache.delete(imdb));
+  return p;
+}
+
+// Titre, résumé et genres dans la langue choisie (TMDB). Null sans clé TMDB.
+const infoCache = new Map();
+export function getLocalInfo(meta) {
+  if (!state.settings.tmdbKey.trim() || !meta || !imdbId(meta.id)) return Promise.resolve(null);
   const lang = state.settings.trailerLang || 'fr';
-  const found = await tmdbGet(`/find/${imdb}`, { external_source: 'imdb_id' });
-  const isTv = meta.type === 'series' || (!found.movie_results?.length && found.tv_results?.length);
-  const hit = isTv ? found.tv_results?.[0] : found.movie_results?.[0];
+  const k = lang + ':' + meta.id;
+  if (infoCache.has(k)) return infoCache.get(k);
+  const p = (async () => {
+    const hit = await tmdbFind(meta);
+    if (!hit) return null;
+    const d = await tmdbGet(`/${hit.kind}/${hit.id}`, { language: lang });
+    return {
+      title: d.title || d.name || null,
+      overview: d.overview || null,
+      genres: (d.genres || []).map((g) => g.name),
+      tagline: d.tagline || null,
+    };
+  })().catch(() => null);
+  infoCache.set(k, p);
+  return p;
+}
+
+async function fromTmdb(meta) {
+  const lang = state.settings.trailerLang || 'fr';
+  const hit = await tmdbFind(meta);
   if (!hit) return null;
-  const kind = isTv ? 'tv' : 'movie';
-  const videos = await tmdbGet(`/${kind}/${hit.id}/videos`, { include_video_language: `${lang},en,null` });
+  const { id, kind } = hit;
+  const videos = await tmdbGet(`/${kind}/${id}/videos`, { include_video_language: `${lang},en,null` });
   return pickVideo(videos.results, lang);
 }
 
@@ -97,6 +130,8 @@ export async function testTmdbKey() {
 
 export function clearTrailerCache() {
   mem.clear();
+  infoCache.clear();
+  findCache.clear();
   disk = {};
   try {
     localStorage.removeItem(CACHE_KEY);

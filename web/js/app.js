@@ -45,7 +45,7 @@ const LINKS = [
 function renderNav() {
   const path = currentPath();
   nav.replaceChildren(
-    h('a', { class: 'brand', href: '#/', tabindex: '-1' }, h('span', { class: 'brand-mark' }, icon('play')), h('span', { class: 'brand-text' }, 'Claude', h('b', {}, 'TV'))),
+    h('a', { class: 'brand', href: '#/', tabindex: '-1' }, h('img', { class: 'brand-mark', src: 'icons/icon.svg', alt: '' }), h('span', { class: 'brand-text' }, 'Claude', h('b', {}, 'Flix'))),
     h('div', { class: 'nav-links' },
       LINKS.map(([href, label, ic]) => {
         const active = href === '/' ? path === '/' : path.startsWith(href);
@@ -300,7 +300,7 @@ async function refreshManifests() {
 applyTheme();
 renderNav();
 if (state.firstRun) {
-  view.append(h('div', { class: 'loader center' }, 'Préparation de ClaudeTV…'));
+  view.append(h('div', { class: 'loader center' }, 'Préparation de ClaudeFlix…'));
   firstRun();
 } else {
   route();

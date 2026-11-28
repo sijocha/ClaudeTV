@@ -315,7 +315,7 @@ function data(body) {
         h('button', {
           class: 'btn', 'data-focus': '1',
           onclick: () => {
-            const a = h('a', { href: URL.createObjectURL(new Blob([exportData()], { type: 'application/json' })), download: 'claudetv-config.json' });
+            const a = h('a', { href: URL.createObjectURL(new Blob([exportData()], { type: 'application/json' })), download: 'claudeflix-config.json' });
             document.body.append(a);
             a.click();
             a.remove();
@@ -340,6 +340,6 @@ function data(body) {
         }, 'Tout effacer')
       )
     ),
-    section('À propos', h('p', { class: 'muted small' }, 'ClaudeTV Web — client d’addons Stremio. Ne fournit ni n’héberge aucun contenu : tout vient des addons que tu installes.'))
+    section('À propos', h('p', { class: 'muted small' }, 'ClaudeFlix — client d’addons Stremio. Ne fournit ni n’héberge aucun contenu : tout vient des addons que tu installes.'))
   );
 }

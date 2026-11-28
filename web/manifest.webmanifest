@@ -1,6 +1,6 @@
 {
-  "name": "ClaudeTV",
-  "short_name": "ClaudeTV",
+  "name": "ClaudeFlix",
+  "short_name": "ClaudeFlix",
   "description": "Films et séries avec tes addons Stremio, interface personnalisable.",
   "start_url": "./#/",
   "scope": "./",

@@ -2,7 +2,7 @@
 import { state, allCatalogs, continueWatching, enabledAddons, toggleLibrary } from '../store.js';
 import { fetchCatalog, fetchMeta, backdropOf, logoOf } from '../stremio.js';
 import { h, icon, row, card, skeletonRow, detailPath, trailerLayer, ytCommand, toast, emptyState, setFocusHandler } from '../ui.js';
-import { getTrailer } from '../trailers.js';
+import { getTrailer, getLocalInfo } from '../trailers.js';
 
 const TYPE_LABEL = { movie: 'Films', series: 'Séries', anime: 'Anime', tv: 'TV', channel: 'Chaînes' };
 
@@ -150,7 +150,12 @@ function hero(slot, pool) {
     el.replaceChildren(...[bg, h('div', { class: 'hero-shade' }), content, focused ? null : dots].filter(Boolean));
     [...dots.children].forEach((d, j) => d.classList.toggle('active', !focused && j === idx));
 
-    // Complète résumé et genres si le catalogue ne les fournit pas
+    // Résumé et genres : version française (TMDB) si possible, sinon ceux de l'addon
+    getLocalInfo(meta).then((fr) => {
+      if (!fr || my !== token) return;
+      if (fr.overview) desc.textContent = fr.overview;
+      if (fr.genres && fr.genres.length) genres.textContent = fr.genres.slice(0, 3).join(' • ');
+    });
     if (!meta.description || !meta.genres) {
       fetchMeta(enabledAddons(), meta.type, meta.id).then((full) => {
         if (!full || my !== token) return;

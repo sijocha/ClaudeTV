@@ -1,7 +1,7 @@
 // Fiche film / série : fond + bande-annonce, infos, saisons/épisodes, sources.
 import { state, enabledAddons, toggleLibrary } from '../store.js';
 import { fetchMeta, fetchStreams, backdropOf, logoOf } from '../stremio.js';
-import { getTrailer } from '../trailers.js';
+import { getTrailer, getLocalInfo } from '../trailers.js';
 import { h, icon, toast, trailerLayer, ytCommand, ytEmbedUrl, emptyState, row } from '../ui.js';
 import { openPlayer } from './player.js';
 
@@ -63,6 +63,12 @@ export async function renderDetail(root, type, id, query) {
 
   const body = h('div', { class: 'detail-body' });
   page.replaceChildren(bg, h('div', { class: 'detail-shade' }), h('div', { class: 'detail-top' }, info), body, streamsPanel);
+
+  getLocalInfo(meta).then((fr) => {
+    if (!fr || !document.body.contains(page)) return;
+    const d = page.querySelector('.detail-desc');
+    if (fr.overview && d) d.textContent = fr.overview;
+  });
 
   getTrailer(meta).then((tr) => {
     if (!tr || !document.body.contains(page)) return;
