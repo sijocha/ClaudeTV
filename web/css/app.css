@@ -457,3 +457,56 @@ body[data-nav='left'] #view:has(.mode-backdrop) { margin-left: 0; }
 .hero-backdrop { background: var(--bg); }
 .hero-backdrop .hero-content { max-height: calc(56vh - var(--nav-h) - 4vh); overflow: hidden; }
 .mode-backdrop .rows { top: 54vh; }
+
+/* ---------- v0.3 : lisibilité ---------- */
+:root { --nav-h: 78px; }
+/* Menu du haut centré et plus gros */
+body[data-nav='top'] .nav { justify-content: space-between; }
+body[data-nav='top'] .nav-links { position: absolute; left: 50%; transform: translateX(-50%); gap: 4px; }
+body[data-nav='top'] .nav-link { font-size: 18px; padding: 10px 18px; }
+body[data-nav='top'] .nav-link.active { background: var(--soft); }
+body[data-nav='top'] .brand-text { font-size: 32px; }
+body[data-nav='top'] .brand-mark { width: 40px; height: 40px; }
+@media (max-width: 1100px) { body[data-nav='top'] .nav-links { position: static; transform: none; } }
+
+/* Descriptions plus grandes */
+.hero-desc { font-size: 21px; line-height: 1.45; -webkit-line-clamp: 4; max-height: none; }
+.detail-desc { font-size: 20px; line-height: 1.5; }
+.hero-meta { font-size: 17px; }
+.ep-text p { font-size: 15px; }
+
+/* Mode TV : le bloc d'infos tient dans la moitié haute, boutons jamais recouverts */
+.hero-backdrop .hero-content { top: calc(var(--nav-h) + 1vh); max-height: none; overflow: visible; gap: 10px; }
+.hero-backdrop .hero-logo { max-height: min(120px, 13vh); }
+.hero-backdrop .hero-title { font-size: clamp(32px, 4.4vw, 64px); }
+.hero-backdrop .hero-desc { font-size: clamp(16px, 1.45vw, 21px); -webkit-line-clamp: 3; }
+.hero-backdrop .hero-actions { padding: 4px; margin: -4px; }
+.mode-backdrop .rows { top: 58vh; }
+.hero-backdrop .hero-bg, .hero-backdrop .hero-shade { height: 60vh; }
+@media (max-height: 760px) { .hero-backdrop .hero-desc { -webkit-line-clamp: 2; } }
+
+/* Thèmes « Planning » : plat, filets, typographie éditoriale */
+body.flat { --line: color-mix(in srgb, var(--text) 16%, transparent); }
+body.flat .card-img { box-shadow: none; outline: 1px solid var(--line); outline-offset: -1px; }
+body.flat .card:hover .card-img, body.flat .card:focus .card-img { box-shadow: 0 0 0 2px var(--accent); }
+body.flat .row-head h2, body.flat .settings-section h2, body.flat .section-title { font-family: var(--title-font); text-transform: uppercase; letter-spacing: .05em; font-size: 15px; }
+body.flat .pill, body.flat .hero-meta, body.flat .stream-tags, body.flat .chip, body.flat .muted.small { font-family: 'IBM Plex Mono', ui-monospace, monospace; }
+body.flat .pill { border-radius: 3px; font-weight: 500; }
+body.flat .btn { border-radius: 6px; text-transform: uppercase; letter-spacing: .04em; font-size: 14px; }
+body.flat .btn.primary { background: var(--text); color: var(--bg); }
+body.flat .settings-section, body.flat .search-bar { border-radius: 8px; background: var(--surface); }
+body.flat .nav-link { text-transform: uppercase; letter-spacing: .05em; font-size: 15px; }
+body.flat .page-title { text-transform: uppercase; letter-spacing: .02em; }
+body.flat .round.ghost { border-radius: 6px; }
+
+/* Clavier virtuel (recherche) */
+.vkb { display: grid; grid-template-columns: repeat(10, minmax(0, 1fr)); gap: 6px; max-width: 760px; margin: -12px 0 28px; }
+.vkb button { height: 52px; border-radius: 8px; background: var(--soft); font-size: 20px; font-weight: 700; text-transform: uppercase; }
+.vkb button:hover, .vkb button:focus { background: var(--text); color: var(--bg); }
+.vkb .wide { grid-column: span 3; font-size: 15px; }
+.vkb .mid { grid-column: span 2; font-size: 15px; }
+.vkb .icon { width: 22px; height: 22px; vertical-align: middle; }
+body:not(.gamepad) .vkb.auto-hide { display: none; }
+
+/* Lecteur : statut du serveur */
+.player-status { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); color: #fff; text-align: center; font-size: 15px; pointer-events: none; text-shadow: 0 2px 8px #000; }

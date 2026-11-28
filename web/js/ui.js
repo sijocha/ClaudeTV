@@ -12,6 +12,7 @@ export function h(tag, attrs = {}, ...children) {
     else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
     else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
     else if (k === 'html') el.innerHTML = v;
+    else if (k === 'title' && tag !== 'iframe') el.setAttribute('aria-label', v); // pas d'infobulle au survol
     else if (v === true) el.setAttribute(k, '');
     else el.setAttribute(k, v);
   }
@@ -85,6 +86,9 @@ export function ytEmbedUrl(id, { muted = true, controls = false, start = 0 } = {
     playsinline: '1',
     rel: '0',
     iv_load_policy: '3',
+    cc_load_policy: '0',
+    fs: '0',
+    hl: 'fr',
     disablekb: controls ? '0' : '1',
     enablejsapi: '1',
     origin: location.origin,
@@ -132,8 +136,50 @@ export function trailerLayer(ytId, { muted = true, start = 8 } = {}) {
     title: 'Bande-annonce',
   });
   if (forceMute) pendingUnmute.add(iframe);
-  // Laisse le temps au lecteur de démarrer avant d'afficher (évite l'écran noir/titre YouTube)
-  setTimeout(() => iframe.classList.add('visible'), 2200);
+
+  // On n'affiche la vidéo que lorsqu'elle tourne vraiment, une fois passé le bandeau titre de YouTube,
+  // et on la masque avant l'écran de fin / pendant les chargements : jamais d'interface du lecteur visible.
+  let shown = false;
+  let duration = 0;
+  const setShown = (v) => {
+    if (v === shown) return;
+    shown = v;
+    iframe.classList.toggle('visible', v);
+  };
+  const onMsg = (e) => {
+    if (e.source !== iframe.contentWindow || typeof e.data !== 'string') return;
+    let d;
+    try {
+      d = JSON.parse(e.data);
+    } catch (err) {
+      return;
+    }
+    const info = d.info || {};
+    if (typeof info.duration === 'number' && info.duration > 0) duration = info.duration;
+    const state = info.playerState !== undefined ? info.playerState : d.event === 'onStateChange' ? d.info : undefined;
+    const t = typeof info.currentTime === 'number' ? info.currentTime : null;
+    if (state === 0 || state === 2 || state === 3 || state === 5) setShown(false); // fin, pause, chargement
+    if (t !== null) {
+      const nearEnd = duration && t > duration - 3;
+      if (nearEnd) setShown(false);
+      else if (t >= start + 2.6) setShown(true);
+    }
+  };
+  window.addEventListener('message', onMsg);
+  iframe.addEventListener('load', () => {
+    try {
+      iframe.contentWindow.postMessage(JSON.stringify({ event: 'listening', id: ytId, channel: 'widget' }), '*');
+    } catch (err) {
+      /* ignore */
+    }
+  });
+  const cleanup = new MutationObserver(() => {
+    if (!document.body.contains(iframe)) {
+      window.removeEventListener('message', onMsg);
+      cleanup.disconnect();
+    }
+  });
+  setTimeout(() => cleanup.observe(document.body, { childList: true, subtree: true }), 0);
   // Sécurité : redemande le son une fois le lecteur prêt
   if (!muted && !forceMute) setTimeout(() => ytCommand(iframe, 'unMute'), 2500);
   return iframe;

@@ -4,6 +4,7 @@ import { fetchMeta, fetchStreams, backdropOf, logoOf } from '../stremio.js';
 import { getTrailer, getLocalInfo } from '../trailers.js';
 import { h, icon, toast, trailerLayer, ytCommand, ytEmbedUrl, emptyState, row } from '../ui.js';
 import { openPlayer } from './player.js';
+import { serverAvailable, torrentUrl } from '../server.js';
 
 export async function renderDetail(root, type, id, query) {
   const page = h('div', { class: 'page detail' }, h('div', { class: 'loader center' }, 'Chargement…'));
@@ -194,7 +195,7 @@ function renderStreams(panel, meta, video, onClose) {
     const shown = all.filter((x) => active === 'Toutes' || x.q === active);
     list.replaceChildren(
       ...shown.map(({ addon, s, q }) => {
-        const playable = !!s.url;
+        const playable = !!s.url || !!s.infoHash;
         const kind = s.url ? (s.behaviorHints && s.behaviorHints.notWebReady ? 'compat ?' : 'direct') : s.infoHash ? 'torrent' : s.ytId ? 'YouTube' : s.externalUrl ? 'lien' : '?';
         return h('button', { class: 'stream' + (playable ? '' : ' unplayable'), 'data-focus': '1', onclick: () => pick(addon, s) },
           h('div', { class: 'stream-name' }, (s.name || addon.manifest.name).split('\n').map((l) => h('span', {}, l))),
@@ -213,9 +214,21 @@ function renderStreams(panel, meta, video, onClose) {
     } else if (s.externalUrl) {
       window.open(s.externalUrl, '_blank', 'noopener');
     } else if (s.infoHash) {
-      const magnet = `magnet:?xt=urn:btih:${s.infoHash}${s.fileIdx !== undefined ? '' : ''}`;
-      navigator.clipboard && navigator.clipboard.writeText(magnet);
-      toast('Torrent non lisible dans le navigateur. Lien magnet copié — utilise un service debrid (AIOStreams) pour des liens directs.', 6000);
+      playTorrent(addon, s);
+    }
+  }
+
+  async function playTorrent(addon, s) {
+    if (!(await serverAvailable(true))) {
+      toast('Pour lire les torrents, lance Stremio (ou Stremio Service) sur ce PC : ClaudeFlix utilisera son serveur de streaming.', 7000);
+      return;
+    }
+    toast('Préparation du torrent…', 2000);
+    try {
+      const url = await torrentUrl(s);
+      openPlayer({ meta, video, videoId, stream: { ...s, url }, addonName: addon.manifest.name });
+    } catch (e) {
+      toast('Torrent impossible à démarrer : ' + e.message, 5000);
     }
   }
 

@@ -2,6 +2,7 @@
 import { state, enabledAddons, saveProgress } from '../store.js';
 import { fetchSubtitles, backdropOf } from '../stremio.js';
 import { h, icon, toast } from '../ui.js';
+import { serverAvailable, transcodeUrl, attachHls } from '../server.js';
 
 const LANGS = { fre: 'Français', fra: 'Français', fr: 'Français', eng: 'Anglais', en: 'Anglais', spa: 'Espagnol', ger: 'Allemand', ita: 'Italien', por: 'Portugais', ara: 'Arabe', jpn: 'Japonais' };
 
@@ -32,6 +33,7 @@ export function openPlayer({ meta, video, videoId, stream, addonName }) {
   const err = h('div', { class: 'player-error', hidden: true });
 
   const close = () => {
+    if (hls) hls.destroy();
     persist();
     v.pause();
     v.removeAttribute('src');
@@ -106,18 +108,52 @@ export function openPlayer({ meta, video, videoId, stream, addonName }) {
   }, 10000);
   v.addEventListener('pause', persist);
 
-  v.addEventListener('error', () => {
+  const status = h('div', { class: 'player-status' }, 'Chargement…');
+  overlay.append(status);
+  v.addEventListener('playing', () => (status.textContent = ''));
+  v.addEventListener('waiting', () => (status.textContent = 'Mise en mémoire…'));
+
+  let hls = null;
+  let transcoding = false;
+  const showError = (why) => {
     err.hidden = false;
+    status.textContent = '';
     err.replaceChildren(
-      h('h3', {}, 'Ce fichier ne se lit pas dans le navigateur'),
-      h('p', {}, 'Le format vidéo ou audio (souvent HEVC, DTS ou AC3 dans un MKV) n’est pas pris en charge ici. Ouvre-le dans VLC ou mpv, ou choisis une autre source.'),
+      h('h3', {}, 'Lecture impossible ici'),
+      h('p', {}, why),
       h('div', { class: 'hero-actions' },
         h('button', { class: 'btn primary', onclick: () => m3u(url, title) }, icon('external'), 'Ouvrir dans VLC / mpv'),
         h('button', { class: 'btn', onclick: copy }, icon('copy'), 'Copier le lien'),
         h('button', { class: 'btn', onclick: close }, 'Autre source')
       )
     );
-  });
+  };
+  // Si le navigateur ne sait pas lire le fichier (HEVC, DTS, AC3, MKV…), on passe par le serveur Stremio qui transcode
+  async function transcode() {
+    if (transcoding) return showError('Même transcodé par le serveur Stremio, ce fichier ne passe pas. Essaie une autre source ou VLC.');
+    transcoding = true;
+    if (!(await serverAvailable(true))) {
+      return showError('Le format vidéo ou audio (souvent HEVC, DTS ou AC3 dans un MKV) n’est pas lisible par le navigateur. Lance Stremio sur ce PC : ClaudeFlix utilisera son serveur pour convertir la vidéo à la volée. Sinon, ouvre-la dans VLC.');
+    }
+    status.textContent = 'Conversion par le serveur Stremio…';
+    const resume = v.currentTime || (prev ? prev.pos : 0);
+    try {
+      hls = await attachHls(v, transcodeUrl(url));
+      if (hls) hls.on('error', (_, d) => d.fatal && showError('Le serveur Stremio n’a pas pu convertir ce fichier (' + d.details + ').'));
+      v.addEventListener('loadedmetadata', () => resume > 30 && (v.currentTime = resume), { once: true });
+      v.play().catch(() => {});
+    } catch (e) {
+      showError('Conversion impossible : ' + e.message);
+    }
+  }
+  v.addEventListener('error', () => transcode());
+  // Fichier annoncé incompatible par l'addon : on vérifie si le navigateur décode quelque chose, sinon on transcode
+  if (stream.behaviorHints && stream.behaviorHints.notWebReady) {
+    setTimeout(() => {
+      if (!transcoding && document.body.contains(overlay) && (v.readyState < 2 || (v.videoWidth === 0 && v.currentTime > 0))) transcode();
+    }, 8000);
+  }
+  const origClose = close;
 
   v.src = url;
   v.play().catch(() => {});

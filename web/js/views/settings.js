@@ -7,10 +7,12 @@ import { fetchManifest, normalizeManifestUrl, stremioLogin, stremioAddons } from
 import { h, icon, toast, cardStyleOptions, go } from '../ui.js';
 import { catalogTitle } from './home.js';
 import { testTmdbKey, clearTrailerCache } from '../trailers.js';
+import { serverAvailable } from '../server.js';
 
 const TABS = [
   ['look', 'Apparence'],
   ['home', 'Accueil & menu'],
+  ['player', 'Lecteur'],
   ['catalogs', 'Catalogues'],
   ['addons', 'Addons'],
   ['data', 'Données'],
@@ -26,7 +28,7 @@ export function renderSettings(root, tab = 'look') {
       body
     )
   );
-  ({ look, home, catalogs, addons, data }[tab])(body);
+  ({ look, home, player, catalogs, addons, data }[tab])(body);
 }
 
 // --- briques ---
@@ -79,6 +81,11 @@ function look(body) {
       onclick: (e) => {
         setSetting('theme', k);
         setSetting('accent', '');
+        // Les thèmes « Planning » apportent aussi leurs polices et leur arrondi
+        if (t.font) setSetting('font', t.font);
+        if (t.titleFont) setSetting('titleFont', t.titleFont);
+        if (t.radius !== undefined) setSetting('radius', t.radius);
+        if (t.font) setTimeout(() => window.dispatchEvent(new HashChangeEvent('hashchange')), 0);
         accent.value = t.accent;
         [...swatches.children].forEach((b) => b.classList.toggle('active', b === e.currentTarget));
       },
@@ -88,7 +95,7 @@ function look(body) {
   body.append(
     section('Thème', swatches, field('Couleur d’accent', accent, 'Boutons, sélection, barre de progression')),
     section('Typographie',
-      choice('font', 'Police du texte', { modern: 'Moderne', rounded: 'Arrondie' }),
+      choice('font', 'Police du texte', { modern: 'Moderne', rounded: 'Arrondie', barlow: 'Condensée' }),
       choice('titleFont', 'Police des titres', Object.fromEntries(Object.entries(FONTS).map(([k, f]) => [k, f.name])))
     ),
     section('Effets',
@@ -165,6 +172,28 @@ function trailersSection() {
     h('div', { class: 'inline wrap' }, key, saveBtn),
     status
   );
+}
+
+function player(body) {
+  const url = h('input', { class: 'input', type: 'url', value: state.settings.streamingServer, 'data-focus': '1' });
+  const status = h('p', { class: 'small' }, 'Vérification…');
+  const check = async () => {
+    status.textContent = 'Vérification…';
+    const ok = await serverAvailable(true);
+    status.textContent = ok
+      ? '✓ Serveur Stremio détecté : torrents et formats non pris en charge par le navigateur sont lisibles.'
+      : '✗ Serveur introuvable. Lance l’application Stremio (ou Stremio Service) sur ce PC, puis réessaie. Chrome peut te demander d’autoriser l’accès au réseau local : accepte.';
+  };
+  body.append(
+    section('Lecteur intégré',
+      h('p', { class: 'muted small' }, 'Les liens directs (debrid, AIOStreams…) se lisent dans ClaudeFlix. Pour les torrents et les fichiers que le navigateur ne décode pas (HEVC, DTS, AC3…), ClaudeFlix s’appuie sur le serveur de streaming installé avec Stremio sur ce PC.'),
+      toggle('useServer', 'Utiliser le serveur de streaming Stremio'),
+      field('Adresse du serveur', h('div', { class: 'inline' }, url, h('button', { class: 'btn', 'data-focus': '1', onclick: () => { setSetting('streamingServer', url.value.trim() || 'http://127.0.0.1:11470'); check(); } }, 'Tester'))),
+      status,
+      h('p', { class: 'muted small' }, 'Raccourcis : F plein écran · Espace pause · ← → ±10 s · Échap pour quitter. À la manette : A pause, ← → ±10 s, B pour quitter, X plein écran.')
+    )
+  );
+  check();
 }
 
 function catalogs(body) {

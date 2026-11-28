@@ -16,6 +16,9 @@ export const THEMES = {
   rose: { name: 'Rose', bg: '#120a0d', surface: '#24141a', text: '#fcf0f3', muted: '#b896a1', accent: '#ff5c8a' },
   amoled: { name: 'Noir AMOLED', bg: '#000000', surface: '#101010', text: '#ffffff', muted: '#9a9a9a', accent: '#ffffff' },
   light: { name: 'Clair', bg: '#f3f3f5', surface: '#ffffff', text: '#141418', muted: '#62626e', accent: '#e50914' },
+  // Inspirés de Planning Centrale : noir mat, crème, filets gris, touche orange, polices éditoriales
+  planning: { name: 'Planning', bg: '#151515', surface: '#1c1c1b', text: '#f2f1ee', muted: '#b2b6b1', accent: '#ff9a6a', font: 'barlow', titleFont: 'schibsted', radius: 7, flat: true },
+  planningLight: { name: 'Planning clair', bg: '#f2f1ee', surface: '#fbfaf7', text: '#151515', muted: '#575651', accent: '#c43b00', font: 'barlow', titleFont: 'schibsted', radius: 7, flat: true, light: true },
 };
 
 export const FONTS = {
@@ -23,6 +26,9 @@ export const FONTS = {
   rounded: { name: 'Arrondie', css: "'Nunito', system-ui, sans-serif" },
   cinema: { name: 'Cinéma', css: "'Bebas Neue', 'Inter', sans-serif", titleOnly: true },
   classic: { name: 'Classique', css: "'Playfair Display', Georgia, serif", titleOnly: true },
+  barlow: { name: 'Condensée', css: "'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif" },
+  schibsted: { name: 'Éditoriale', css: "'Schibsted Grotesk', 'Barlow Semi Condensed', system-ui, sans-serif", titleOnly: true },
+  mono: { name: 'Mono', css: "'IBM Plex Mono', ui-monospace, monospace", titleOnly: true },
 };
 
 export const CARD_STYLES = {
@@ -53,6 +59,8 @@ const DEFAULT_SETTINGS = {
   animations: true,
   blur: true,
   subLang: 'fre',
+  streamingServer: 'http://127.0.0.1:11470',
+  useServer: true,
 };
 
 function load() {

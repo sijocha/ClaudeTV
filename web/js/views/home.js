@@ -120,7 +120,7 @@ function hero(slot, pool) {
     const langBadge = h('span', { class: 'pill accent', hidden: true }, 'VF');
     const muteBtn = h('button', { class: 'round ghost hero-mute', 'data-focus': focused ? null : '1', title: 'Son (M)', hidden: true }, icon(muted ? 'volumeOff' : 'volumeOn'));
     const actions = focused
-      ? h('div', { class: 'hero-hint muted small' }, 'Entrée : ouvrir la fiche · M : son')
+      ? h('div', { class: 'hero-hint muted small' }, 'Entrée : ouvrir la fiche · M : son · F : plein écran')
       : h('div', { class: 'hero-actions' },
           h('a', { class: 'btn primary', href: '#' + detailPath(meta) + '?play=1', 'data-focus': '1' }, icon('play'), 'Lecture'),
           h('a', { class: 'btn', href: '#' + detailPath(meta), 'data-focus': '1' }, icon('info'), 'Plus d’infos'),

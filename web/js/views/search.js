@@ -18,8 +18,11 @@ export function renderSearch(root, query) {
   const q = query.get('q') || '';
   const input = h('input', { class: 'search-input', type: 'search', placeholder: 'Titre, acteur, série…', value: q, 'data-focus': '1', autocomplete: 'off' });
   const results = h('div', { class: 'rows' });
-  root.append(h('div', { class: 'page page-pad search' }, h('div', { class: 'search-bar' }, icon('search'), input), results));
-  setTimeout(() => input.focus(), 50);
+  const kb = keyboard(input);
+  const kbToggle = h('button', { class: 'chip', 'data-focus': '1', onclick: () => kb.classList.toggle('auto-hide') }, '⌨ Clavier');
+  root.append(h('div', { class: 'page page-pad search' }, h('div', { class: 'search-bar' }, icon('search'), input, kbToggle), kb, results));
+  // Manette : on commence sur le clavier virtuel ; sinon dans le champ de saisie
+  setTimeout(() => (document.body.classList.contains('gamepad') ? kb.querySelector('button') : input).focus(), 50);
 
   let timer;
   input.addEventListener('input', () => {
@@ -57,6 +60,24 @@ export function renderSearch(root, query) {
     });
   }
   run(q);
+}
+
+// Clavier virtuel pour la manette / télécommande (AZERTY)
+function keyboard(input) {
+  const rows = ['1234567890', 'azertyuiop', 'qsdfghjklm', "wxcvbn'-:."];
+  const type = (fn) => {
+    fn();
+    input.dispatchEvent(new Event('input'));
+  };
+  const keys = [];
+  rows.forEach((r) => [...r].forEach((c) => keys.push(h('button', { 'data-focus': '1', onclick: () => type(() => (input.value += c)) }, c))));
+  keys.push(
+    h('button', { class: 'wide', 'data-focus': '1', onclick: () => type(() => (input.value += ' ')) }, 'Espace'),
+    h('button', { class: 'mid', 'data-focus': '1', onclick: () => type(() => (input.value = input.value.slice(0, -1))) }, '⌫ Effacer'),
+    h('button', { class: 'mid', 'data-focus': '1', onclick: () => type(() => (input.value = '')) }, 'Tout effacer'),
+    h('button', { class: 'wide', 'data-focus': '1', onclick: () => { const first = document.querySelector('.search .rows .card'); if (first) first.focus(); } }, 'Résultats ↓')
+  );
+  return h('div', { class: 'vkb auto-hide' }, keys);
 }
 
 export function renderLibrary(root) {

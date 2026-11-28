@@ -26,7 +26,8 @@ function applyTheme() {
   r.setProperty('--title-font', (FONTS[s.titleFont] || FONTS.modern).css);
   r.setProperty('--card-w', CARD_W[s.cardSize] + 'px');
   document.body.dataset.nav = s.nav;
-  document.body.classList.toggle('light', s.theme === 'light');
+  document.body.classList.toggle('light', s.theme === 'light' || !!t.light);
+  document.body.classList.toggle('flat', !!t.flat);
   document.body.classList.toggle('no-anim', !s.animations);
   document.body.classList.toggle('no-blur', !s.blur);
   document.querySelector('meta[name=theme-color]').setAttribute('content', t.bg);
@@ -164,6 +165,17 @@ function moveFocus(dir) {
   }
 }
 
+// --- Plein écran : touche F (ou F11), bouton X de la manette, double-clic sur le header ---
+export async function toggleFullscreen() {
+  try {
+    if (document.fullscreenElement) await document.exitFullscreen();
+    else await document.documentElement.requestFullscreen({ navigationUI: 'hide' });
+  } catch (e) {
+    // Chrome n'accepte le plein écran qu'après une action clavier/souris
+    import('./ui.js').then(({ toast }) => toast('Appuie sur F (ou F11) au clavier pour passer en plein écran'));
+  }
+}
+
 // --- Manette (API Gamepad) : croix / stick = flèches, A = valider, B = retour ---
 const PAD = { A: 0, B: 1, X: 2, Y: 3, LB: 4, RB: 5, BACK: 8, START: 9, UP: 12, DOWN: 13, LEFT: 14, RIGHT: 15 };
 const padState = {};
@@ -182,18 +194,43 @@ function padAction(name) {
     case 'RIGHT': return moveFocusFromPad('right');
     case 'A': {
       const el = document.activeElement;
+      const pv = document.querySelector('.player video');
+      if (pv && (!el || !el.closest('.player-top, .player-error'))) return pv.paused ? pv.play() : pv.pause();
       if (el && el !== document.body) el.click();
       else moveFocus('down');
       return;
     }
-    case 'B': return key('Backspace');
+    case 'B': {
+      if (document.querySelector('.player')) {
+        if (document.fullscreenElement) return document.exitFullscreen();
+        return key('Escape');
+      }
+      return key('Backspace');
+    }
     case 'Y': return key('m');
+    case 'X': return toggleFullscreen();
     case 'START': return (location.hash = '#/search');
     case 'BACK': return (location.hash = '#/settings');
   }
 }
 
 function moveFocusFromPad(dir) {
+  const a = document.activeElement;
+  // Curseurs et listes des réglages : gauche / droite changent la valeur
+  if (a && (dir === 'left' || dir === 'right')) {
+    const d = dir === 'right' ? 1 : -1;
+    if (a.tagName === 'INPUT' && a.type === 'range') {
+      const step = Number(a.step) || 1;
+      a.value = Math.min(Number(a.max), Math.max(Number(a.min), Number(a.value) + d * step));
+      a.dispatchEvent(new Event('input', { bubbles: true }));
+      return;
+    }
+    if (a.tagName === 'SELECT') {
+      a.selectedIndex = Math.min(a.options.length - 1, Math.max(0, a.selectedIndex + d));
+      a.dispatchEvent(new Event('change', { bubbles: true }));
+      return;
+    }
+  }
   const v = document.querySelector('.player video');
   if (v && document.activeElement && !document.activeElement.closest('.player-top')) {
     if (dir === 'left') v.currentTime -= 10;
@@ -207,6 +244,7 @@ function moveFocusFromPad(dir) {
 function pollPads(t) {
   const pads = navigator.getGamepads ? [...navigator.getGamepads()].filter(Boolean) : [];
   if (!pads.length) { padLoop = null; return; }
+  document.body.classList.add('gamepad');
   for (const gp of pads) {
     const pressed = (i) => gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5);
     const ax = gp.axes[0] || 0;
@@ -216,7 +254,7 @@ function pollPads(t) {
       DOWN: pressed(PAD.DOWN) || ay > 0.6,
       LEFT: pressed(PAD.LEFT) || ax < -0.6,
       RIGHT: pressed(PAD.RIGHT) || ax > 0.6,
-      A: pressed(PAD.A), B: pressed(PAD.B), Y: pressed(PAD.Y), START: pressed(PAD.START), BACK: pressed(PAD.BACK),
+      A: pressed(PAD.A), B: pressed(PAD.B), X: pressed(PAD.X), Y: pressed(PAD.Y), START: pressed(PAD.START), BACK: pressed(PAD.BACK),
     };
     for (const [name, down] of Object.entries(inputs)) {
       const id = gp.index + name;
@@ -238,7 +276,7 @@ function pollPads(t) {
 window.addEventListener('gamepadconnected', (e) => {
   document.body.classList.add('gamepad');
   if (!padLoop) padLoop = requestAnimationFrame(pollPads);
-  import('./ui.js').then(({ toast }) => toast('Manette connectée 🎮 — A : valider · B : retour · Y : son'));
+  import('./ui.js').then(({ toast }) => toast('Manette connectée 🎮 — A : valider · B : retour · X : plein écran · Y : son'));
 });
 
 document.addEventListener('keydown', (e) => {
@@ -256,6 +294,9 @@ document.addEventListener('keydown', (e) => {
     if (panel) { panel.classList.remove('streams-open'); e.preventDefault(); return; }
     e.preventDefault();
     history.back();
+  } else if ((e.key === 'f' || e.key === 'F') && !typing && !document.querySelector('.player')) {
+    e.preventDefault();
+    toggleFullscreen();
   } else if (e.key === 'Escape') {
     const panel = document.querySelector('.detail.streams-open');
     if (panel) panel.classList.remove('streams-open');
