@@ -218,7 +218,30 @@ function catalogs(body) {
     );
   }
   draw();
-  body.append(section('Catalogues de l’accueil', h('p', { class: 'muted small' }, 'Active, réordonne et choisis le style de chaque rangée. L’étoile ajoute le catalogue au header.'), list));
+  const setAll = (enabled) => {
+    allCatalogs().forEach((c) => (state.catalogs[c.key] = { ...(state.catalogs[c.key] || {}), enabled }));
+    emit('catalogs');
+    draw();
+    toast(enabled ? 'Tous les catalogues sont activés' : 'Tous les catalogues sont désactivés');
+  };
+  // Un bouton par addon pour n'activer que ses catalogues
+  const byAddon = [...new Map(allCatalogs().map((c) => [c.addon.manifest.id, c.addon])).values()];
+  body.append(section('Catalogues de l’accueil',
+    h('p', { class: 'muted small' }, 'Active, réordonne et choisis le style de chaque rangée. L’étoile ajoute le catalogue au header.'),
+    h('div', { class: 'inline wrap' },
+      h('button', { class: 'btn', 'data-focus': '1', onclick: () => setAll(false) }, 'Tout désactiver'),
+      h('button', { class: 'btn', 'data-focus': '1', onclick: () => setAll(true) }, 'Tout activer'),
+      byAddon.length > 1 ? byAddon.map((a) => h('button', {
+        class: 'chip', 'data-focus': '1',
+        onclick: () => {
+          allCatalogs().forEach((c) => (state.catalogs[c.key] = { ...(state.catalogs[c.key] || {}), enabled: c.addon.manifest.id === a.manifest.id }));
+          emit('catalogs');
+          draw();
+          toast(`Seuls les catalogues de ${a.manifest.name} sont affichés`);
+        },
+      }, 'Seulement ' + a.manifest.name)) : null
+    ),
+    list));
 }
 
 function addons(body) {
