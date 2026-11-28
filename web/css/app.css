@@ -681,3 +681,7 @@ body[data-nav='left'] .vkb { left: calc(50% + var(--nav-w) / 2); width: min(1240
 .search:has(.vkb:not(.auto-hide)) .rows, body.gamepad .search .rows { padding-bottom: calc(5 * clamp(52px, 7vh, 72px) + 120px); }
 body.flat .vkb { border-radius: 10px; background: var(--surface); border: 1px solid var(--text); backdrop-filter: none; }
 body[data-page='search'] .toast { bottom: auto; top: 96px; }
+
+/* Champ de recherche : pas d'encadré de sélection, seule la barre s'éclaire légèrement */
+.search-input:focus, .search-input:focus-visible, body.flat .search-input:focus { outline: none !important; box-shadow: none; }
+.search-bar:focus-within { border-color: color-mix(in srgb, var(--text) 45%, transparent); }
