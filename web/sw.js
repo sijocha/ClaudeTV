@@ -1,6 +1,6 @@
 // Service worker : réseau d'abord pour les fichiers de l'appli (mises à jour immédiates),
 // cache en secours pour démarrer hors ligne. Les requêtes vers les addons ne passent pas par le cache.
-const CACHE = 'claudetv-shell-v2';
+const CACHE = 'claudetv-shell-v3';
 const SHELL = ['./', './index.html', './css/app.css', './js/app.js', './js/store.js', './js/stremio.js', './js/ui.js', './js/trailers.js',
   './js/views/home.js', './js/views/detail.js', './js/views/player.js', './js/views/search.js', './js/views/settings.js',
   './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png', './icons/icon-512.png'];
@@ -16,8 +16,10 @@ self.addEventListener('activate', (e) => {
 self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
+  // no-cache : revalide toujours auprès du serveur, pour que les mises à jour arrivent tout de suite
+  const fresh = e.request.mode === 'navigate' ? fetch(e.request.url, { cache: 'no-cache' }) : fetch(e.request, { cache: 'no-cache' });
   e.respondWith(
-    fetch(e.request)
+    fresh
       .then((r) => {
         const copy = r.clone();
         caches.open(CACHE).then((c) => c.put(e.request, copy));
