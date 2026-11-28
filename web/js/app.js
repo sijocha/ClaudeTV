@@ -6,6 +6,7 @@ import { renderHome, renderCatalog } from './views/home.js';
 import { renderDetail } from './views/detail.js';
 import { renderSearch, renderLibrary } from './views/search.js';
 import { renderSettings } from './views/settings.js';
+import { brandMark, playIntro } from './brand.js';
 
 const view = document.getElementById('view');
 const nav = document.getElementById('nav');
@@ -118,7 +119,7 @@ function renderNav() {
     links.addEventListener('mouseleave', () => !links.contains(document.activeElement) && back());
     links.addEventListener('focusout', (e) => !links.contains(e.relatedTarget) && back());
     nav.replaceChildren(
-      h('a', { class: 'brand', href: '#/', tabindex: '-1' }, h('img', { class: 'brand-mark', src: 'icons/icon.svg', alt: '' }), h('span', { class: 'brand-text' }, 'Claude', h('b', {}, 'Flix'))),
+      h('a', { class: 'brand', href: '#/', tabindex: '-1' }, brandMark(), h('span', { class: 'brand-text' }, 'Claude', h('b', {}, 'Flix'))),
       links
     );
     window.addEventListener('resize', () => placePill(links.contains(document.activeElement) ? document.activeElement : activeLink(), true));
@@ -417,6 +418,7 @@ async function refreshManifests() {
 }
 
 applyTheme();
+playIntro();
 renderNav();
 if (state.firstRun) {
   view.append(h('div', { class: 'loader center' }, 'Préparation de ClaudeFlix…'));

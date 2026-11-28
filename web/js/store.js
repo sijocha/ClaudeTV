@@ -58,6 +58,7 @@ const DEFAULT_SETTINGS = {
   tmdbKey: '',
   trailerMuted: false,
   animations: true,
+  intro: true, // animation du logo au démarrage
   blur: true,
   subLang: 'fre',
   streamingServer: 'http://127.0.0.1:11470',

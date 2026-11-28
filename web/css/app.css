@@ -880,3 +880,48 @@ body.flat .src-group-head h3 { font: 600 13px var(--mono); letter-spacing: .1em;
   .src-item { grid-template-columns: 70px 1fr; }
   .src-play { display: none; }
 }
+
+/* =====================================================================
+   Logo vivant + intro
+   ===================================================================== */
+.brand-anim { display: inline-block; width: 40px; height: 40px; flex: none; }
+.brand-anim svg { width: 100%; height: 100%; display: block; overflow: visible; }
+.brand-anim .bm-clap { transform-origin: 96px 196px; transform-box: view-box; animation: bmClap 5.5s cubic-bezier(.4, 0, .2, 1) infinite; }
+.brand-anim .bm-play { transform-origin: 284px 318px; transform-box: view-box; animation: bmPulse 2.8s ease-in-out infinite; }
+.brand-anim .bm-body { animation: bmBreath 4s ease-in-out infinite; }
+.brand-anim .bm-shine { animation: bmShine 4.2s ease-in-out infinite; }
+/* Le clap s'entrouvre, hésite, se referme : comme une pensée qui démarre */
+@keyframes bmClap {
+  0%, 62%, 100% { transform: rotate(0deg); }
+  70% { transform: rotate(-9deg); }
+  76% { transform: rotate(-6deg); }
+  82% { transform: rotate(-11deg); }
+  90% { transform: rotate(0deg); }
+}
+@keyframes bmPulse {
+  0%, 100% { transform: scale(1); filter: drop-shadow(0 0 0 rgba(229,83,47,0)); }
+  50% { transform: scale(1.08); filter: drop-shadow(0 0 22px rgba(229,83,47,.75)); }
+}
+@keyframes bmBreath { 0%, 100% { stroke-opacity: 1; } 50% { stroke-opacity: .72; } }
+@keyframes bmShine { 0%, 55% { transform: translateX(0) skewX(-18deg); } 85%, 100% { transform: translateX(760px) skewX(-18deg); } }
+.brand:hover .bm-clap, .brand:focus .bm-clap { animation-duration: 1.4s; }
+body.no-anim .brand-anim *, body.no-anim .intro * { animation: none !important; }
+@media (prefers-reduced-motion: reduce) { .brand-anim * { animation: none !important; } }
+body[data-nav='left'] .brand .brand-anim { width: 36px; height: 36px; }
+body[data-nav='bottom'] .brand .brand-anim { width: 34px; height: 34px; }
+
+/* Intro de démarrage */
+.intro { position: fixed; inset: 0; z-index: 500; display: grid; place-items: center; background: var(--bg); transition: opacity .55s var(--ease), visibility .55s; }
+.intro.out { opacity: 0; visibility: hidden; }
+.intro-box { display: flex; flex-direction: column; align-items: center; gap: 26px; }
+.intro.out .intro-box { transform: scale(1.06); transition: transform .55s var(--ease); }
+.intro-mark { width: clamp(96px, 14vw, 150px); height: clamp(96px, 14vw, 150px); animation: introPop .7s cubic-bezier(.3, 1.5, .5, 1) both; }
+.intro-mark .bm-clap { animation: introClap .9s .25s cubic-bezier(.3, 1.4, .5, 1) both, bmClap 5.5s 1.6s cubic-bezier(.4, 0, .2, 1) infinite; }
+@keyframes introPop { from { opacity: 0; transform: scale(.4) rotate(-8deg); } }
+@keyframes introClap { 0% { transform: rotate(-28deg); } 55% { transform: rotate(3deg); } 100% { transform: rotate(0); } }
+.intro-word { display: flex; align-items: center; font-family: 'Bebas Neue', var(--title-font); font-size: clamp(48px, 8vw, 104px); letter-spacing: .06em; line-height: 1; color: var(--text); }
+.intro-word span { opacity: 0; display: inline-block; animation: introLetter .32s cubic-bezier(.3, 1.4, .5, 1) forwards; }
+.intro-word .flix { background: linear-gradient(135deg, #f4a06b, #e5532f 55%, #c8102e); -webkit-background-clip: text; background-clip: text; color: transparent; }
+@keyframes introLetter { from { opacity: 0; transform: translateY(.35em) scale(.8); filter: blur(6px); } to { opacity: 1; transform: none; filter: none; } }
+.intro-caret { width: .07em; height: .82em; margin-left: .08em; background: #e5532f; border-radius: 2px; opacity: 0; animation: introCaret .9s steps(1) infinite; }
+@keyframes introCaret { 0% { opacity: 1; } 50% { opacity: 0; } }

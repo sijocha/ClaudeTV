@@ -100,7 +100,8 @@ function look(body) {
     ),
     section('Effets',
       range('radius', 'Arrondi des cartes', 0, 24, 1, ' px'),
-      toggle('animations', 'Animations', 'Zoom des cartes, transitions'),
+      toggle('animations', 'Animations', 'Zoom des cartes, transitions, logo vivant'),
+      toggle('intro', 'Animation au démarrage', 'Le logo apparaît et « ClaudeFlix » s’écrit à l’ouverture'),
       toggle('blur', 'Effets de flou', 'Menu et panneaux translucides (à couper sur un PC lent)')
     )
   );
