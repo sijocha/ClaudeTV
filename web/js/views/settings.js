@@ -1,0 +1,314 @@
+// Réglages : apparence, menu, accueil, cartes, catalogues, addons, données.
+import {
+  state, setSetting, emit, THEMES, FONTS, CARD_STYLES, allCatalogs, setCatalogPref, moveCatalog,
+  exportData, importData, resetSettings, DEFAULT_ADDONS,
+} from '../store.js';
+import { fetchManifest, normalizeManifestUrl, stremioLogin, stremioAddons } from '../stremio.js';
+import { h, icon, toast, cardStyleOptions, go } from '../ui.js';
+import { catalogTitle } from './home.js';
+
+const TABS = [
+  ['look', 'Apparence'],
+  ['home', 'Accueil & menu'],
+  ['catalogs', 'Catalogues'],
+  ['addons', 'Addons'],
+  ['data', 'Données'],
+];
+
+export function renderSettings(root, tab = 'look') {
+  if (!TABS.some(([k]) => k === tab)) tab = 'look';
+  const body = h('div', { class: 'settings-body' });
+  root.append(
+    h('div', { class: 'page page-pad settings' },
+      h('h1', { class: 'page-title' }, 'Réglages'),
+      h('nav', { class: 'settings-tabs' }, TABS.map(([k, l]) => h('a', { class: 'chip' + (k === tab ? ' active' : ''), href: `#/settings/${k}`, 'data-focus': '1' }, l))),
+      body
+    )
+  );
+  ({ look, home, catalogs, addons, data }[tab])(body);
+}
+
+// --- briques ---
+function field(label, control, hint) {
+  return h('label', { class: 'field' }, h('div', { class: 'field-label' }, h('span', {}, label), hint ? h('small', { class: 'muted' }, hint) : null), control);
+}
+
+function toggle(key, label, hint) {
+  const input = h('input', { type: 'checkbox', checked: !!state.settings[key], onchange: (e) => setSetting(key, e.target.checked) });
+  return h('label', { class: 'field switch-field', 'data-focus': '1', tabindex: '0', onkeydown: (e) => e.key === 'Enter' && input.click() },
+    h('div', { class: 'field-label' }, h('span', {}, label), hint ? h('small', { class: 'muted' }, hint) : null),
+    h('span', { class: 'switch' }, input, h('i'))
+  );
+}
+
+function range(key, label, min, max, step, unit = '') {
+  const out = h('output', {}, state.settings[key] + unit);
+  const input = h('input', {
+    type: 'range', min, max, step, value: state.settings[key], 'data-focus': '1',
+    oninput: (e) => {
+      out.textContent = e.target.value + unit;
+      setSetting(key, Number(e.target.value));
+    },
+  });
+  return field(label, h('div', { class: 'range' }, input, out));
+}
+
+function choice(key, label, options) {
+  return field(label, h('div', { class: 'segmented' },
+    Object.entries(options).map(([v, l]) => h('button', {
+      class: state.settings[key] === v ? 'active' : '', 'data-focus': '1',
+      onclick: (e) => {
+        setSetting(key, v);
+        [...e.currentTarget.parentElement.children].forEach((b) => b.classList.toggle('active', b === e.currentTarget));
+      },
+    }, l))
+  ));
+}
+
+function section(title, ...children) {
+  return h('section', { class: 'settings-section' }, h('h2', {}, title), ...children);
+}
+
+// --- onglets ---
+function look(body) {
+  const swatches = h('div', { class: 'swatches' },
+    Object.entries(THEMES).map(([k, t]) => h('button', {
+      class: 'swatch' + (state.settings.theme === k ? ' active' : ''), 'data-focus': '1', title: t.name,
+      style: { background: t.bg, color: t.text, borderColor: t.accent },
+      onclick: (e) => {
+        setSetting('theme', k);
+        setSetting('accent', '');
+        accent.value = t.accent;
+        [...swatches.children].forEach((b) => b.classList.toggle('active', b === e.currentTarget));
+      },
+    }, h('i', { style: { background: t.accent } }), h('span', {}, t.name)))
+  );
+  const accent = h('input', { type: 'color', value: state.settings.accent || THEMES[state.settings.theme].accent, oninput: (e) => setSetting('accent', e.target.value) });
+  body.append(
+    section('Thème', swatches, field('Couleur d’accent', accent, 'Boutons, sélection, barre de progression')),
+    section('Typographie',
+      choice('font', 'Police du texte', { modern: 'Moderne', rounded: 'Arrondie' }),
+      choice('titleFont', 'Police des titres', Object.fromEntries(Object.entries(FONTS).map(([k, f]) => [k, f.name])))
+    ),
+    section('Effets',
+      range('radius', 'Arrondi des cartes', 0, 24, 1, ' px'),
+      toggle('animations', 'Animations', 'Zoom des cartes, transitions'),
+      toggle('blur', 'Effets de flou', 'Menu et panneaux translucides (à couper sur un PC lent)')
+    )
+  );
+}
+
+function home(body) {
+  const navPreview = (pos) =>
+    h('div', { class: `nav-preview nav-preview-${pos}` }, h('i', { class: 'np-bar' }), h('i', { class: 'np-hero' }), h('i', { class: 'np-row' }), h('i', { class: 'np-row' }));
+  const navChoice = h('div', { class: 'nav-choices' },
+    [['top', 'En haut'], ['left', 'À gauche'], ['bottom', 'En bas']].map(([v, l]) => h('button', {
+      class: 'nav-choice' + (state.settings.nav === v ? ' active' : ''), 'data-focus': '1',
+      onclick: (e) => {
+        setSetting('nav', v);
+        [...navChoice.children].forEach((b) => b.classList.toggle('active', b === e.currentTarget));
+      },
+    }, navPreview(v), h('span', {}, l)))
+  );
+  body.append(
+    section('Position du menu', navChoice),
+    section('Header de l’accueil',
+      toggle('hero', 'Afficher le header', 'Grand bandeau avec des propositions qui défilent'),
+      range('heroInterval', 'Défilement toutes les', 4, 30, 1, ' s'),
+      toggle('heroTrailer', 'Bande-annonce en fond du header'),
+      h('p', { class: 'muted small' }, 'Choisis les catalogues qui alimentent le header dans l’onglet Catalogues (étoile).')
+    ),
+    section('Aperçus façon Netflix',
+      toggle('focusTrailer', 'Aperçu avec bande-annonce au survol', 'Aussi en fond des fiches film/série'),
+      range('trailerDelay', 'Délai avant l’aperçu', 0.5, 5, 0.5, ' s'),
+      toggle('trailerMuted', 'Bandes-annonces sans le son')
+    ),
+    section('Cartes',
+      field('Style par défaut', h('select', { class: 'select', 'data-focus': '1', onchange: (e) => setSetting('cardStyle', e.target.value) }, cardStyleOptions(state.settings.cardStyle))),
+      choice('cardSize', 'Taille', { S: 'Petite', M: 'Moyenne', L: 'Grande' }),
+      h('p', { class: 'muted small' }, 'Chaque rangée peut avoir son propre style dans l’onglet Catalogues.')
+    ),
+    section('Sous-titres',
+      field('Langue préférée', h('select', { class: 'select', 'data-focus': '1', onchange: (e) => setSetting('subLang', e.target.value) },
+        [['fre', 'Français'], ['eng', 'Anglais'], ['spa', 'Espagnol'], ['ger', 'Allemand'], ['ita', 'Italien']].map(([v, l]) => h('option', { value: v, selected: state.settings.subLang === v }, l))))
+    )
+  );
+}
+
+function catalogs(body) {
+  const list = h('div', { class: 'cat-list' });
+  function draw() {
+    const cats = allCatalogs();
+    if (!cats.length) {
+      list.replaceChildren(h('p', { class: 'muted' }, 'Aucun catalogue : ajoute ou active des addons.'));
+      return;
+    }
+    list.replaceChildren(
+      ...cats.map((c, i) =>
+        h('div', { class: 'cat-item' + (c.enabled ? '' : ' off') },
+          h('span', { class: 'switch' }, h('input', { type: 'checkbox', checked: c.enabled, 'data-focus': '1', onchange: (e) => { setCatalogPref(c.key, { enabled: e.target.checked }); draw(); } }), h('i')),
+          h('div', { class: 'cat-name' }, h('b', {}, catalogTitle(c)), h('small', { class: 'muted' }, c.addon.manifest.name)),
+          h('button', { class: 'round ghost' + (c.hero ? ' starred' : ''), title: 'Utiliser dans le header', 'data-focus': '1', onclick: () => { setCatalogPref(c.key, { hero: !c.hero }); draw(); } }, icon('star')),
+          h('select', { class: 'select small', 'data-focus': '1', title: 'Style de la rangée', onchange: (e) => setCatalogPref(c.key, { style: e.target.value }) }, cardStyleOptions(c.style, true)),
+          h('button', { class: 'round ghost', title: 'Monter', disabled: i === 0, 'data-focus': '1', onclick: () => { moveCatalog(c.key, -1); draw(); } }, icon('up')),
+          h('button', { class: 'round ghost', title: 'Descendre', disabled: i === cats.length - 1, 'data-focus': '1', onclick: () => { moveCatalog(c.key, 1); draw(); } }, icon('down'))
+        )
+      )
+    );
+  }
+  draw();
+  body.append(section('Catalogues de l’accueil', h('p', { class: 'muted small' }, 'Active, réordonne et choisis le style de chaque rangée. L’étoile ajoute le catalogue au header.'), list));
+}
+
+function addons(body) {
+  const list = h('div', { class: 'addon-list' });
+  const input = h('input', { class: 'input', type: 'url', placeholder: 'https://…/manifest.json', 'data-focus': '1' });
+  const addBtn = h('button', { class: 'btn primary', 'data-focus': '1', onclick: () => add(input.value) }, icon('plus'), 'Ajouter');
+  input.addEventListener('keydown', (e) => e.key === 'Enter' && add(input.value));
+
+  async function add(url) {
+    if (!url.trim()) return;
+    addBtn.disabled = true;
+    try {
+      const norm = normalizeManifestUrl(url);
+      const manifest = await fetchManifest(norm);
+      if (!manifest.id) throw new Error('manifest invalide');
+      const existing = state.addons.findIndex((a) => a.manifest.id === manifest.id);
+      const entry = { url: norm, manifest, enabled: true };
+      if (existing >= 0) state.addons[existing] = entry;
+      else state.addons.push(entry);
+      emit('addons');
+      input.value = '';
+      toast(`${manifest.name} ${existing >= 0 ? 'mis à jour' : 'ajouté'}`);
+      draw();
+    } catch (e) {
+      toast('Impossible d’ajouter cet addon : ' + e.message, 5000);
+    }
+    addBtn.disabled = false;
+  }
+
+  function draw() {
+    list.replaceChildren(
+      ...state.addons.map((a, i) => {
+        const res = (a.manifest.resources || []).map((r) => (typeof r === 'string' ? r : r.name));
+        const tags = { catalog: 'Catalogues', meta: 'Fiches', stream: 'Sources', subtitles: 'Sous-titres' };
+        return h('div', { class: 'addon' + (a.enabled ? '' : ' off') },
+          a.manifest.logo ? h('img', { class: 'addon-logo', src: a.manifest.logo, alt: '', onerror: (e) => e.target.remove() }) : h('div', { class: 'addon-logo placeholder' }, icon('puzzle')),
+          h('div', { class: 'addon-text' },
+            h('b', {}, a.manifest.name, h('small', { class: 'muted' }, ' v' + (a.manifest.version || '?'))),
+            h('p', { class: 'muted small' }, a.manifest.description || ''),
+            h('div', { class: 'stream-tags' }, res.map((r) => (tags[r] ? h('span', { class: 'pill ghost' }, tags[r]) : null)))
+          ),
+          h('div', { class: 'addon-actions' },
+            h('span', { class: 'switch', title: 'Activer' }, h('input', { type: 'checkbox', checked: a.enabled, 'data-focus': '1', onchange: (e) => { a.enabled = e.target.checked; emit('addons'); draw(); } }), h('i')),
+            a.manifest.behaviorHints && a.manifest.behaviorHints.configurable
+              ? h('a', { class: 'round ghost', title: 'Configurer', href: a.url.replace(/manifest\.json.*$/, 'configure'), target: '_blank', rel: 'noopener', 'data-focus': '1' }, icon('gear'))
+              : null,
+            h('button', { class: 'round ghost', title: 'Monter', disabled: i === 0, 'data-focus': '1', onclick: () => { [state.addons[i - 1], state.addons[i]] = [state.addons[i], state.addons[i - 1]]; emit('addons'); draw(); } }, icon('up')),
+            h('button', { class: 'round ghost', title: 'Supprimer', 'data-focus': '1', onclick: () => { if (confirm(`Supprimer ${a.manifest.name} ?`)) { state.addons.splice(i, 1); emit('addons'); draw(); } } }, icon('trash'))
+          )
+        );
+      })
+    );
+  }
+  draw();
+
+  // Import depuis Stremio : l'utilisateur saisit lui-même ses identifiants, ils ne sont pas enregistrés.
+  const email = h('input', { class: 'input', type: 'email', placeholder: 'E-mail Stremio', autocomplete: 'username', 'data-focus': '1' });
+  const pass = h('input', { class: 'input', type: 'password', placeholder: 'Mot de passe', autocomplete: 'current-password', 'data-focus': '1' });
+  const importBtn = h('button', {
+    class: 'btn', 'data-focus': '1',
+    onclick: async () => {
+      importBtn.disabled = true;
+      try {
+        const key = await stremioLogin(email.value, pass.value);
+        const list = await stremioAddons(key);
+        let n = 0;
+        list.forEach((x) => {
+          if (!x.url || !x.manifest || !x.manifest.id) return;
+          if (x.url.startsWith('http://127.0.0.1') || x.manifest.id === 'org.stremio.local') return;
+          const i = state.addons.findIndex((a) => a.manifest.id === x.manifest.id);
+          const entry = { url: x.url, manifest: x.manifest, enabled: true };
+          if (i >= 0) state.addons[i] = entry;
+          else state.addons.push(entry);
+          n++;
+        });
+        emit('addons');
+        pass.value = '';
+        toast(`${n} addons importés depuis Stremio`);
+        draw();
+      } catch (e) {
+        toast('Import impossible : ' + e.message, 5000);
+      }
+      importBtn.disabled = false;
+    },
+  }, 'Importer mes addons');
+
+  body.append(
+    section('Addons installés', list),
+    section('Ajouter un addon',
+      h('p', { class: 'muted small' }, 'Colle l’URL du manifest (le lien « Installer » / « Copy link » de la page de configuration de l’addon : AIOStreams, OpenSubtitles, TvVoo…).'),
+      h('div', { class: 'inline' }, input, addBtn),
+      h('div', { class: 'inline wrap' },
+        h('button', { class: 'chip', 'data-focus': '1', onclick: () => add(DEFAULT_ADDONS[0]) }, '+ Cinemeta'),
+        h('button', { class: 'chip', 'data-focus': '1', onclick: () => add('https://opensubtitles-v3.strem.io/manifest.json') }, '+ OpenSubtitles v3'),
+        h('a', { class: 'chip', href: 'https://aiostreams.elfhosted.com/stremio/configure', target: '_blank', rel: 'noopener', 'data-focus': '1' }, 'Configurer AIOStreams ↗')
+      )
+    ),
+    section('Importer depuis mon compte Stremio',
+      h('p', { class: 'muted small' }, 'Récupère d’un coup les addons de ton compte Stremio. Tes identifiants sont envoyés uniquement à Stremio et ne sont pas enregistrés.'),
+      h('div', { class: 'inline wrap' }, email, pass, importBtn)
+    )
+  );
+}
+
+function data(body) {
+  const file = h('input', {
+    type: 'file', accept: 'application/json', hidden: true,
+    onchange: async (e) => {
+      const f = e.target.files[0];
+      if (!f) return;
+      try {
+        importData(await f.text());
+        toast('Configuration importée');
+        go('/');
+      } catch (err) {
+        toast('Import impossible : ' + err.message, 5000);
+      }
+    },
+  });
+  body.append(
+    section('Sauvegarde',
+      h('p', { class: 'muted small' }, 'Tout est stocké dans ce navigateur. Exporte ta configuration pour la retrouver sur un autre PC ou navigateur.'),
+      h('div', { class: 'inline wrap' },
+        h('button', {
+          class: 'btn', 'data-focus': '1',
+          onclick: () => {
+            const a = h('a', { href: URL.createObjectURL(new Blob([exportData()], { type: 'application/json' })), download: 'claudetv-config.json' });
+            document.body.append(a);
+            a.click();
+            a.remove();
+          },
+        }, 'Exporter'),
+        h('button', { class: 'btn', 'data-focus': '1', onclick: () => file.click() }, 'Importer'),
+        file
+      )
+    ),
+    section('Réinitialiser',
+      h('div', { class: 'inline wrap' },
+        h('button', { class: 'btn', 'data-focus': '1', onclick: () => { resetSettings(); toast('Apparence réinitialisée'); go('/settings/data'); } }, 'Réglages par défaut'),
+        h('button', {
+          class: 'btn danger', 'data-focus': '1',
+          onclick: () => {
+            if (confirm('Effacer toute la configuration (addons, liste, progression) ?')) {
+              localStorage.removeItem('claudetv.v1');
+              location.hash = '#/';
+              location.reload();
+            }
+          },
+        }, 'Tout effacer')
+      )
+    ),
+    section('À propos', h('p', { class: 'muted small' }, 'ClaudeTV Web — client d’addons Stremio. Ne fournit ni n’héberge aucun contenu : tout vient des addons que tu installes.'))
+  );
+}
