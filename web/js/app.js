@@ -1,7 +1,7 @@
 // Point d'entrée : thème, menu, routeur, navigation clavier, PWA.
 import { state, onChange, emit, THEMES, FONTS, DEFAULT_ADDONS } from './store.js';
 import { fetchManifest, normalizeManifestUrl } from './stremio.js';
-import { h, icon, closePreview } from './ui.js';
+import { h, icon, closePreview, unlockSound } from './ui.js';
 import { renderHome, renderCatalog } from './views/home.js';
 import { renderDetail } from './views/detail.js';
 import { renderSearch, renderLibrary } from './views/search.js';
@@ -224,6 +224,7 @@ function pollPads(t) {
       if (down && !st.down) {
         st.down = true;
         st.next = t + 380; // répétition après un appui long
+        unlockSound();
         padAction(name);
       } else if (down && st.down && ['UP', 'DOWN', 'LEFT', 'RIGHT'].includes(name) && t >= st.next) {
         st.next = t + 110;

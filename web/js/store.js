@@ -49,7 +49,7 @@ const DEFAULT_SETTINGS = {
   trailerDelay: 0.8,
   trailerLang: 'fr',
   tmdbKey: '',
-  trailerMuted: true,
+  trailerMuted: false,
   animations: true,
   blur: true,
   subLang: 'fre',
@@ -75,6 +75,12 @@ export const state = {
   progress: saved.progress || {}, // videoId -> { id, type, name, poster, pos, dur, t, season, episode }
   firstRun: !saved.addons,
 };
+
+// Migration : son des bandes-annonces activé par défaut (v2)
+if (!state.settings.soundV2) {
+  state.settings.trailerMuted = false;
+  state.settings.soundV2 = true;
+}
 
 let saveTimer = null;
 export function save() {

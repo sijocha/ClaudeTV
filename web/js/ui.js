@@ -102,16 +102,40 @@ export function ytCommand(iframe, func) {
   }
 }
 
+// Chrome n'autorise le son automatique qu'après une première interaction avec la page.
+// Avant ça, l'extrait démarre muet et le son s'active à la première touche / clic / bouton de manette.
+const pendingUnmute = new Set();
+function hasActivation() {
+  return !navigator.userActivation || navigator.userActivation.hasBeenActive;
+}
+export function unlockSound() {
+  pendingUnmute.forEach((iframe) => {
+    if (!document.body.contains(iframe)) return;
+    ytCommand(iframe, 'unMute');
+    try {
+      iframe.contentWindow.postMessage(JSON.stringify({ event: 'command', func: 'setVolume', args: [100] }), '*');
+    } catch (e) {
+      /* ignore */
+    }
+  });
+  pendingUnmute.clear();
+}
+['keydown', 'pointerdown'].forEach((ev) => window.addEventListener(ev, () => pendingUnmute.size && setTimeout(unlockSound, 50), true));
+
 export function trailerLayer(ytId, { muted = true, start = 8 } = {}) {
+  const forceMute = !muted && !hasActivation();
   const iframe = h('iframe', {
     class: 'yt-bg',
-    src: ytEmbedUrl(ytId, { muted, start }),
+    src: ytEmbedUrl(ytId, { muted: muted || forceMute, start }),
     allow: 'autoplay; encrypted-media; picture-in-picture',
     tabindex: '-1',
     title: 'Bande-annonce',
   });
+  if (forceMute) pendingUnmute.add(iframe);
   // Laisse le temps au lecteur de démarrer avant d'afficher (évite l'écran noir/titre YouTube)
   setTimeout(() => iframe.classList.add('visible'), 2200);
+  // Sécurité : redemande le son une fois le lecteur prêt
+  if (!muted && !forceMute) setTimeout(() => ytCommand(iframe, 'unMute'), 2500);
   return iframe;
 }
 

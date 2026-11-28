@@ -106,6 +106,7 @@ function hero(slot, pool) {
 
   async function show(meta, focused) {
     const my = ++token;
+    muted = state.settings.trailerMuted; // chaque extrait repart avec le son réglé
     clearTimeout(timer);
     clearTimeout(trailerTimer);
     const bg = h('div', { class: 'hero-bg' }, h('img', { src: backdropOf(meta), alt: '' }));

@@ -124,7 +124,7 @@ function home(body) {
       h('p', { class: 'muted small' }, 'Fond plein écran : le titre sélectionné au clavier, à la manette ou à la souris prend tout le haut de l’écran et sa bande-annonce démarre. Idéal avec une manette.'),
       toggle('focusTrailer', 'Lancer la bande-annonce de la tuile sélectionnée', 'Aussi en fond des fiches film/série'),
       range('trailerDelay', 'Délai avant la bande-annonce', 0.5, 5, 0.5, ' s'),
-      toggle('trailerMuted', 'Bandes-annonces sans le son', 'Touche M pour couper / remettre le son')
+      toggle('trailerMuted', 'Couper le son des bandes-annonces', 'Désactivé = son toujours actif. Touche M (ou Y à la manette) pour couper l’extrait en cours')
     ),
     trailersSection(),
     section('Cartes',
