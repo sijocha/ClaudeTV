@@ -10,6 +10,34 @@ import { renderSettings } from './views/settings.js';
 const view = document.getElementById('view');
 const nav = document.getElementById('nav');
 
+// --- Couleurs dérivées : lisibilité garantie (WCAG) quel que soit le thème ---
+function hexRgb(hx) {
+  const v = hx.replace('#', '');
+  return [0, 2, 4].map((i) => parseInt(v.slice(i, i + 2), 16));
+}
+function lum(hx) {
+  return hexRgb(hx).map((c) => c / 255).map((c) => (c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4))
+    .reduce((a, c, i) => a + c * [0.2126, 0.7152, 0.0722][i], 0);
+}
+function contrast(a, b) {
+  const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+}
+function mix(a, b, t) {
+  const A = hexRgb(a), B = hexRgb(b);
+  return '#' + A.map((c, i) => Math.round(c + (B[i] - c) * t).toString(16).padStart(2, '0')).join('');
+}
+// Accent utilisable comme couleur de texte sur le fond (≥ 4.5:1)
+function readableOn(color, bg, toward) {
+  let t = 0;
+  let c = color;
+  while (contrast(c, bg) < 4.5 && t < 1) {
+    t += 0.05;
+    c = mix(color, toward, t);
+  }
+  return c;
+}
+
 // --- Thème ---
 const CARD_W = { S: 120, M: 160, L: 210 };
 function applyTheme() {
@@ -20,7 +48,12 @@ function applyTheme() {
   r.setProperty('--surface', t.surface);
   r.setProperty('--text', t.text);
   r.setProperty('--muted', t.muted);
-  r.setProperty('--accent', s.accent || t.accent);
+  const accent = /^#[0-9a-f]{6}$/i.test(s.accent || '') ? s.accent : t.accent;
+  r.setProperty('--accent', accent);
+  // Texte posé SUR l'accent (badges, interrupteurs, VF) : noir ou blanc selon le meilleur contraste
+  r.setProperty('--accent-ink', contrast(accent, '#000000') >= contrast(accent, '#ffffff') ? '#0b0b0d' : '#ffffff');
+  // Accent utilisé COMME texte sur le fond
+  r.setProperty('--accent-text', readableOn(accent, t.bg, t.text));
   r.setProperty('--radius', s.radius + 'px');
   r.setProperty('--font', (FONTS[s.font] || FONTS.modern).css);
   r.setProperty('--title-font', (FONTS[s.titleFont] || FONTS.modern).css);
@@ -43,17 +76,60 @@ const LINKS = [
   ['/settings', 'Réglages', 'gear'],
 ];
 
+// Le menu est construit une seule fois : une pastille glisse d'un bouton à l'autre (survol, sélection, page active)
+let navBuilt = false;
+function placePill(target, instant) {
+  const links = nav.querySelector('.nav-links');
+  const pill = links && links.querySelector('.nav-pill');
+  if (!pill) return;
+  if (!target) {
+    pill.style.opacity = '0';
+    return;
+  }
+  const lr = links.getBoundingClientRect();
+  const tr = target.getBoundingClientRect();
+  if (instant) pill.style.transition = 'none';
+  pill.style.opacity = '1';
+  pill.style.width = tr.width + 'px';
+  pill.style.height = tr.height + 'px';
+  pill.style.transform = `translate(${tr.left - lr.left}px, ${tr.top - lr.top}px)`;
+  if (instant) requestAnimationFrame(() => (pill.style.transition = ''));
+}
+function activeLink() {
+  return nav.querySelector('.nav-link.active');
+}
 function renderNav() {
   const path = currentPath();
-  nav.replaceChildren(
-    h('a', { class: 'brand', href: '#/', tabindex: '-1' }, h('img', { class: 'brand-mark', src: 'icons/icon.svg', alt: '' }), h('span', { class: 'brand-text' }, 'Claude', h('b', {}, 'Flix'))),
-    h('div', { class: 'nav-links' },
+  if (!navBuilt) {
+    navBuilt = true;
+    const links = h('div', { class: 'nav-links' },
+      h('span', { class: 'nav-pill', 'aria-hidden': 'true' }),
       LINKS.map(([href, label, ic]) => {
-        const active = href === '/' ? path === '/' : path.startsWith(href);
-        return h('a', { class: 'nav-link' + (active ? ' active' : ''), href: '#' + href, 'data-focus': '1' }, icon(ic), h('span', {}, label));
+        const a = h('a', { class: 'nav-link', href: '#' + href, 'data-focus': '1', 'data-path': href }, icon(ic), h('span', {}, label));
+        a.addEventListener('mouseenter', () => { links.classList.add('pointing'); placePill(a); });
+        a.addEventListener('focus', () => { links.classList.add('pointing'); placePill(a); });
+        return a;
       })
-    )
-  );
+    );
+    const back = () => {
+      links.classList.remove('pointing');
+      placePill(activeLink());
+    };
+    links.addEventListener('mouseleave', () => !links.contains(document.activeElement) && back());
+    links.addEventListener('focusout', (e) => !links.contains(e.relatedTarget) && back());
+    nav.replaceChildren(
+      h('a', { class: 'brand', href: '#/', tabindex: '-1' }, h('img', { class: 'brand-mark', src: 'icons/icon.svg', alt: '' }), h('span', { class: 'brand-text' }, 'Claude', h('b', {}, 'Flix'))),
+      links
+    );
+    window.addEventListener('resize', () => placePill(links.contains(document.activeElement) ? document.activeElement : activeLink(), true));
+    document.fonts && document.fonts.ready.then(() => placePill(activeLink(), true));
+  }
+  nav.querySelectorAll('.nav-link').forEach((a) => {
+    const href = a.dataset.path;
+    a.classList.toggle('active', href === '/' ? path === '/' : path.startsWith(href));
+  });
+  const links = nav.querySelector('.nav-links');
+  if (!links.contains(document.activeElement)) placePill(activeLink());
 }
 
 window.addEventListener('scroll', () => document.body.classList.toggle('scrolled', window.scrollY > 30), { passive: true });
@@ -106,7 +182,7 @@ onChange((what) => {
   applyTheme();
   const page = document.body.dataset.page;
   if (page === 'settings') {
-    if (what === 'settings:nav') renderNav();
+    if (['settings:nav', 'settings:font', 'settings:theme'].includes(what)) setTimeout(() => placePill(activeLink(), true), 60);
     return;
   }
   if (['addons', 'catalogs', 'all', 'settings:cardStyle', 'settings:hero', 'settings:cardSize', 'settings:showMore'].includes(what) && page !== 'detail') route();

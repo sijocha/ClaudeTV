@@ -685,3 +685,101 @@ body[data-page='search'] .toast { bottom: auto; top: 96px; }
 /* Champ de recherche : pas d'encadré de sélection, seule la barre s'éclaire légèrement */
 .search-input:focus, .search-input:focus-visible, body.flat .search-input:focus { outline: none !important; box-shadow: none; }
 .search-bar:focus-within { border-color: color-mix(in srgb, var(--text) 45%, transparent); }
+
+/* =====================================================================
+   v0.4 — Audit visuel : sélection sans encadré, menu animé, contrastes
+   ===================================================================== */
+
+/* --- Menu : pastille qui glisse d'un bouton à l'autre --- */
+.nav-links { position: relative; }
+.nav-pill {
+  position: absolute; left: 0; top: 0; z-index: 0; pointer-events: none; opacity: 0;
+  border-radius: 999px; background: color-mix(in srgb, var(--text) 13%, transparent);
+  transition: transform .42s cubic-bezier(.3, 1.3, .5, 1), width .42s cubic-bezier(.3, 1.3, .5, 1), height .3s var(--ease), background-color .25s, opacity .2s;
+}
+.nav-pill::after {
+  content: ''; position: absolute; left: 50%; bottom: 4px; width: 22px; height: 3px; border-radius: 3px;
+  transform: translateX(-50%); background: var(--accent); transition: width .3s var(--ease);
+}
+.nav-links.pointing .nav-pill { background: color-mix(in srgb, var(--text) 20%, transparent); }
+.nav-links:focus-within .nav-pill { background: var(--text); }
+.nav-links:focus-within .nav-pill::after { width: 0; }
+body[data-nav='left'] .nav-pill { border-radius: 12px; }
+body[data-nav='left'] .nav-pill::after { left: 0; top: 50%; bottom: auto; width: 3px; height: 22px; transform: translateY(-50%); }
+body[data-nav='bottom'] .nav-pill { border-radius: 16px; }
+body.flat .nav-pill { border-radius: 7px; }
+body.no-anim .nav-pill { transition: none; }
+
+.nav-link, .nav-link.active, body.flat .nav-link.active, body[data-nav='top'] .nav-link.active, body[data-nav='left'] .nav-link.active, body[data-nav='bottom'] .nav-link.active {
+  position: relative; z-index: 1; background: transparent !important; transition: color .25s var(--ease);
+}
+.nav-link:hover, body.flat .nav-link:hover { background: transparent !important; color: var(--text); }
+.nav-link.active { color: var(--text) !important; font-weight: 700; }
+.nav-link.active .icon, body.flat .nav-link.active .icon { color: var(--accent-text); }
+.nav-link:focus { color: var(--bg) !important; }
+.nav-link:focus .icon { color: var(--bg) !important; }
+
+/* --- Sélection sans encadré : l'élément grossit, s'illumine ou s'inverse --- */
+[data-focus]:focus, :focus-visible, body.flat :focus-visible, body.flat [data-focus]:focus { outline: none !important; }
+.btn, .round, .chip, .segmented button, .swatch, .nav-choice, .vkb button, .episode, .stream, .switch-field, .select, .input, .more, .dot {
+  transition: transform .2s var(--ease), background-color .2s, color .2s, border-color .2s, box-shadow .2s, filter .2s;
+}
+.btn:focus, .round:focus, .chip:focus, .segmented button:focus, .vkb button:focus,
+body.flat .btn:focus, body.flat .round:focus, body.flat .chip:focus, body.flat .segmented button:focus, body.flat .vkb button:focus {
+  background: var(--text) !important; color: var(--bg) !important; border-color: var(--text) !important;
+  transform: scale(1.07); box-shadow: 0 10px 30px rgba(0,0,0,.45);
+}
+.btn.primary:focus, body.flat .btn.primary:focus { background: var(--accent) !important; color: var(--accent-ink) !important; border-color: var(--accent) !important; }
+.swatch:focus, .nav-choice:focus { transform: scale(1.05); box-shadow: 0 12px 32px rgba(0,0,0,.5); }
+.episode:focus, .stream:focus, body.flat .episode:focus, body.flat .stream:focus { background: color-mix(in srgb, var(--text) 16%, transparent) !important; transform: scale(1.015); border-color: transparent !important; }
+.switch-field:focus { background: var(--soft); border-radius: 10px; box-shadow: 0 0 0 8px var(--soft); }
+.select:focus, .input:focus { border-color: var(--text) !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--text) 16%, transparent); }
+input[type=range]:focus { filter: drop-shadow(0 0 6px var(--accent)); }
+.more:focus { color: var(--text); text-decoration: underline; text-underline-offset: 4px; }
+.cat-item:focus-within, .addon:focus-within { background: color-mix(in srgb, var(--text) 10%, transparent); }
+
+/* Cartes : zoom + halo doux, les voisines s'atténuent pendant la navigation */
+.card:hover .card-img, .card:focus .card-img,
+body.flat .card:hover .card-img, body.flat .card:focus .card-img {
+  outline: none !important;
+  box-shadow: 0 18px 40px rgba(0,0,0,.6), 0 0 36px color-mix(in srgb, var(--accent) 32%, transparent) !important;
+}
+body:not(.no-anim) .card:focus { transform: scale(1.1); }
+.card-img img { transition: transform .4s var(--ease), filter .35s var(--ease); }
+.track:focus-within .card:not(:focus) .card-img img, .wall:focus-within .card:not(:focus) .card-img img { filter: brightness(.55) saturate(.85); }
+.card-more:focus .card-img { background: var(--text) !important; }
+
+/* --- Contrastes --- */
+.card-badge { color: var(--accent-ink); }
+body:not(.flat) .pill.accent { color: var(--accent-ink); }
+.switch input:checked + i::after { background: var(--accent-ink); }
+body.flat .switch input:checked + i::after { background: var(--stabilo-line); }
+.stream-name, .more-plus { color: var(--accent-text); }
+body.flat .stream-name { color: var(--text); }
+.card-more:focus .more-plus, .card-more:hover .more-plus { color: var(--bg); }
+
+/* Boutons secondaires et textes posés sur la vidéo : toujours lisibles */
+.hero .btn:not(.primary), .detail-info .btn:not(.primary), body.flat .hero .btn:not(.primary), body.flat .detail-info .btn:not(.primary) {
+  background: rgba(109,109,110,.72); color: #fff; border-color: rgba(255,255,255,.35); backdrop-filter: blur(6px);
+}
+.hero .round.ghost, .detail-info .round.ghost, body.flat .hero .round, body.flat .detail-info .round {
+  background: rgba(20,20,20,.55); color: #fff; border: 1px solid rgba(255,255,255,.45); backdrop-filter: blur(6px);
+}
+body.light .hero .btn:not(.primary), body.light .detail-info .btn:not(.primary) { background: rgba(255,255,255,.82); color: #141418; border-color: rgba(0,0,0,.18); }
+body.light .hero .round.ghost, body.light .detail-info .round.ghost, body.light.flat .hero .round, body.light.flat .detail-info .round { background: rgba(255,255,255,.75); color: #141418; border-color: rgba(0,0,0,.25); }
+.hero-meta, .hero-desc, .detail-desc, .credits, .hero-hint { text-shadow: 0 1px 3px rgba(0,0,0,.7), 0 2px 18px rgba(0,0,0,.45); }
+body.light .hero-meta, body.light .hero-desc, body.light .detail-desc, body.light .credits, body.light .hero-hint { text-shadow: 0 1px 2px rgba(255,255,255,.8), 0 2px 14px rgba(255,255,255,.6); }
+.hero-meta .muted { color: color-mix(in srgb, var(--text) 82%, transparent); }
+body[data-nav='top'] .nav-link:not(.active) { color: color-mix(in srgb, var(--text) 78%, transparent); }
+
+/* Transition douce entre les pages (opacité seule : ne casse pas les éléments fixes) */
+#view > .page { animation: pageIn .35s var(--ease); }
+@keyframes pageIn { from { opacity: 0; } }
+body.light[data-nav='top'] .nav { background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 92%, transparent), transparent); }
+body.light .hero-title, body.light .detail-title { text-shadow: 0 2px 20px rgba(255,255,255,.7); }
+body.light .card:focus .card-img, body.light .card:hover .card-img { box-shadow: 0 16px 34px rgba(0,0,0,.22), 0 0 30px color-mix(in srgb, var(--accent) 25%, transparent) !important; }
+/* Thème clair : dégradé du menu et ombres adaptés */
+body[data-nav='top'] .nav { background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 85%, transparent), transparent); }
+body.light .hero-title, body.light .detail-title { text-shadow: 0 2px 16px rgba(255,255,255,.6); }
+body.light .card:hover .card-img, body.light .card:focus .card-img { box-shadow: 0 14px 30px rgba(0,0,0,.22), 0 0 28px color-mix(in srgb, var(--accent) 22%, transparent) !important; }
+body.light .track:focus-within .card:not(:focus) .card-img img { filter: brightness(.8) saturate(.8); }

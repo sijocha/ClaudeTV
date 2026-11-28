@@ -18,7 +18,7 @@ export const THEMES = {
   light: { name: 'Clair', bg: '#f3f3f5', surface: '#ffffff', text: '#141418', muted: '#62626e', accent: '#e50914' },
   // Inspirés de Planning Centrale : noir mat, crème, filets gris, touche orange, polices éditoriales
   planning: { name: 'Planning', bg: '#151515', surface: '#1c1c1b', text: '#f2f1ee', muted: '#b2b6b1', accent: '#ff6a2a', font: 'barlow', titleFont: 'schibsted', radius: 7, flat: true },
-  planningLight: { name: 'Planning clair', bg: '#f2f1ee', surface: '#fbfaf7', text: '#151515', muted: '#575651', accent: '#ff4d00', font: 'barlow', titleFont: 'schibsted', radius: 7, flat: true, light: true },
+  planningLight: { name: 'Planning clair', bg: '#f2f1ee', surface: '#fbfaf7', text: '#151515', muted: '#575651', accent: '#c43b00', font: 'barlow', titleFont: 'schibsted', radius: 7, flat: true, light: true },
 };
 
 export const FONTS = {
