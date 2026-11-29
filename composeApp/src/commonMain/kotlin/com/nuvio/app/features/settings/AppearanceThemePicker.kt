@@ -45,6 +45,12 @@ import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.features.membership.MemberAccessRepository
 import com.nuvio.app.features.membership.availableAccentThemes
 import com.nuvio.app.core.ui.MoireBaseThemes
+import com.nuvio.app.core.ui.CornerStyle
+import com.nuvio.app.core.ui.Chip
+import nuvio.composeapp.generated.resources.settings_appearance_corners
+import nuvio.composeapp.generated.resources.settings_appearance_corners_auto
+import nuvio.composeapp.generated.resources.settings_appearance_corners_chamfer
+import nuvio.composeapp.generated.resources.settings_appearance_corners_round
 import com.nuvio.app.core.ui.isBaseTheme
 import com.nuvio.app.features.profiles.ProfileRepository
 import nuvio.composeapp.generated.resources.Res
@@ -128,6 +134,27 @@ internal fun AppearanceThemePicker(
                         )
                     }
                     repeat(themeColumns - rowThemes.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+            // 3. Forme des angles
+            val cornerStyle by ThemeSettingsRepository.cornerStyle.collectAsStateWithLifecycle()
+            Text(
+                text = stringResource(Res.string.settings_appearance_corners),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.nuvio.colors.textSecondary,
+                modifier = Modifier.padding(top = NuvioTokens.Space.s8),
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s8)) {
+                listOf(
+                    CornerStyle.AUTO to Res.string.settings_appearance_corners_auto,
+                    CornerStyle.CHAMFER to Res.string.settings_appearance_corners_chamfer,
+                    CornerStyle.ROUND to Res.string.settings_appearance_corners_round,
+                ).forEach { (style, label) ->
+                    Chip(
+                        label = stringResource(label),
+                        selected = cornerStyle == style,
+                        onClick = { ThemeSettingsRepository.setCornerStyle(style) },
+                    )
                 }
             }
         }

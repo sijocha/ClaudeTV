@@ -29,6 +29,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.Alignment
 import com.nuvio.app.core.ui.Skin
 import com.nuvio.app.core.ui.SkinStyle
+import com.nuvio.app.features.settings.NavPosition
+import com.nuvio.app.features.settings.ThemeSettingsRepository
 import com.nuvio.app.features.home.components.MoireFlixHomeTopBar
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Dp
@@ -1290,7 +1292,8 @@ fun HomeScreen(
             }
         }
 
-        if (Skin.style == SkinStyle.MOIREFLIX && showHeroSlot && maxWidth < 600.dp) {
+        val navPositionForTopBar by ThemeSettingsRepository.navPosition.collectAsStateWithLifecycle()
+        if (Skin.style == SkinStyle.MOIREFLIX && showHeroSlot && maxWidth < 600.dp && navPositionForTopBar != NavPosition.TOP) {
             MoireFlixHomeTopBar(
                 selectedType = homeTypeFilter,
                 onTypeSelected = { type ->

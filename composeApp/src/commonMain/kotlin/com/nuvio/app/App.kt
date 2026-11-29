@@ -103,10 +103,12 @@ internal fun AppEnvironment(content: @Composable () -> Unit) {
 
     val customThemeColors by ThemeSettingsRepository.customThemeColors.collectAsStateWithLifecycle()
     val selectedAccent by ThemeSettingsRepository.selectedAccent.collectAsStateWithLifecycle()
+    val cornerStyle by ThemeSettingsRepository.cornerStyle.collectAsStateWithLifecycle()
 
     NuvioTheme(
         appTheme = selectedTheme,
         accent = selectedAccent,
+        corners = cornerStyle,
         amoled = amoledEnabled,
         customThemeColors = customThemeColors,
     ) {

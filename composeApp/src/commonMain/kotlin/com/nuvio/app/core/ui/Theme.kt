@@ -285,6 +285,7 @@ fun NuvioTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     appTheme: AppTheme = AppTheme.MOIRE,
     accent: AppTheme? = null,
+    corners: CornerStyle = CornerStyle.AUTO,
     amoled: Boolean = false,
     customThemeColors: CustomThemeColors = CustomThemeColors.Default,
     content: @Composable () -> Unit,
@@ -299,6 +300,7 @@ fun NuvioTheme(
 
     val skin = appTheme.skinStyle
     Skin.style = skin
+    Skin.corners = corners
     val fonts = skinFonts(skin)
     val typography = remember(fonts) { nuvioTypography(fonts) }
     val typeTokens = remember(fonts) { nuvioTypeTokens(fonts) }
@@ -317,11 +319,11 @@ fun NuvioTheme(
         MaterialTheme(
             colorScheme = colorScheme,
             typography = typography,
-            shapes = remember(skin) { skinMaterialShapes(skin) },
+            shapes = remember(skin, corners) { skinMaterialShapes() },
         ) {
             // Changer de famille (Nuvio / Moire / MoireFlix) recrée l'interface pour que
             // toutes les formes et polices soient recalculées.
-            key(skin) {
+            key(skin, corners) {
                 SkinBackdrop(skin) {
                     SkeletonAnimationProvider(content = content)
                 }
@@ -330,8 +332,8 @@ fun NuvioTheme(
     }
 }
 
-private fun skinMaterialShapes(skin: SkinStyle): Shapes =
-    if (skin == SkinStyle.MOIRE) {
+private fun skinMaterialShapes(): Shapes =
+    if (Skin.chamfered) {
         Shapes(
             extraSmall = androidx.compose.foundation.shape.CutCornerShape(2.dp),
             small = androidx.compose.foundation.shape.CutCornerShape(4.dp),

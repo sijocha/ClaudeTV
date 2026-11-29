@@ -5,6 +5,7 @@ import com.nuvio.app.core.ui.CustomThemeColors
 import com.nuvio.app.core.ui.NativeTabBridge
 import com.nuvio.app.core.ui.ThemeColors
 import com.nuvio.app.core.ui.ThemeSelection
+import com.nuvio.app.core.ui.CornerStyle
 import com.nuvio.app.core.ui.isBaseTheme
 import com.nuvio.app.core.ui.palette
 import com.nuvio.app.features.membership.MemberAccessRepository
@@ -32,6 +33,10 @@ object ThemeSettingsRepository {
     /** Couleur d'accent choisie (null = couleur propre au thème). */
     val selectedAccent: StateFlow<AppTheme?> = _selectedAccent.asStateFlow()
 
+    private val _cornerStyle = MutableStateFlow(CornerStyle.AUTO)
+    /** Forme des angles : selon le thème, biseautés ou arrondis. */
+    val cornerStyle: StateFlow<CornerStyle> = _cornerStyle.asStateFlow()
+
     private val _customThemePreference = MutableStateFlow(CustomThemeColors.Default)
     val customThemePreference: StateFlow<CustomThemeColors> = _customThemePreference.asStateFlow()
     private val _customThemeColors = MutableStateFlow(CustomThemeColors.solid(CustomThemeColors.Default.second))
@@ -48,6 +53,10 @@ object ThemeSettingsRepository {
 
     private val _navBarStyle = MutableStateFlow(NavBarStyle.ADAPTIVE)
     val navBarStyle: StateFlow<NavBarStyle> = _navBarStyle.asStateFlow()
+
+    private val _navPosition = MutableStateFlow(NavPosition.BOTTOM)
+    /** Position du menu (enregistrée avec le style : « style@position »). */
+    val navPosition: StateFlow<NavPosition> = _navPosition.asStateFlow()
 
     private val _navBarGlowEnabled = MutableStateFlow(true)
     val navBarGlowEnabled: StateFlow<Boolean> = _navBarGlowEnabled.asStateFlow()
@@ -71,6 +80,7 @@ object ThemeSettingsRepository {
         _selectedTheme.value = AppTheme.MOIRE
         _accentPreference.value = null
         _selectedAccent.value = null
+        _cornerStyle.value = CornerStyle.AUTO
         _customThemePreference.value = CustomThemeColors.Default
         _customThemeColors.value = CustomThemeColors.solid(CustomThemeColors.Default.second)
         _amoledEnabled.value = false
@@ -80,6 +90,7 @@ object ThemeSettingsRepository {
         _selectedAppLanguage.value = AppLanguage.DEVICE
         _navBarGlowEnabled.value = true
         _navBarStyle.value = NavBarStyle.ADAPTIVE
+        _navPosition.value = NavPosition.BOTTOM
     }
 
     private fun loadFromDisk() {
@@ -87,6 +98,7 @@ object ThemeSettingsRepository {
         val stored = ThemeSelection.decode(ThemeSettingsStorage.loadSelectedTheme())
         _selectedThemePreference.value = stored?.base
         _accentPreference.value = stored?.accent
+        _cornerStyle.value = stored?.corners ?: CornerStyle.AUTO
         _customThemePreference.value = CustomThemeColors.decode(ThemeSettingsStorage.loadCustomThemeColors())
         applyEffectiveTheme()
         _amoledEnabled.value = ThemeSettingsStorage.loadAmoledEnabled() ?: false
@@ -97,7 +109,9 @@ object ThemeSettingsRepository {
         ThemeSettingsStorage.applySelectedAppLanguage(appLanguage.code)
         _selectedAppLanguage.value = appLanguage
         _navBarGlowEnabled.value = ThemeSettingsStorage.loadNavBarGlowEnabled() ?: true
-        _navBarStyle.value = NavBarStyle.fromKey(ThemeSettingsStorage.loadNavBarStyle())
+        val storedNav = ThemeSettingsStorage.loadNavBarStyle()
+        _navBarStyle.value = NavBarStyle.fromKey(storedNav?.substringBefore('@'))
+        _navPosition.value = NavPosition.fromKey(storedNav?.substringAfter('@', ""))
     }
 
     fun setTheme(theme: AppTheme) {
@@ -137,10 +151,18 @@ object ThemeSettingsRepository {
         applyEffectiveTheme()
     }
 
+    fun setCornerStyle(style: CornerStyle) {
+        ensureLoaded()
+        if (_cornerStyle.value == style) return
+        _cornerStyle.value = style
+        saveSelection()
+    }
+
     private fun saveSelection() {
         val selection = ThemeSelection(
             base = _selectedThemePreference.value ?: _selectedTheme.value,
             accent = _accentPreference.value,
+            corners = _cornerStyle.value,
         )
         ThemeSettingsStorage.saveSelectedTheme(selection.encode())
     }
@@ -172,7 +194,20 @@ object ThemeSettingsRepository {
         ensureLoaded()
         if (_navBarStyle.value == style) return
         _navBarStyle.value = style
-        ThemeSettingsStorage.saveNavBarStyle(style.key)
+        saveNavBar()
+    }
+
+    fun setNavPosition(position: NavPosition) {
+        ensureLoaded()
+        if (_navPosition.value == position) return
+        _navPosition.value = position
+        saveNavBar()
+    }
+
+    private fun saveNavBar() {
+        val style = _navBarStyle.value.key
+        val position = _navPosition.value
+        ThemeSettingsStorage.saveNavBarStyle(if (position == NavPosition.BOTTOM) style else "$style@${position.key}")
     }
 
     fun setNavBarGlowEnabled(enabled: Boolean) {

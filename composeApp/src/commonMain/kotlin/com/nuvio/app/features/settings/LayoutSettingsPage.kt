@@ -113,6 +113,7 @@ internal fun LazyListScope.layoutSettingsContent(
         item {
             var showNavBarStyleSheet by remember { mutableStateOf(false) }
             val selectedNavBarStyle by ThemeSettingsRepository.navBarStyle.collectAsStateWithLifecycle()
+            val navPosition by ThemeSettingsRepository.navPosition.collectAsStateWithLifecycle()
             val glowEnabled by ThemeSettingsRepository.navBarGlowEnabled.collectAsStateWithLifecycle()
             val liquidGlassNativeTabBarEnabled by ThemeSettingsRepository.liquidGlassNativeTabBarEnabled.collectAsStateWithLifecycle()
             val effectiveNavBarStyle = if (isTablet) NavBarStyle.COMPACT else selectedNavBarStyle
@@ -150,6 +151,8 @@ internal fun LazyListScope.layoutSettingsContent(
                     glowEnabled = glowEnabled,
                     onGlowChanged = ThemeSettingsRepository::setNavBarGlowEnabled,
                     onDismiss = { showNavBarStyleSheet = false },
+                    selectedPosition = navPosition,
+                    onPositionSelected = ThemeSettingsRepository::setNavPosition,
                 )
             }
         }

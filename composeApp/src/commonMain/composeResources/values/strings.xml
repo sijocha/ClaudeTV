@@ -2633,4 +2633,12 @@
     <string name="home_header_more_info">More info</string>
     <string name="home_filter_series">TV Shows</string>
     <string name="home_filter_movies">Movies</string>
+    <string name="settings_nav_position">Menu position</string>
+    <string name="settings_nav_position_bottom">Bottom</string>
+    <string name="settings_nav_position_top">Top</string>
+    <string name="settings_nav_position_left">Left</string>
+    <string name="settings_appearance_corners">Corners</string>
+    <string name="settings_appearance_corners_auto">Theme</string>
+    <string name="settings_appearance_corners_chamfer">Bevelled</string>
+    <string name="settings_appearance_corners_round">Rounded</string>
 </resources>

@@ -79,22 +79,32 @@ val AppTheme.isBaseTheme: Boolean
  * dans une autre palette (null = couleur propre au thème). Enregistré sous la forme
  * « THEME » ou « THEME+ACCENT » pour rester compatible avec les anciennes valeurs.
  */
-data class ThemeSelection(val base: AppTheme, val accent: AppTheme? = null) {
-    fun encode(): String = if (accent == null) base.name else "${base.name}+${accent.name}"
+data class ThemeSelection(
+    val base: AppTheme,
+    val accent: AppTheme? = null,
+    val corners: CornerStyle = CornerStyle.AUTO,
+) {
+    fun encode(): String = buildString {
+        append(base.name)
+        if (accent != null) append('+').append(accent.name)
+        if (corners != CornerStyle.AUTO) append('~').append(corners.name)
+    }
 
     companion object {
         val Default = ThemeSelection(AppTheme.MOIRE)
 
         fun decode(raw: String?): ThemeSelection? {
             if (raw.isNullOrBlank()) return null
-            val parts = raw.split('+')
+            val corners = raw.substringAfter('~', "")
+                .let { name -> CornerStyle.entries.firstOrNull { it.name == name } } ?: CornerStyle.AUTO
+            val parts = raw.substringBefore('~').split('+')
             val first = AppTheme.entries.firstOrNull { it.name == parts[0] } ?: return null
             val accent = parts.getOrNull(1)?.let { name -> AppTheme.entries.firstOrNull { it.name == name } }
             // Ancienne valeur Nuvio (Crimson, Ocean, personnalisé…) : thème Moire + cet accent.
             return if (first.isBaseTheme) {
-                ThemeSelection(first, accent?.takeUnless { it.isBaseTheme })
+                ThemeSelection(first, accent?.takeUnless { it.isBaseTheme }, corners)
             } else {
-                ThemeSelection(AppTheme.MOIRE, first)
+                ThemeSelection(AppTheme.MOIRE, first, corners)
             }
         }
     }

@@ -2,6 +2,9 @@ package com.nuvio.app.features.settings
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Arrangement
+import com.nuvio.app.core.ui.Chip
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
@@ -40,6 +43,8 @@ internal fun NavigationBarSettingsSheet(
     glowEnabled: Boolean,
     onGlowChanged: (Boolean) -> Unit,
     onDismiss: () -> Unit,
+    selectedPosition: NavPosition = NavPosition.BOTTOM,
+    onPositionSelected: (NavPosition) -> Unit = {},
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -74,6 +79,29 @@ internal fun NavigationBarSettingsSheet(
                                 }
                             },
                         )
+                    }
+                }
+            }
+            if (!isTablet) {
+                item(key = "nav_position") {
+                    Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+                        Text(
+                            text = stringResource(Res.string.settings_nav_position),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Row(
+                            modifier = Modifier.padding(top = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            NavPosition.entries.forEach { position ->
+                                Chip(
+                                    label = stringResource(position.labelRes),
+                                    selected = position == selectedPosition,
+                                    onClick = { onPositionSelected(position) },
+                                )
+                            }
+                        }
                     }
                 }
             }

@@ -21,7 +21,22 @@ import androidx.compose.ui.unit.dp
 object Skin {
     var style: SkinStyle = SkinStyle.MOIRE
         internal set
+
+    /** Forme des angles choisie par l'utilisateur (selon le thème, biseautés ou arrondis). */
+    var corners: CornerStyle = CornerStyle.AUTO
+        internal set
+
+    /** Vrai quand les angles sont biseautés (ciselés) plutôt qu'arrondis. */
+    val chamfered: Boolean
+        get() = when (corners) {
+            CornerStyle.CHAMFER -> true
+            CornerStyle.ROUND -> false
+            CornerStyle.AUTO -> style == SkinStyle.MOIRE
+        }
 }
+
+/** Forme des angles des tuiles, cartes et boutons. */
+enum class CornerStyle { AUTO, CHAMFER, ROUND }
 
 /**
  * Forme utilisée partout à la place de RoundedCornerShape.
@@ -33,10 +48,10 @@ object Skin {
 class SkinShape internal constructor(private val base: CornerBasedShape) : Shape {
 
     override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline {
-        return when (Skin.style) {
-            SkinStyle.NUVIO -> base.createOutline(size, layoutDirection, density)
-            SkinStyle.MOIREFLIX -> base.createOutline(size, layoutDirection, density)
-            SkinStyle.MOIRE -> chamfer(size, layoutDirection, density)
+        return if (Skin.chamfered) {
+            chamfer(size, layoutDirection, density)
+        } else {
+            base.createOutline(size, layoutDirection, density)
         }
     }
 

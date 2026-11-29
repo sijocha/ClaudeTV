@@ -37,6 +37,9 @@ import com.nuvio.app.core.ui.SkinStyle
 import com.nuvio.app.core.ui.SouffleItem
 import com.nuvio.app.core.ui.SouffleNavigationBar
 import com.nuvio.app.core.ui.NetflixNavigationBar
+import com.nuvio.app.core.ui.SideNavigationRail
+import com.nuvio.app.core.ui.SideNavigationRailWidth
+import com.nuvio.app.features.settings.NavPosition
 import com.nuvio.app.features.profiles.NuvioProfile
 import com.nuvio.app.features.profiles.ProfileSwitcherTab
 import com.nuvio.app.features.settings.NavBarStyle
@@ -84,6 +87,13 @@ internal fun MainTabsDestination(
         val navBarScrollState = rememberNuvioNavBarScrollState()
         val navBarHazeState = rememberHazeState()
         val navBarStyleSetting by remember { ThemeSettingsRepository.navBarStyle }.collectAsStateWithLifecycle()
+        val navPositionSetting by remember { ThemeSettingsRepository.navPosition }.collectAsStateWithLifecycle()
+        // Position du menu (Moire) : seulement sur téléphone et avec les barres Moire.
+        val navPosition = if (!isTabletLayout && !useNativeBottomTabs && navBarStyleSetting != NavBarStyle.CLASSIC) {
+            navPositionSetting
+        } else {
+            NavPosition.BOTTOM
+        }
         val navBarGlowEnabled by ThemeSettingsRepository.navBarGlowEnabled.collectAsStateWithLifecycle()
         val floatingNavigationItems = listOf(
             FloatingNavigationItem(
@@ -165,7 +175,7 @@ internal fun MainTabsDestination(
         ) { innerPadding ->
             Box(modifier = Modifier.fillMaxSize()) {
                 CompositionLocalProvider(
-                    LocalNuvioBottomNavigationOverlayPadding provides if (useNativeBottomTabs) 49.dp else if (!isTabletLayout && navBarStyleSetting != NavBarStyle.CLASSIC) 72.dp else 0.dp,
+                    LocalNuvioBottomNavigationOverlayPadding provides if (useNativeBottomTabs) 49.dp else if (!isTabletLayout && navBarStyleSetting != NavBarStyle.CLASSIC && navPosition == NavPosition.BOTTOM) 72.dp else 0.dp,
                     LocalNuvioNavBarScrollState provides navBarScrollState,
                 ) {
                     AppTabHost(
@@ -177,7 +187,11 @@ internal fun MainTabsDestination(
                             .fillMaxSize()
                             .then(if (isTabletLayout || navBarStyleSetting != NavBarStyle.CLASSIC) Modifier.hazeSource(state = navBarHazeState) else Modifier)
                             .then(if (navBarStyleSetting == NavBarStyle.ADAPTIVE) Modifier.nestedScroll(navBarScrollState.nestedScrollConnection) else Modifier)
-                            .padding(innerPadding),
+                            .padding(innerPadding)
+                            .padding(
+                                start = if (navPosition == NavPosition.LEFT) SideNavigationRailWidth else 0.dp,
+                                top = if (navPosition == NavPosition.TOP) TOP_NAV_RESERVED_HEIGHT else 0.dp,
+                            ),
                     )
                 }
 
@@ -197,7 +211,28 @@ internal fun MainTabsDestination(
                     )
                 }
 
-                if (!isTabletLayout && !useNativeBottomTabs && navBarStyleSetting != NavBarStyle.CLASSIC) {
+                if (navPosition == NavPosition.LEFT) {
+                    SideNavigationRail(
+                        modifier = Modifier.align(Alignment.CenterStart),
+                        items = floatingNavigationItems,
+                    )
+                } else if (navPosition == NavPosition.TOP) {
+                    val topNavScrollState = remember { NuvioNavBarScrollState().apply { collapse() } }
+                    FloatingNavigationBar(
+                        modifier = Modifier.align(Alignment.TopCenter).widthIn(max = 416.dp),
+                        scrollState = topNavScrollState,
+                        hazeState = navBarHazeState,
+                        contentPadding = PaddingValues(
+                            top = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 6.dp,
+                            bottom = 6.dp,
+                            start = 12.dp,
+                            end = 12.dp,
+                        ),
+                        compactSize = true,
+                        items = floatingNavigationItems,
+                        glowEnabled = false,
+                    )
+                } else if (!isTabletLayout && !useNativeBottomTabs && navBarStyleSetting != NavBarStyle.CLASSIC) {
                     when (navBarStyleSetting) {
                         NavBarStyle.EXPANDED -> navBarScrollState.expand()
                         NavBarStyle.COMPACT -> navBarScrollState.collapse()
@@ -234,3 +269,6 @@ internal fun MainTabsDestination(
         }
     }
 }
+
+/** Hauteur gardée libre sous la barre de statut quand le menu est en haut. */
+private val TOP_NAV_RESERVED_HEIGHT = 60.dp
