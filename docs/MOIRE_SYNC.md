@@ -73,7 +73,7 @@ Sur GitHub : dépôt **ClaudeTV**, puis **Settings**, **Secrets and variables**,
 | `SIMKL_CLIENT_ID` | Client ID Simkl |
 | `MDBLIST_CLIENT_ID` | Client ID MDBList |
 
-Le prochain build de l'APK les intègre automatiquement. Il manque un secret ? Le build fonctionne quand même : seule la connexion correspondante reste indisponible.
+Le prochain build de l'APK les intègre automatiquement. Un build déjà lancé avant l'ajout d'un secret ne le voit pas : il faut attendre le suivant. Il manque un secret ? Le build fonctionne quand même : seule la connexion correspondante reste indisponible.
 
 ## Ce que Moire Sync gère
 
