@@ -1253,13 +1253,13 @@ fun HomeScreen(
             }
         }
 
+        val fixedHeroHeight = maxHeight * HOME_FIXED_HEADER_RATIO
         if (headerFixedActive) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(MaterialTheme.colorScheme.background),
             ) {
-                val fixedHeroHeight = maxHeight * HOME_FIXED_HEADER_RATIO
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
