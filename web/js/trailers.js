@@ -153,7 +153,7 @@ export function getTmdbExtras(meta) {
     if (m) hit = { kind: m[1], id: m[2] };
     else hit = await tmdbFind(meta);
     if (!hit) return null;
-    const d = await tmdbGet(`/${hit.kind}/${hit.id}`, { language: lang, append_to_response: 'credits,recommendations,similar' });
+    const d = await tmdbGet(`/${hit.kind}/${hit.id}`, { language: lang, append_to_response: 'credits,recommendations,similar,' + (hit.kind === 'tv' ? 'content_ratings' : 'release_dates') });
     const img = (path, size = 'w185') => (path ? `https://image.tmdb.org/t/p/${size}${path}` : null);
     const crew = (d.credits && d.credits.crew) || [];
     const recoSrc = (d.recommendations && d.recommendations.results && d.recommendations.results.length ? d.recommendations.results : (d.similar && d.similar.results) || []);
@@ -172,6 +172,8 @@ export function getTmdbExtras(meta) {
       language: d.original_language || null,
       status: d.status || null,
       studios: (d.networks && d.networks.length ? d.networks : d.production_companies || []).slice(0, 3).map((c) => c.name),
+      companies: [...(d.networks || []), ...(d.production_companies || [])].slice(0, 6).map((c) => ({ name: c.name, logo: img(c.logo_path, 'w185') })),
+      certification: certOf(d, hit.kind),
       seasons: d.number_of_seasons || null,
       episodes: d.number_of_episodes || null,
       vote: d.vote_average ? Math.round(d.vote_average * 10) / 10 : null,
@@ -194,6 +196,30 @@ export function getTmdbExtras(meta) {
   });
   extrasCache.set(k, p);
   return p;
+}
+
+// Classification d'âge (France d'abord, puis États-Unis)
+function certOf(d, kind) {
+  const pick = (list, get) => {
+    for (const c of ['FR', 'US']) {
+      const e = (list || []).find((x) => x.iso_3166_1 === c);
+      const v = e && get(e);
+      if (v) return v;
+    }
+    return null;
+  };
+  if (kind === 'tv') return pick(d.content_ratings && d.content_ratings.results, (e) => e.rating);
+  return pick(d.release_dates && d.release_dates.results, (e) => (e.release_dates || []).map((r) => r.certification).find(Boolean));
+}
+
+// Recherche d'acteurs et de réalisateurs (TMDB)
+export async function searchPeople(q) {
+  if (!state.settings.tmdbKey.trim() || !q.trim()) return [];
+  const d = await tmdbGet('/search/person', { query: q.trim(), language: state.settings.trailerLang || 'fr', include_adult: 'false' });
+  return (d.results || []).filter((p) => p.profile_path).slice(0, 20).map((p) => ({
+    id: p.id, name: p.name, photo: `https://image.tmdb.org/t/p/w185${p.profile_path}`,
+    known: (p.known_for || []).map((k) => k.title || k.name).filter(Boolean).slice(0, 2).join(', '),
+  }));
 }
 
 // Convertit un identifiant TMDB (recommandations) en identifiant IMDb utilisable par les addons

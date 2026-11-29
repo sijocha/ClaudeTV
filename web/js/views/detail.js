@@ -3,7 +3,7 @@
 import { state, enabledAddons, toggleLibrary } from '../store.js';
 import { fetchMeta, fetchStreams, backdropOf, logoOf, supports } from '../stremio.js';
 import { getTrailer, getTmdbExtras, resolveTmdbId } from '../trailers.js';
-import { h, icon, toast, trailerLayer, ytCommand, ytEmbedUrl, emptyState, row, go, closeOnBack } from '../ui.js';
+import { h, icon, toast, trailerLayer, ytCommand, ytEmbedUrl, emptyState, row, go, closeOnBack, sheet } from '../ui.js';
 import { openPlayer } from './player.js';
 import { serverAvailable, torrentUrl } from '../server.js';
 import { loader } from '../brand.js';
@@ -52,35 +52,71 @@ export async function renderDetail(root, type, id, query) {
     }
   };
 
-  const desc = h('p', { class: 'detail-desc' }, meta.description || '');
-  const metaLine = h('div', { class: 'hero-meta' },
-    meta.imdbRating ? h('span', { class: 'rating' }, icon('star'), meta.imdbRating) : null,
-    meta.releaseInfo || meta.year ? h('span', {}, meta.releaseInfo || meta.year) : null,
-    meta.runtime ? h('span', {}, meta.runtime) : null,
-    h('span', { class: 'pill' }, meta.type === 'series' ? 'Série' : 'Film'),
-    h('span', { class: 'muted genres' }, (meta.genres || []).join(' • '))
-  );
+  // Description repliable (3 lignes), « Afficher plus » comme dans Nuvio
+  const desc = h('p', { class: 'detail-desc clamp' }, meta.description || '');
+  const descMore = h('button', { class: 'desc-more', 'data-focus': '1', hidden: true, onclick: () => {
+    const open = desc.classList.toggle('clamp');
+    descMore.replaceChildren(open ? 'Afficher plus' : 'Afficher moins', icon(open ? 'down' : 'up'));
+  } }, 'Afficher plus', icon('down'));
+  const checkClamp = () => requestAnimationFrame(() => { descMore.hidden = desc.scrollHeight <= desc.clientHeight + 2 && desc.classList.contains('clamp'); });
+  const fmtRuntime = (m) => (m ? (m >= 60 ? `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, '0')} min` : `${m} min`) : null);
+  const year = String(meta.releaseInfo || meta.year || '').slice(0, 9);
+  const yearEl = year ? h('b', {}, year) : null;
+  const runEl = h('b', { hidden: !meta.runtime }, meta.runtime || '');
+  const certEl = h('span', { class: 'cert', hidden: true });
+  const imdbEl = meta.imdbRating ? h('span', { class: 'imdb' }, 'IMDb ', h('b', {}, meta.imdbRating)) : null;
+  const metaLine = h('div', { class: 'detail-metarow' }, yearEl, runEl, certEl, imdbEl, h('span', { class: 'pill' }, meta.type === 'series' ? 'Série' : 'Film'));
+  const genresLine = h('div', { class: 'detail-genres' }, (meta.genres || []).slice(0, 3).join(' • '));
+  const crewLine = h('p', { class: 'detail-crew', hidden: true });
+  const prodSlot = h('section', { class: 'detail-prod', hidden: true });
+  const libBtn = h('button', {
+    class: 'round ghost lib-btn', 'data-focus': '1', title: 'Ma liste',
+    onclick: () => {
+      const now = toggleLibrary(meta);
+      libBtn.replaceChildren(icon(now ? 'check' : 'plus'));
+      toast(now ? 'Ajouté à Ma liste' : 'Retiré de Ma liste');
+    },
+  }, icon(lib ? 'check' : 'plus'));
+  let trailerRef = null;
+  // Téléphone : un seul bouton « … » qui regroupe les actions secondaires dans une feuille
+  const moreBtn = h('button', { class: 'round ghost more-btn', 'data-focus': '1', 'aria-label': 'Plus d’actions', onclick: () => {
+    const inLib = !!state.library[meta.id];
+    const opts = [
+      trailerRef ? { value: 'trailer', label: 'Bande-annonce', sub: trailerRef.lang === 'fr' ? 'Version française' : null } : null,
+      { value: 'lib', label: inLib ? 'Retirer de Ma liste' : 'Ajouter à Ma liste' },
+      isSeries ? { value: 'eps', label: 'Épisodes' } : null,
+      { value: 'info', label: 'Casting et infos' },
+      !muteBtn.hidden ? { value: 'mute', label: muted ? 'Activer le son' : 'Couper le son' } : null,
+    ].filter(Boolean);
+    sheet({ title: meta.name, options: opts, onPick: (v) => {
+      if (v === 'trailer') trailerModal(trailerRef.ytId);
+      if (v === 'lib') libBtn.click();
+      if (v === 'eps') scrollTo('.episodes-section');
+      if (v === 'info') scrollTo('.more-info');
+      if (v === 'mute') muteBtn.click();
+    } });
+  } }, h('span', { class: 'dots3' }, h('i'), h('i'), h('i')));
   const info = h('div', { class: 'detail-info' },
     logo ? h('img', { class: 'detail-logo', src: logo, alt: meta.name, onerror: (e) => e.target.replaceWith(h('h1', { class: 'detail-title' }, meta.name)) }) : h('h1', { class: 'detail-title' }, meta.name),
-    metaLine,
-    desc,
-    h('div', { class: 'hero-actions' },
-      h('button', { class: 'btn primary', 'data-focus': '1', onclick: () => (isSeries ? scrollTo('.episodes-section') : openSources(null)) }, icon('play'), isSeries ? 'Épisodes' : 'Lecture'),
+    genresLine,
+    h('div', { class: 'hero-actions detail-actions' },
+      h('button', { class: 'btn primary play-btn', 'data-focus': '1', onclick: () => (isSeries ? scrollTo('.episodes-section') : openSources(null)) }, icon('play'), isSeries ? 'Épisodes' : 'Lecture'),
       trailerBtn,
-      h('button', { class: 'btn', 'data-focus': '1', onclick: () => scrollTo('.more-info') }, icon('info'), 'Plus d’infos'),
-      h('button', {
-        class: 'round ghost', 'data-focus': '1', title: 'Ma liste',
-        onclick: (e) => {
-          const now = toggleLibrary(meta);
-          e.currentTarget.replaceChildren(icon(now ? 'check' : 'plus'));
-          toast(now ? 'Ajouté à Ma liste' : 'Retiré de Ma liste');
-        },
-      }, icon(lib ? 'check' : 'plus')),
-      muteBtn
-    )
+      h('button', { class: 'btn info-btn', 'data-focus': '1', onclick: () => scrollTo('.more-info') }, icon('info'), 'Plus d’infos'),
+      libBtn,
+      muteBtn,
+      moreBtn
+    ),
+    metaLine,
+    crewLine,
+    desc,
+    descMore,
+    prodSlot
   );
+  const back = h('button', { class: 'round ghost detail-back', 'data-focus': '1', 'aria-label': 'Retour', onclick: () => (history.length > 1 ? history.back() : go('/')) }, icon('left'));
 
-  page.replaceChildren(bg, h('div', { class: 'detail-shade' }), h('div', { class: 'detail-top' }, info), body);
+  page.replaceChildren(bg, h('div', { class: 'detail-shade' }), back, h('div', { class: 'detail-top' }, info), body);
+  checkClamp();
 
   // Épisodes
   if (isSeries) body.append(episodes(meta, videos, (v) => openSources(v)));
@@ -100,8 +136,18 @@ export async function renderDetail(root, type, id, query) {
       return;
     }
     if (x.overview) desc.textContent = x.overview;
-    if (x.genres.length) metaLine.querySelector('.genres').textContent = x.genres.join(' • ');
+    if (x.genres.length) genresLine.textContent = x.genres.slice(0, 3).join(' • ');
     if (x.tagline) desc.before(h('p', { class: 'detail-tagline' }, x.tagline));
+    if (x.runtime) { runEl.textContent = fmtRuntime(x.runtime); runEl.hidden = false; }
+    if (x.certification) { certEl.textContent = x.certification; certEl.hidden = false; }
+    const who = x.directors.length ? ['Réalisateur', x.directors] : x.creators.length ? ['Création', x.creators] : null;
+    if (who) { crewLine.replaceChildren(h('span', { class: 'muted' }, who[0] + (who[1].length > 1 ? 's' : '') + ' : '), who[1].slice(0, 2).join(', ')); crewLine.hidden = false; }
+    const logos = (x.companies || []).filter((c) => c.logo);
+    if (logos.length) {
+      prodSlot.replaceChildren(h('h2', { class: 'section-title' }, 'Production'), h('div', { class: 'prod-logos' }, logos.map((c) => h('div', { class: 'prod-logo', title: c.name }, h('img', { src: c.logo, alt: c.name, loading: 'lazy' })))));
+      prodSlot.hidden = false;
+    }
+    checkClamp();
     if (x.cast.length) drawCast(castSlot, x.cast);
     if (x.recommendations.length) recoSlot.replaceChildren(row('Recommandés', x.recommendations, { style: 'poster' }));
     drawFacts(factsSlot, meta, x);
@@ -110,6 +156,7 @@ export async function renderDetail(root, type, id, query) {
   // Bande-annonce (fond + bouton)
   getTrailer(meta).then((tr) => {
     if (!tr || !document.body.contains(page)) return;
+    trailerRef = tr;
     trailerBtn.hidden = false;
     trailerBtn.onclick = () => trailerModal(tr.ytId);
     if (tr.lang === 'fr') trailerBtn.append(h('span', { class: 'pill accent' }, 'VF'));

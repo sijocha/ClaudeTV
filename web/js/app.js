@@ -9,7 +9,7 @@ import { renderSettings } from './views/settings.js';
 import { renderPerson } from './views/person.js';
 import { renderTv } from './views/tv.js';
 import { initSouffle } from './souffle.js';
-import { brandMark, brandWord, playIntro, ambience, grainUrl, loader } from './brand.js';
+import { brandMark, brandWord, playIntro, ambience, grainUrl, loader, appReady } from './brand.js';
 
 const view = document.getElementById('view');
 const nav = document.getElementById('nav');
@@ -291,6 +291,7 @@ function currentPath() {
 let lastRoute = '';
 function route() {
   closePreview();
+  document.querySelectorAll('.sheet-wrap').forEach((e) => e.remove());
   const raw = location.hash.slice(1) || '/';
   const [path, qs] = raw.split('?');
   const query = new URLSearchParams(qs || '');
@@ -302,6 +303,7 @@ function route() {
   renderNav();
   document.body.dataset.page = parts[0] || 'home';
 
+  if (parts[0] && !['movies', 'series'].includes(parts[0])) appReady();
   switch (parts[0]) {
     case undefined:
       return renderHome(view);

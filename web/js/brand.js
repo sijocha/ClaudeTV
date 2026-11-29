@@ -76,6 +76,11 @@ export function brandWord(cls = 'brand-text', delay = 0.3, { grow = false } = {}
   return w;
 }
 
+// L'appli signale quand les premières rangées sont chargées : l'intro attend ce signal pour s'effacer
+let readyResolve;
+const readyP = new Promise((r) => (readyResolve = r));
+export function appReady() { readyResolve(); }
+
 export function playIntro() {
   if (!state.settings.intro || sessionStorage.getItem('moire-intro') || !(THEMES[state.settings.theme] || {}).techno) return Promise.resolve();
   sessionStorage.setItem('moire-intro', '1');
@@ -102,7 +107,17 @@ export function playIntro() {
     };
     addEventListener('keydown', end, true);
     addEventListener('pointerdown', end, true);
-    setTimeout(end, 4200);
+    // au moins le temps de l'animation (3,4 s), puis on attend que les menus soient chargés (9 s maximum)
+    const minT = new Promise((r) => setTimeout(r, 3400));
+    minT.then(() => {
+      if (!done) {
+        const cap = document.createElement('div');
+        cap.className = 'intro-wait';
+        cap.textContent = 'Chargement des catalogues…';
+        setTimeout(() => !done && ov.append(cap), 700);
+      }
+    });
+    Promise.race([Promise.all([minT, readyP]), new Promise((r) => setTimeout(r, 9000))]).then(end);
   });
 }
 

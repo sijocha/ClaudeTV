@@ -4,8 +4,8 @@ import {
   exportData, importData, resetSettings, DEFAULT_ADDONS,
   listProfiles, switchProfile, createProfile, updateProfile, deleteProfile, PROFILE_COLORS,
 } from '../store.js';
-import { fetchManifest, normalizeManifestUrl, stremioLogin, stremioAddons } from '../stremio.js';
-import { h, icon, toast, cardStyleOptions, go, isMobile } from '../ui.js';
+import { fetchManifest, normalizeManifestUrl, stremioLogin, stremioAddons, stremioLibrary } from '../stremio.js';
+import { h, icon, toast, cardStyleOptions, go, isMobile, sheet } from '../ui.js';
 import { catalogTitle } from './home.js';
 import { testTmdbKey, clearTrailerCache } from '../trailers.js';
 import { serverAvailable } from '../server.js';
@@ -128,7 +128,6 @@ function look(body) {
     ),
     section('Effets',
       toggle('animations', 'Animations', 'Zoom des cartes, transitions, logo vivant, fond animé'),
-      toggle('intro', 'Animation au démarrage', 'Le logo apparaît et « MOIRE » se déroule à l’ouverture'),
       toggle('blur', 'Effets de flou', 'Menu et panneaux translucides (à couper sur un appareil lent)')
     )
   );
@@ -147,6 +146,9 @@ function home(body) {
     }, navPreview(v), h('span', {}, l)))
   );
   body.append(
+    section('Démarrage',
+      toggle('intro', 'Animation au démarrage', 'Le logo apparaît pendant le chargement ; l’appli s’ouvre quand les catalogues sont prêts. Un toucher la passe.')
+    ),
     section('Menu',
       isMobile() ? null : field('Position du menu', navChoice),
       toggle('navLabels', 'Texte sous les icônes', 'Désactivé : le menu n’affiche que les icônes'),
@@ -337,6 +339,7 @@ function addons(body) {
   // Import depuis Stremio : l'utilisateur saisit lui-même ses identifiants, ils ne sont pas enregistrés.
   const email = h('input', { class: 'input', type: 'email', placeholder: 'E-mail Stremio', autocomplete: 'username', 'data-focus': '1' });
   const pass = h('input', { class: 'input', type: 'password', placeholder: 'Mot de passe', autocomplete: 'current-password', 'data-focus': '1' });
+  const withLib = h('input', { type: 'checkbox', checked: true });
   const importBtn = h('button', {
     class: 'btn', 'data-focus': '1',
     onclick: async () => {
@@ -355,15 +358,25 @@ function addons(body) {
           n++;
         });
         emit('addons');
+        // Bibliothèque Stremio → Ma liste (sans écraser ce qui existe déjà)
+        let nl = 0;
+        if (withLib.checked) {
+          try {
+            (await stremioLibrary(key)).forEach((m) => {
+              if (!state.library[m.id]) { state.library[m.id] = m; nl++; }
+            });
+            emit('library');
+          } catch (e) { /* addons importés quand même */ }
+        }
         pass.value = '';
-        toast(`${n} addons importés depuis Stremio`);
+        toast(`${n} addons${withLib.checked ? ` et ${nl} titres` : ''} importés depuis Stremio`);
         draw();
       } catch (e) {
         toast('Import impossible : ' + e.message, 5000);
       }
       importBtn.disabled = false;
     },
-  }, 'Importer mes addons');
+  }, 'Importer depuis Stremio');
 
   body.append(
     section('Addons installés', list),
@@ -378,7 +391,8 @@ function addons(body) {
     ),
     section('Importer depuis mon compte Stremio',
       h('p', { class: 'muted small' }, 'Récupère d’un coup les addons de ton compte Stremio. Tes identifiants sont envoyés uniquement à Stremio et ne sont pas enregistrés.'),
-      h('div', { class: 'inline wrap stremio-login' }, email, pass, importBtn)
+      h('div', { class: 'inline wrap stremio-login' }, email, pass, importBtn),
+      h('label', { class: 'check-line' }, withLib, h('span', {}, 'Importer aussi ma bibliothèque Stremio dans « Ma liste »'))
     )
   );
 }
@@ -440,43 +454,45 @@ export function profileAvatar(p, cls = '') {
 }
 
 function profiles(body) {
-  const list = h('div', { class: 'profile-list' });
-  const draw = () => {
-    list.replaceChildren(...listProfiles().map((p) => {
-      const name = h('input', { type: 'text', value: p.name, maxlength: 20, 'data-focus': '1', onchange: (e) => updateProfile(p.id, { name: e.target.value.trim() || 'Profil' }) });
-      const colors = h('div', { class: 'profile-colors' }, PROFILE_COLORS.map((c) => h('button', {
-        class: 'pcolor' + (c === p.color ? ' active' : ''), style: { '--pc': c }, 'data-focus': '1', title: 'Couleur',
-        onclick: () => { updateProfile(p.id, { color: c }); draw(); },
-      })));
-      const isCur = p.id === state.profileId;
-      return h('div', { class: 'profile-row' + (isCur ? ' current' : '') },
-        profileAvatar(p),
-        h('div', { class: 'profile-edit' }, name, colors),
-        h('div', { class: 'profile-actions' },
-          isCur ? h('span', { class: 'chip active' }, 'Actif') : h('button', { class: 'btn ghost', 'data-focus': '1', onclick: () => { switchProfile(p.id); go('#/settings/profiles'); } }, 'Utiliser'),
-          listProfiles().length > 1 ? h('button', { class: 'btn ghost', 'data-focus': '1', onclick: () => {
-            if (confirmTwice(p.id)) { deleteProfile(p.id); draw(); }
-          } }, 'Supprimer') : null
-        )
-      );
-    }));
+  const grid = h('div', { class: 'profile-grid' });
+  const edit = (p) => {
+    const name = h('input', { class: 'plain-input', type: 'text', value: p.name, maxlength: 20, placeholder: 'Nom du profil', 'aria-label': 'Nom du profil',
+      onchange: (e) => { updateProfile(p.id, { name: e.target.value.trim() || 'Profil' }); draw(); } });
+    const colors = h('div', { class: 'profile-colors' }, PROFILE_COLORS.map((c) => h('button', {
+      class: 'pcolor' + (c === p.color ? ' active' : ''), style: { '--pc': c }, 'data-focus': '1', 'aria-label': 'Couleur',
+      onclick: (e) => { updateProfile(p.id, { color: c }); colors.querySelectorAll('.pcolor').forEach((b) => b.classList.toggle('active', b === e.currentTarget)); draw(); },
+    })));
+    const isCur = p.id === state.profileId;
+    let close = null;
+    const actions = h('div', { class: 'sheet-actions' },
+      isCur ? null : h('button', { class: 'btn primary', 'data-focus': '1', onclick: () => close().then(() => { switchProfile(p.id); go('#/settings/profiles'); }) }, 'Utiliser ce profil'),
+      listProfiles().length > 1 ? h('button', { class: 'btn ghost danger', 'data-focus': '1', onclick: (e) => {
+        if (e.currentTarget.dataset.sure) { close().then(() => { deleteProfile(p.id); draw(); }); return; }
+        e.currentTarget.dataset.sure = '1';
+        e.currentTarget.textContent = 'Confirmer la suppression';
+      } }, 'Supprimer') : null
+    );
+    close = sheet({ title: isCur ? 'Profil actif' : 'Profil', content: h('div', { class: 'profile-sheet' }, profileAvatar(p, 'big'), name, colors, actions) });
   };
-  const pending = {};
-  function confirmTwice(id) {
-    if (pending[id]) return true;
-    pending[id] = true;
-    toast('Appuie encore sur « Supprimer » pour confirmer');
-    setTimeout(() => delete pending[id], 3000);
-    return false;
-  }
+  const draw = () => {
+    grid.replaceChildren(
+      ...listProfiles().map((p) => h('button', { class: 'profile-tile' + (p.id === state.profileId ? ' current' : ''), 'data-focus': '1', onclick: () => edit(p) },
+        profileAvatar(p), h('b', {}, p.name), h('small', { class: 'muted' }, p.id === state.profileId ? 'Actif' : 'Modifier'))),
+      h('button', { class: 'profile-tile add', 'data-focus': '1', onclick: () => {
+        const id = createProfile('Profil ' + (listProfiles().length + 1));
+        draw();
+        const p = listProfiles().find((x) => x.id === id);
+        if (p) edit(p);
+      } }, h('span', { class: 'avatar add' }, icon('plus')), h('b', {}, 'Ajouter'), h('small', { class: 'muted' }, 'Nouveau profil'))
+    );
+  };
   draw();
-  const add = h('button', { class: 'btn', 'data-focus': '1', onclick: () => {
-    const id = createProfile('Profil ' + (listProfiles().length + 1));
-    draw();
-    toast('Profil créé');
-    setTimeout(() => list.querySelector(`.profile-row:last-child input`)?.focus(), 0);
-    return id;
-  } }, icon('plus'), ' Ajouter un profil');
-  body.append(section('Profils', h('p', { class: 'muted small' }, 'Chaque profil garde ses réglages, sa liste, sa progression et ses catalogues. Les addons sont partagés.'), list, add,
-    toggle('askProfile', 'Demander « Qui regarde ? » à l’ouverture', 'Uniquement s’il y a plusieurs profils')));
+  body.append(
+    section('Profils', h('p', { class: 'muted small' }, 'Touche un profil pour le renommer, changer sa couleur, l’utiliser ou le supprimer. Chaque profil garde ses réglages, sa liste et sa progression ; les addons sont partagés.'), grid,
+      toggle('askProfile', 'Demander « Qui regarde ? » à l’ouverture', 'Uniquement s’il y a plusieurs profils')),
+    section('Sauvegarde',
+      h('p', { class: 'muted small' }, 'Les profils sont enregistrés dans ce navigateur, sur cet appareil. Ils ne passent ni par Stremio ni par Nuvio. Pour les garder ou les copier sur un autre appareil, exporte le fichier de configuration (il contient tous les profils) puis importe-le de l’autre côté.'),
+      h('a', { class: 'btn ghost', href: '#/settings/data', 'data-focus': '1' }, 'Exporter / importer')
+    )
+  );
 }

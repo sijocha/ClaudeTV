@@ -158,3 +158,17 @@ export async function stremioAddons(authKey) {
   if (data.error || !data.result) throw new Error((data.error && data.error.message) || 'Lecture impossible');
   return (data.result.addons || []).map((a) => ({ url: a.transportUrl, manifest: a.manifest }));
 }
+
+// Bibliothèque du compte Stremio (films et séries enregistrés)
+export async function stremioLibrary(authKey) {
+  const r = await fetch(`${STREMIO_API}/datastoreGet`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ authKey, collection: 'libraryItem', ids: [], all: true }),
+  });
+  const data = await r.json();
+  if (data.error || !data.result) throw new Error((data.error && data.error.message) || 'Lecture impossible');
+  return (data.result || [])
+    .filter((x) => x && x._id && !x.removed && !x.temp && (x.type === 'movie' || x.type === 'series'))
+    .map((x) => ({ id: x._id, type: x.type, name: x.name, poster: x.poster, addedAt: Date.parse(x._ctime) || Date.now() }));
+}

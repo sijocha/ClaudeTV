@@ -101,7 +101,8 @@ const LINE = {
 // Fenêtre plein écran (bande-annonce, lecteur) : le bouton Retour du téléphone la ferme aussi
 export function closeOnBack(close) {
   let done = false;
-  history.pushState({ overlay: Date.now() }, '');
+  const id = Date.now() + Math.random();
+  history.pushState({ overlay: id }, '');
   const onPop = () => {
     if (done) return;
     done = true;
@@ -109,13 +110,24 @@ export function closeOnBack(close) {
     close();
   };
   window.addEventListener('popstate', onPop);
-  return () => {
-    if (done) return;
+  // Fermeture par un bouton : on retire l'entrée d'historique ajoutée, puis on rend la main (promesse)
+  return () => new Promise((resolve) => {
+    if (done) return resolve();
     done = true;
     window.removeEventListener('popstate', onPop);
     close();
+    if (!(history.state && history.state.overlay === id)) return resolve();
+    let ok = false;
+    const after = () => {
+      if (ok) return;
+      ok = true;
+      window.removeEventListener('popstate', after);
+      resolve();
+    };
+    window.addEventListener('popstate', after);
     history.back();
-  };
+    setTimeout(after, 500);
+  });
 }
 
 // Téléphone / petit écran tactile : pas de mode TV, mise en page mobile
@@ -417,4 +429,101 @@ export function cardStyleOptions(selected, includeDefault) {
 
 export function emptyState(title, text, action) {
   return h('div', { class: 'empty' }, h('h2', {}, title), text ? h('p', {}, text) : null, action || null);
+}
+
+// Feuille qui monte du bas (façon Nuvio) : languette, glisser vers le bas pour fermer, options cochées
+export function sheet({ title, options = [], value, onPick, content } = {}) {
+  let closed = false;
+  const backdrop = h('div', { class: 'sheet-backdrop' });
+  const list = options.length
+    ? h('div', { class: 'sheet-list' }, options.map((o) => h('button', {
+        class: 'sheet-opt' + (o.value === value ? ' on' : ''), 'data-focus': '1',
+        onclick: () => close().then(() => onPick && onPick(o.value)),
+      }, h('span', { class: 'so-label' }, o.label, o.sub ? h('small', {}, o.sub) : null), o.value === value ? icon('check') : null)))
+    : null;
+  const grab = h('div', { class: 'sheet-grab' }, h('i'));
+  const panel = h('div', { class: 'sheet', role: 'dialog', 'aria-label': title || '' },
+    grab,
+    title ? h('h3', { class: 'sheet-title' }, title) : null,
+    list,
+    content || null
+  );
+  const wrap = h('div', { class: 'sheet-wrap' }, backdrop, panel);
+  const finish = () => {
+    if (closed) return;
+    closed = true;
+    document.removeEventListener('keydown', onKey, true);
+    window.removeEventListener('pointermove', onMove);
+    window.removeEventListener('pointerup', release);
+    window.removeEventListener('pointercancel', release);
+    wrap.classList.add('out');
+    setTimeout(() => wrap.remove(), 260);
+  };
+  const close = closeOnBack(finish);
+  const onKey = (e) => {
+    if (e.key === 'Escape' || e.key === 'Backspace' && !e.target.closest('input')) {
+      e.preventDefault();
+      e.stopPropagation();
+      close();
+    }
+  };
+  backdrop.addEventListener('click', close);
+  // Glisser vers le bas : depuis la languette, le titre, ou la liste quand elle est tout en haut
+  let startY = null;
+  let dy = 0;
+  let t0 = 0;
+  panel.addEventListener('pointerdown', (e) => {
+    const scroller = e.target.closest('.sheet-list');
+    if (scroller && scroller.scrollTop > 0) return;
+    if (e.target.closest('input, textarea, select')) return;
+    startY = e.clientY;
+    dy = 0;
+    t0 = performance.now();
+  });
+  const onMove = (e) => {
+    if (startY === null || closed) return;
+    dy = Math.max(0, e.clientY - startY);
+    if (dy > 6) {
+      panel.style.transition = 'none';
+      panel.style.transform = `translateY(${dy}px)`;
+      backdrop.style.opacity = String(Math.max(0, 1 - dy / 400));
+    }
+  };
+  window.addEventListener('pointermove', onMove);
+  const release = () => {
+    if (startY === null) return;
+    const v = dy / Math.max(1, performance.now() - t0);
+    startY = null;
+    panel.style.transition = '';
+    backdrop.style.opacity = '';
+    if (dy > 110 || (dy > 40 && v > 0.6)) {
+      panel.style.transform = 'translateY(110%)';
+      close();
+    } else panel.style.transform = '';
+    if (dy > 6) {
+      // pas de clic accidentel sur l'option sous le doigt après un glissé
+      panel.addEventListener('click', (ev) => { ev.stopPropagation(); ev.preventDefault(); }, { capture: true, once: true });
+    }
+  };
+  window.addEventListener('pointerup', release);
+  window.addEventListener('pointercancel', release);
+  document.body.append(wrap);
+  document.addEventListener('keydown', onKey, true);
+  setTimeout(() => (panel.querySelector('.sheet-opt.on') || panel.querySelector('[data-focus], input, button'))?.focus(), 60);
+  const on = panel.querySelector('.sheet-opt.on');
+  if (on) setTimeout(() => on.scrollIntoView({ block: 'center' }), 0);
+  return close;
+}
+
+// Bouton déroulant qui ouvre une feuille (catalogue, genre, tri…)
+export function dropdown(label, getOptions, getValue, onPick, title) {
+  const b = h('button', { class: 'dropdown', 'data-focus': '1', type: 'button' });
+  const draw = () => {
+    const cur = getOptions().find((o) => o.value === getValue());
+    b.replaceChildren(h('span', {}, cur ? cur.label : label), icon('down'));
+  };
+  b.onclick = () => sheet({ title: title || label, options: getOptions(), value: getValue(), onPick: (v) => { onPick(v); draw(); } });
+  draw();
+  b.redraw = draw;
+  return b;
 }

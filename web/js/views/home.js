@@ -3,7 +3,7 @@ import { state, allCatalogs, continueWatching, enabledAddons, toggleLibrary } fr
 import { fetchCatalog, fetchMeta, backdropOf, logoOf } from '../stremio.js';
 import { h, icon, row, card, skeletonRow, detailPath, trailerLayer, ytCommand, toast, emptyState, setFocusHandler, isMobile } from '../ui.js';
 import { getTrailer, getLocalInfo } from '../trailers.js';
-import { loader } from '../brand.js';
+import { loader, appReady } from '../brand.js';
 
 const TYPE_LABEL = { movie: 'Films', series: 'Séries', anime: 'Anime', tv: 'TV', channel: 'Chaînes' };
 
@@ -19,6 +19,7 @@ export function renderHome(root, { type } = {}) {
   root.append(page);
 
   if (!enabledAddons().length || !cats.length) {
+    appReady();
     page.append(
       h('div', { class: 'page-pad' },
         emptyState('Aucun catalogue', 'Ajoute des addons (Cinemeta, AIOStreams, TvVoo…) ou active des catalogues dans les réglages.',
@@ -83,7 +84,8 @@ export function renderHome(root, { type } = {}) {
       .catch((e) => {
         console.warn('catalog', c.key, e);
         slot.replaceWith(h('section', { class: 'row row-error' }, h('div', { class: 'row-head' }, h('h2', {}, title)), h('p', { class: 'muted' }, `Catalogue indisponible (${e.message}).`)));
-      });
+      })
+      .finally(appReady); // la première rangée chargée libère l'animation de démarrage
   });
 }
 
