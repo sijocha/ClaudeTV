@@ -2680,7 +2680,7 @@ private fun TopNavigationItem(
     Surface(
         onClick = onClick,
         modifier = modifier.onFocusChanged { isFocused = it.isFocused },
-        shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
+        shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(androidx.compose.foundation.shape.CutCornerShape(8.dp)),
         colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
             containerColor = Color.Transparent,
             focusedContainerColor = Color.White,

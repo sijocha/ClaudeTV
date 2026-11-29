@@ -10,6 +10,9 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.graphics.drawscope.clipPath
+import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -63,51 +66,65 @@ fun StartupSplashScreen(
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
-        } else if (!skipGradient) {
-            val baseBg = Color(0xFF121212)
-            val baseBgElevated = NuvioPrimitives.neutral875
-            val gradientTop = lerp(baseBgElevated, avatarColor, 0.3f)
-            val gradientMid = lerp(baseBg, avatarColor, 0.14f)
-            val halfFadeStrong = avatarColor.copy(alpha = 0.26f)
-            val halfFadeSoft = avatarColor.copy(alpha = 0.08f)
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
-                    .background(
-                        brush = Brush.verticalGradient(
-                            colorStops = arrayOf(
-                                0f to gradientTop,
-                                0.42f to gradientMid,
-                                1f to baseBg
-                            )
-                        )
-                    )
-                    .background(
-                        brush = Brush.horizontalGradient(
-                            colorStops = arrayOf(
-                                0f to halfFadeStrong,
-                                0.45f to halfFadeSoft,
-                                0.72f to Color.Transparent,
-                                1f to Color.Transparent
-                            )
-                        )
-                    )
-            )
         }
+        // Moire : fond noir et cercle de moirage animé, comme le logo de la webapp.
 
         Column(
             modifier = Modifier.fillMaxSize(),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.Center
         ) {
-            BrandWordmark(
-                modifier = Modifier.height(48.dp),
-                contentDescription = stringResource(R.string.cd_nuvio_logo),
-                drawableOverride = brandWordmarkRes
+            MoireAnimatedMark(modifier = Modifier.size(150.dp))
+            Spacer(modifier = Modifier.height(NuvioTheme.spacing.xl))
+            androidx.tv.material3.Text(
+                text = "MOIRE",
+                color = Color(0xFFF2F2EE),
+                fontSize = 34.sp,
+                letterSpacing = 10.sp,
+                fontWeight = androidx.compose.ui.text.font.FontWeight.Bold
             )
-            Spacer(modifier = Modifier.height(NuvioTheme.spacing.xxl))
-            LoadingIndicator(modifier = Modifier.size(NuvioTheme.spacing.xxxl))
         }
+    }
+}
+
+/** Deux réseaux d'anneaux concentriques : l'un fixe, l'autre qui dérive lentement (effet moiré). */
+@Composable
+fun MoireAnimatedMark(modifier: Modifier = Modifier, color: Color = Color(0xFFECECE8)) {
+    val transition = androidx.compose.animation.core.rememberInfiniteTransition(label = "moire")
+    val phase by transition.animateFloat(
+        initialValue = 0f,
+        targetValue = (2 * Math.PI).toFloat(),
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
+            animation = androidx.compose.animation.core.tween(4200, easing = androidx.compose.animation.core.LinearEasing)
+        ),
+        label = "moirePhase"
+    )
+    androidx.compose.foundation.Canvas(modifier = modifier) {
+        val k = size.minDimension / 140f
+        val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height / 2f)
+        val clipRadius = 62f * k
+        val ring = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f * k)
+        val drift = androidx.compose.ui.geometry.Offset(
+            (kotlin.math.cos(phase) * 7f) * k,
+            (kotlin.math.sin(phase) * 4.5f) * k
+        )
+        val path = androidx.compose.ui.graphics.Path().apply {
+            addOval(androidx.compose.ui.geometry.Rect(c, clipRadius))
+        }
+        clipPath(path) {
+            for (center in listOf(c, c + drift)) {
+                var r = 3f * k
+                while (r <= 90f * k) {
+                    drawCircle(color = color, radius = r, center = center, style = ring)
+                    r += 5.2f * k
+                }
+            }
+        }
+        drawCircle(
+            color = color,
+            radius = clipRadius,
+            center = c,
+            style = androidx.compose.ui.graphics.drawscope.Stroke(width = 4f * k)
+        )
     }
 }

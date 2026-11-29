@@ -1,6 +1,7 @@
 package com.nuvio.tv.ui.theme
 
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.CutCornerShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.graphics.Shape
@@ -57,22 +58,23 @@ object NuvioRadii {
 }
 
 object NuvioShapes {
+    // Moire : angles biseautés (coins coupés), comme le thème Moire de la webapp.
     val tokens = NuvioShapeTokens(
-        posterCard = RoundedCornerShape(NuvioRadii.tokens.md),
-        backdropCard = RoundedCornerShape(NuvioRadii.tokens.xl),
-        collectionCard = RoundedCornerShape(NuvioRadii.tokens.xl),
-        button = RoundedCornerShape(NuvioRadii.tokens.md),
-        iconButton = RoundedCornerShape(NuvioRadii.tokens.md),
-        chip = RoundedCornerShape(NuvioRadii.tokens.full),
-        badge = RoundedCornerShape(NuvioRadii.tokens.xs),
-        dialog = RoundedCornerShape(NuvioRadii.tokens.xl),
-        sidePanel = RoundedCornerShape(NuvioRadii.tokens.xxl),
-        sidebar = RoundedCornerShape(30.dp),
-        navItem = RoundedCornerShape(NuvioRadii.tokens.full),
+        posterCard = CutCornerShape(7.dp),
+        backdropCard = CutCornerShape(9.dp),
+        collectionCard = CutCornerShape(9.dp),
+        button = CutCornerShape(8.dp),
+        iconButton = CutCornerShape(8.dp),
+        chip = CutCornerShape(8.dp),
+        badge = CutCornerShape(NuvioRadii.tokens.xs),
+        dialog = CutCornerShape(12.dp),
+        sidePanel = CutCornerShape(14.dp),
+        sidebar = CutCornerShape(14.dp),
+        navItem = CutCornerShape(8.dp),
         progress = RoundedCornerShape(NuvioRadii.tokens.xxs),
         slider = RoundedCornerShape(NuvioRadii.tokens.full),
-        field = RoundedCornerShape(NuvioRadii.tokens.md),
-        menu = RoundedCornerShape(NuvioRadii.tokens.lg),
+        field = CutCornerShape(8.dp),
+        menu = CutCornerShape(10.dp),
         circle = CircleShape
     )
 }

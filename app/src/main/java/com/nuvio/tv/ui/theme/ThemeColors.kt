@@ -81,14 +81,23 @@ object ThemeColors {
         backgroundCard = Color(0xFF241A1F)
     )
 
+    // Moire sombre : noir chaud, blanc cassé en accent (thème par défaut).
     val White = ThemeColorPalette(
-        secondary = NuvioPrimitives.neutral100,
-        secondaryVariant = NuvioPrimitives.neutral200,
-        onSecondary = NuvioPrimitives.neutral925,
-        onSecondaryVariant = NuvioPrimitives.neutral925,
-        focusRing = NuvioPrimitives.white,
-        focusBackground = Color(0xFF303030),
-        backgroundCard = NuvioPrimitives.neutral850
+        secondary = Color(0xFFECECE8),
+        secondaryVariant = Color(0xFFD6D5D0),
+        onSecondary = Color(0xFF111112),
+        onSecondaryVariant = Color(0xFF111112),
+        focusRing = Color(0xFFF2F1EC),
+        focusBackground = Color(0xFF2A2A2B),
+        background = Color(0xFF0B0B0C),
+        backgroundElevated = Color(0xFF131314),
+        backgroundCard = Color(0xFF1A1A1B),
+        surface = Color(0xFF161617),
+        surfaceVariant = Color(0xFF222223),
+        panel = Color(0xFF131314),
+        field = Color(0xFF1C1C1D),
+        menu = Color(0xFF161617),
+        modal = Color(0xFF131314)
     )
 
     fun getColorPalette(
