@@ -1,5 +1,7 @@
 package com.nuvio.app.features.addons
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -761,7 +763,7 @@ private fun AddonIconBadge(
     Box(
         modifier = Modifier
             .size(64.dp)
-            .clip(RoundedCornerShape(20.dp))
+            .clip(SkinShape(20.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant),
         contentAlignment = Alignment.Center,
     ) {

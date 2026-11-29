@@ -1,5 +1,7 @@
 package com.nuvio.app.features.party
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
@@ -270,7 +272,7 @@ internal fun MessageRow(
                 text = stringResource(Res.string.party_chat_not_sent),
                 modifier = Modifier
                     .padding(top = 4.dp)
-                    .clip(RoundedCornerShape(6.dp))
+                    .clip(SkinShape(6.dp))
                     .clickable { PartyChat.retry(message.key) }
                     .padding(horizontal = 4.dp, vertical = 2.dp),
                 style = MaterialTheme.typography.labelSmall,
@@ -291,9 +293,9 @@ private fun Bubble(
     val joinedTop = if (row.startsGroup) BUBBLE_RADIUS else BUBBLE_JOIN_RADIUS
     val joinedBottom = if (row.endsGroup) BUBBLE_RADIUS else BUBBLE_JOIN_RADIUS
     val shape = if (message.mine) {
-        RoundedCornerShape(topStart = BUBBLE_RADIUS, topEnd = joinedTop, bottomEnd = joinedBottom, bottomStart = BUBBLE_RADIUS)
+        SkinShape(topStart = BUBBLE_RADIUS, topEnd = joinedTop, bottomEnd = joinedBottom, bottomStart = BUBBLE_RADIUS)
     } else {
-        RoundedCornerShape(topStart = joinedTop, topEnd = BUBBLE_RADIUS, bottomEnd = BUBBLE_RADIUS, bottomStart = joinedBottom)
+        SkinShape(topStart = joinedTop, topEnd = BUBBLE_RADIUS, bottomEnd = BUBBLE_RADIUS, bottomStart = joinedBottom)
     }
     Text(
         text = message.body,
@@ -395,7 +397,7 @@ private fun Composer() {
                 Box(
                     modifier = Modifier
                         .heightIn(min = CONTROL_SIZE)
-                        .clip(RoundedCornerShape(CONTROL_SIZE / 2))
+                        .clip(SkinShape(CONTROL_SIZE / 2))
                         .background(tokens.colors.surfaceCard)
                         .padding(horizontal = 16.dp, vertical = 11.dp),
                     contentAlignment = Alignment.CenterStart,
@@ -492,7 +494,7 @@ internal fun PartyTabs(
         modifier = modifier
             .fillMaxWidth()
             .height(40.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(SkinShape(12.dp))
             .background(tokens.colors.surfaceCard)
             .padding(3.dp),
     ) {
@@ -506,7 +508,7 @@ internal fun PartyTabs(
                 .offset { IntOffset(offset.roundToPx(), 0) }
                 .width(segment)
                 .fillMaxHeight()
-                .clip(RoundedCornerShape(9.dp))
+                .clip(SkinShape(9.dp))
                 .background(tokens.colors.textPrimary.copy(alpha = 0.12f)),
         )
         Row(modifier = Modifier.fillMaxSize()) {
@@ -539,7 +541,7 @@ private fun RowScope.PartyTab(
         modifier = Modifier
             .weight(1f)
             .fillMaxHeight()
-            .clip(RoundedCornerShape(9.dp))
+            .clip(SkinShape(9.dp))
             .clickable(onClick = onClick),
         horizontalArrangement = Arrangement.Center,
         verticalAlignment = Alignment.CenterVertically,

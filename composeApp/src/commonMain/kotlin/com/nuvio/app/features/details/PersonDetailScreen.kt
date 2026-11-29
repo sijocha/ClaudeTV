@@ -1,5 +1,7 @@
 package com.nuvio.app.features.details
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.animation.AnimatedVisibilityScope
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalSharedTransitionApi
@@ -926,7 +928,7 @@ private fun PersonDetailSkeleton(
                             modifier = Modifier
                                 .width(120.dp)
                                 .height(18.dp)
-                                .skeleton(RoundedCornerShape(4.dp)),
+                                .skeleton(SkinShape(4.dp)),
                         )
                     }
 
@@ -1084,7 +1086,7 @@ private fun WideSkeletonPosterRail(
             modifier = Modifier
                 .width(120.dp)
                 .height(18.dp)
-                .skeleton(RoundedCornerShape(4.dp)),
+                .skeleton(SkinShape(4.dp)),
         )
 
         SkeletonPosterRow(
@@ -1105,7 +1107,7 @@ private fun SkeletonLine(
         modifier = Modifier
             .fillMaxWidth(widthFraction)
             .height(height)
-            .skeleton(RoundedCornerShape(4.dp)),
+            .skeleton(SkinShape(4.dp)),
     )
 }
 

@@ -1,5 +1,7 @@
 package com.nuvio.app.features.auth
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -80,9 +82,9 @@ internal fun DeviceLinkAuthSection(
                 Box(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(16.dp))
+                        .clip(SkinShape(16.dp))
                         .background(AuthFieldBackground)
-                        .border(1.dp, AuthFieldBorder, RoundedCornerShape(16.dp))
+                        .border(1.dp, AuthFieldBorder, SkinShape(16.dp))
                         .padding(horizontal = 18.dp, vertical = 18.dp),
                     contentAlignment = Alignment.Center,
                 ) {

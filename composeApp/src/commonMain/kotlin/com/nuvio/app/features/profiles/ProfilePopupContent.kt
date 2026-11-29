@@ -1,5 +1,7 @@
 package com.nuvio.app.features.profiles
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -82,7 +84,7 @@ internal fun ProfilePopupContent(
     onPinVerified: (NuvioProfile) -> Unit,
 ) {
     val tokens = MaterialTheme.nuvio
-    val shape = RoundedCornerShape(22.dp)
+    val shape = SkinShape(22.dp)
     val panelAlignment = if (opensBelow) Alignment.TopCenter else Alignment.BottomCenter
     val dismissPopup by rememberUpdatedState(onDismissRequest)
     var panelBounds by remember { mutableStateOf(Rect.Zero) }

@@ -32,7 +32,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 
-private val SheetShape = RoundedCornerShape(NuvioTokens.Space.s28)
+private val SheetShape = SkinShape(NuvioTokens.Space.s28)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable

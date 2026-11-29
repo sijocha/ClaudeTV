@@ -1,5 +1,7 @@
 package com.nuvio.app.features.settings
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -647,7 +649,7 @@ private fun TrackingBrandMessage(
     Surface(
         modifier = Modifier.fillMaxWidth(),
         color = if (isError) TrackingErrorColor.copy(alpha = 0.14f) else Color.White.copy(alpha = 0.1f),
-        shape = RoundedCornerShape(NuvioTokens.Radius.md),
+        shape = SkinShape(NuvioTokens.Radius.md),
     ) {
         Text(
             text = text,

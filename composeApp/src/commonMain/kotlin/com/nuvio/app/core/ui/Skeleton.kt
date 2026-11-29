@@ -27,7 +27,7 @@ internal fun SkeletonBlock(
         modifier = modifier
             .then(if (width != null) Modifier.width(width) else Modifier)
             .height(height)
-            .skeleton(RoundedCornerShape(cornerRadius)),
+            .skeleton(SkinShape(cornerRadius)),
     )
 }
 
@@ -48,7 +48,7 @@ internal fun SkeletonPoster(
             modifier = Modifier
                 .fillMaxWidth()
                 .aspectRatio(aspectRatio)
-                .skeleton(RoundedCornerShape(cornerRadius)),
+                .skeleton(SkinShape(cornerRadius)),
         )
         if (showLabels) {
             SkeletonBlock(modifier = Modifier.fillMaxWidth(0.82f), height = 16.dp)

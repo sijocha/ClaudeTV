@@ -1,5 +1,7 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -138,7 +140,7 @@ private fun PlayerGestureFeedback(
                                 }
                                 .width(6.dp)
                                 .height(trackHeight)
-                                .clip(RoundedCornerShape(3.dp))
+                                .clip(SkinShape(3.dp))
                                 .background(Color.White.copy(alpha = 0.3f)),
                         ) {
                             Box(

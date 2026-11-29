@@ -27,7 +27,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 
-private val MenuShape = RoundedCornerShape(NuvioTokens.Space.s20)
+private val MenuShape = SkinShape(NuvioTokens.Space.s20)
 
 private val MenuMinWidth = 180.dp
 

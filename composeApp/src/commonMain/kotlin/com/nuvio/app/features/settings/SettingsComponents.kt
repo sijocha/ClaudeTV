@@ -1,5 +1,7 @@
 package com.nuvio.app.features.settings
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -172,7 +174,7 @@ internal fun SettingsSidebarItem(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = tokens.spacing.listGap, vertical = NuvioTokens.Space.s2)
-            .background(background, RoundedCornerShape(NuvioTokens.Space.s10))
+            .background(background, SkinShape(NuvioTokens.Space.s10))
             .clickable(onClick = onClick)
             .padding(horizontal = tokens.spacing.screenHorizontal, vertical = tokens.spacing.listGap),
         verticalAlignment = Alignment.CenterVertically,
@@ -180,7 +182,7 @@ internal fun SettingsSidebarItem(
         Surface(
             modifier = Modifier.size(tokens.icons.xl),
             color = iconChip,
-            shape = RoundedCornerShape(NuvioTokens.Radius.md),
+            shape = SkinShape(NuvioTokens.Radius.md),
         ) {
             Row(
                 modifier = Modifier.fillMaxSize(),

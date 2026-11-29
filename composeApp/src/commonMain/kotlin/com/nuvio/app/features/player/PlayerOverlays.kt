@@ -1,5 +1,7 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -111,7 +113,7 @@ internal fun GestureFeedbackPill(
 
     Row(
         modifier = modifier
-            .clip(RoundedCornerShape(24.dp))
+            .clip(SkinShape(24.dp))
             .background(backgroundColor)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -120,7 +122,7 @@ internal fun GestureFeedbackPill(
         Box(
             modifier = Modifier
                 .size(28.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(SkinShape(14.dp))
                 .background(iconBackgroundColor),
             contentAlignment = Alignment.Center,
         ) {
@@ -317,7 +319,7 @@ internal fun ErrorModal(
                     .widthIn(min = 180.dp, max = 260.dp)
                     .clickable(onClick = onDismiss),
                 color = MaterialTheme.colorScheme.primary,
-                shape = RoundedCornerShape(12.dp),
+                shape = SkinShape(12.dp),
             ) {
                 Text(
                     text = stringResource(Res.string.compose_player_go_back),

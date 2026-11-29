@@ -1,5 +1,7 @@
 package com.nuvio.app.features.settings
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -360,7 +362,7 @@ private fun BarRow(bar: StatsBar) {
         )
         Spacer(modifier = Modifier.width(10.dp))
         Box(
-            modifier = Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(5.dp))
+            modifier = Modifier.weight(1f).height(10.dp).clip(SkinShape(5.dp))
                 .background(colors.textMuted.copy(alpha = 0.25f)),
         ) {
             if (bar.fraction > 0f) Box(modifier = Modifier.fillMaxHeight().fillMaxWidth(bar.fraction).background(colors.accent))

@@ -79,7 +79,7 @@ private fun SkeletonAnimationConsumer(animation: SkeletonAnimation?) {
 
 @Composable
 internal fun Modifier.skeleton(
-    shape: Shape = RoundedCornerShape(6.dp),
+    shape: Shape = SkinShape(6.dp),
 ): Modifier {
     val progress = rememberSkeletonProgress()
     val base = MaterialTheme.nuvio.colors.skeleton

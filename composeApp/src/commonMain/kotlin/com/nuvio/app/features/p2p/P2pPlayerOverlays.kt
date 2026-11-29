@@ -1,5 +1,7 @@
 package com.nuvio.app.features.p2p
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -45,7 +47,7 @@ fun P2pStatsOverlay(
             modifier = Modifier
                 .background(
                     color = Color.Black.copy(alpha = 0.7f),
-                    shape = RoundedCornerShape(8.dp),
+                    shape = SkinShape(8.dp),
                 )
                 .padding(horizontal = 12.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(2.dp),
@@ -114,7 +116,7 @@ fun P2pLoadingStatus(
                     .height(3.dp)
                     .background(
                         color = Color.White.copy(alpha = 0.2f),
-                        shape = RoundedCornerShape(2.dp),
+                        shape = SkinShape(2.dp),
                     ),
             ) {
                 Box(
@@ -123,7 +125,7 @@ fun P2pLoadingStatus(
                         .height(3.dp)
                         .background(
                             color = Color.White.copy(alpha = 0.85f),
-                            shape = RoundedCornerShape(2.dp),
+                            shape = SkinShape(2.dp),
                         ),
                 )
             }

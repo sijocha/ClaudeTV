@@ -1,5 +1,7 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -372,7 +374,7 @@ private fun SubtitleLanguageRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(SkinShape(12.dp))
             .background(if (selected) tokens.colors.accent else Color.Transparent)
             .clickableIncludingFlingStop(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 8.dp),
@@ -392,7 +394,7 @@ private fun SubtitleLanguageRow(
                 text = item.count.toString(),
                 modifier = Modifier
                     .padding(start = 6.dp)
-                    .clip(RoundedCornerShape(999.dp))
+                    .clip(SkinShape(999.dp))
                     .background(
                         if (selected) Color.White.copy(alpha = 0.18f)
                         else tokens.colors.accent.copy(alpha = 0.85f),
@@ -444,7 +446,7 @@ private fun SubtitleOptionRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(SkinShape(12.dp))
             .background(if (selected) tokens.colors.accent else Color.Transparent)
             .clickableIncludingFlingStop(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 9.dp),
@@ -514,7 +516,7 @@ private fun SubtitleSourceChip(
     modifier: Modifier = Modifier,
 ) {
     val tokens = MaterialTheme.nuvio
-    val shape = RoundedCornerShape(999.dp)
+    val shape = SkinShape(999.dp)
 
     Box(
         modifier = modifier
@@ -551,7 +553,7 @@ private fun SubtitleFormatChip(
 
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
+            .clip(SkinShape(999.dp))
             .background(
                 if (selected) tokens.colors.onAccent.copy(alpha = 0.14f)
                 else Color.White.copy(alpha = 0.08f),
@@ -577,7 +579,7 @@ private fun SubtitleRailEmptyState(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(SkinShape(12.dp))
             .then(onClick?.let { Modifier.clickable(onClick = it) } ?: Modifier)
             .padding(horizontal = 6.dp, vertical = 10.dp),
         horizontalArrangement = Arrangement.spacedBy(8.dp),

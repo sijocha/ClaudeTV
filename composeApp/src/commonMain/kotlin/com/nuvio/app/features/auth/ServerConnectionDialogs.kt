@@ -1,5 +1,7 @@
 package com.nuvio.app.features.auth
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -275,7 +277,7 @@ internal fun ServerTrustDialog(
                 .fillMaxWidth()
                 .background(
                     color = tokens.colors.warning.copy(alpha = tokens.opacity.selected),
-                    shape = RoundedCornerShape(NuvioTokens.Radius.lg),
+                    shape = SkinShape(NuvioTokens.Radius.lg),
                 )
                 .padding(NuvioTokens.Space.s14),
             verticalArrangement = Arrangement.spacedBy(NuvioTokens.Space.s8),

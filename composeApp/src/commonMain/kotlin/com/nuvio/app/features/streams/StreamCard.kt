@@ -1,5 +1,7 @@
 package com.nuvio.app.features.streams
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.MutableTransitionState
 import androidx.compose.animation.core.tween
@@ -70,7 +72,7 @@ internal fun StreamCard(
     outlined: Boolean = false,
 ) {
     val partyLabel = if (isCurrent) null else LocalStreamHighlight.current(stream)
-    val cardShape = RoundedCornerShape(12.dp)
+    val cardShape = SkinShape(12.dp)
     val badgeImages = stream.badges.filter { it.imageURL.isNotBlank() }
     val labelBadges = stream.badges.filter { it.isLabelBadge() }
     val hasBadges = badgeImages.isNotEmpty() || labelBadges.isNotEmpty() ||
@@ -179,7 +181,7 @@ internal fun StreamCard(
                         contentDescription = stream.addonName,
                         modifier = Modifier
                             .size(28.dp)
-                            .clip(RoundedCornerShape(6.dp)),
+                            .clip(SkinShape(6.dp)),
                         contentScale = ContentScale.Fit,
                     )
                 }
@@ -202,7 +204,7 @@ internal fun StreamCardSkeleton(modifier: Modifier = Modifier) {
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 68.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(SkinShape(12.dp))
             .background(Color.White.copy(alpha = 0.05f))
             .padding(14.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically),
@@ -298,7 +300,7 @@ private fun StreamNameWithInstantService(
 private fun CurrentStreamBadge(label: String) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(999.dp))
+            .clip(SkinShape(999.dp))
             .background(MaterialTheme.colorScheme.primary)
             .padding(horizontal = 8.dp, vertical = 3.dp),
     ) {

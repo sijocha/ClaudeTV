@@ -1,5 +1,7 @@
 package com.nuvio.app.features.auth
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -888,7 +890,7 @@ private fun AuthTextField(
     keyboardOptions: KeyboardOptions = KeyboardOptions.Default,
     keyboardActions: KeyboardActions = KeyboardActions.Default,
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = SkinShape(14.dp)
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -951,7 +953,7 @@ private fun AuthTextField(
             Box(
                 modifier = Modifier
                     .size(30.dp)
-                    .clip(RoundedCornerShape(15.dp))
+                    .clip(SkinShape(15.dp))
                     .clickable(onClick = onPasswordVisibilityToggle),
                 contentAlignment = Alignment.Center,
             ) {
@@ -982,7 +984,7 @@ internal fun AuthPrimaryButton(
             .fillMaxWidth()
             .height(height),
         enabled = enabled,
-        shape = RoundedCornerShape(16.dp),
+        shape = SkinShape(16.dp),
         contentPadding = PaddingValues(0.dp),
         colors = ButtonDefaults.buttonColors(
             containerColor = AuthPrimaryButtonBackground,
@@ -1109,7 +1111,7 @@ internal fun AuthSecondaryButton(
             .fillMaxWidth()
             .height(height),
         enabled = enabled,
-        shape = RoundedCornerShape(16.dp),
+        shape = SkinShape(16.dp),
         border = BorderStroke(1.dp, AuthSecondaryButtonBorder),
         contentPadding = PaddingValues(0.dp),
         colors = ButtonDefaults.buttonColors(

@@ -1,5 +1,7 @@
 package com.nuvio.app.features.settings
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -359,7 +361,7 @@ private fun CardDepthStyleControls(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
+                    .clip(SkinShape(10.dp))
                     .clickable { showFineTune = true },
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
@@ -524,7 +526,7 @@ private fun CardDepthPreviewCard(
     sheenStrength: Float,
     edgeCoverage: Float,
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = SkinShape(14.dp)
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -590,7 +592,7 @@ private fun CardDepthTuningPad(
 ) {
     val maxEdge = 70f
     val maxSheen = 25f
-    val shape = RoundedCornerShape(16.dp)
+    val shape = SkinShape(16.dp)
     val thumbColor = MaterialTheme.colorScheme.primary
     val gridColor = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
     val currentEdge by rememberUpdatedState(edgeStrength)
@@ -879,12 +881,12 @@ private fun PosterCardLivePreview(
                     modifier = Modifier
                         .width(animatedWidth.value)
                         .height(animatedHeight.value)
-                        .clip(RoundedCornerShape(animatedCornerRadius.value))
+                        .clip(SkinShape(animatedCornerRadius.value))
                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f))
                         .border(
                             width = 1.dp,
                             color = MaterialTheme.colorScheme.outlineVariant,
-                            shape = RoundedCornerShape(animatedCornerRadius.value),
+                            shape = SkinShape(animatedCornerRadius.value),
                         ),
                 )
             }

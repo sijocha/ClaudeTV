@@ -1,5 +1,7 @@
 package com.nuvio.app.features.settings
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
@@ -320,11 +322,11 @@ internal fun AppIconThumbnail(
         contentDescription = contentDescription,
         modifier = modifier
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(cornerRadius))
+            .clip(SkinShape(cornerRadius))
             .border(
                 width = tokens.borders.hairline,
                 color = tokens.colors.borderSubtle,
-                shape = RoundedCornerShape(cornerRadius),
+                shape = SkinShape(cornerRadius),
             ),
         contentScale = ContentScale.Fit,
     )

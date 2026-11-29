@@ -68,9 +68,9 @@ private fun TokenPreviewThemeSection(theme: AppTheme) {
                 Box(
                     modifier = Modifier
                         .size(NuvioTokens.Icon.xl)
-                        .clip(RoundedCornerShape(NuvioTokens.Radius.sm))
+                        .clip(SkinShape(NuvioTokens.Radius.sm))
                         .background(color)
-                        .border(tokens.borders.hairline, tokens.colors.borderDefault, RoundedCornerShape(NuvioTokens.Radius.sm)),
+                        .border(tokens.borders.hairline, tokens.colors.borderDefault, SkinShape(NuvioTokens.Radius.sm)),
                 )
             }
         }

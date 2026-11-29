@@ -1,5 +1,7 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -115,7 +117,7 @@ private fun ChapterRow(
 ) {
     val tokens = MaterialTheme.nuvio
     val accent = MaterialTheme.colorScheme.primary
-    val shape = RoundedCornerShape(12.dp)
+    val shape = SkinShape(12.dp)
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -170,7 +172,7 @@ private fun ChapterRow(
                     modifier = Modifier
                         .weight(1f)
                         .height(4.dp)
-                        .clip(RoundedCornerShape(2.dp))
+                        .clip(SkinShape(2.dp))
                         .background(Color.White.copy(alpha = 0.2f)),
                 ) {
                     Box(

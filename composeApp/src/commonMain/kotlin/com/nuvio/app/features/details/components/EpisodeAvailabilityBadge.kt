@@ -1,5 +1,7 @@
 package com.nuvio.app.features.details.components
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -27,7 +29,7 @@ internal fun EpisodeAvailabilityBadge(
     Text(
         text = stringResource(Res.string.episodes_unavailable).uppercase(),
         modifier = modifier
-            .background(Color(0xCC5D4037), RoundedCornerShape(4.dp))
+            .background(Color(0xCC5D4037), SkinShape(4.dp))
             .padding(horizontal = 6.dp, vertical = 3.dp),
         style = MaterialTheme.typography.labelSmall,
         fontWeight = FontWeight.SemiBold,

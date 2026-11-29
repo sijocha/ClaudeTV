@@ -1,5 +1,7 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -89,7 +91,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 
-private val TileShape = RoundedCornerShape(NuvioTokens.Radius.xl)
+private val TileShape = SkinShape(NuvioTokens.Radius.xl)
 private val TileColor = Color.White.copy(alpha = 0.08f)
 private val TileBorder = Color.White.copy(alpha = 0.06f)
 private val TileGap = 10.dp

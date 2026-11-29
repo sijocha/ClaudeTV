@@ -1,5 +1,7 @@
 package com.nuvio.app.features.details
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.animation.Crossfade
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -347,7 +349,7 @@ private fun EntityIdentitySidebar(
                 modifier = Modifier
                     .width(184.dp)
                     .height(104.dp)
-                    .clip(RoundedCornerShape(18.dp))
+                    .clip(SkinShape(18.dp))
                     .background(Color.White)
                     .padding(18.dp),
                 contentAlignment = Alignment.Center,
@@ -367,17 +369,17 @@ private fun EntityIdentitySidebar(
                 Box(
                     modifier = Modifier
                         .matchParentSize()
-                        .clip(RoundedCornerShape(28.dp))
+                        .clip(SkinShape(28.dp))
                         .background(accentColor.copy(alpha = 0.14f)),
                 )
                 Box(
                     modifier = Modifier
                         .size(120.dp)
-                        .clip(RoundedCornerShape(24.dp))
+                        .clip(SkinShape(24.dp))
                         .border(
                             width = 1.dp,
                             color = MaterialTheme.colorScheme.outline.copy(alpha = 0.40f),
-                            shape = RoundedCornerShape(24.dp),
+                            shape = SkinShape(24.dp),
                         )
                         .background(MaterialTheme.colorScheme.surfaceVariant),
                     contentAlignment = Alignment.Center,
@@ -527,7 +529,7 @@ private fun EntityHeroSection(
             Box(
                 modifier = Modifier
                     .height(60.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(SkinShape(8.dp))
                     .background(Color.White)
                     .padding(horizontal = 16.dp, vertical = 8.dp),
                 contentAlignment = Alignment.Center,
@@ -594,21 +596,21 @@ private fun EntityBrowseSkeleton() {
                 modifier = Modifier
                     .width(120.dp)
                     .height(14.dp)
-                    .skeleton(RoundedCornerShape(4.dp)),
+                    .skeleton(SkinShape(4.dp)),
             )
             Spacer(modifier = Modifier.height(12.dp))
             Box(
                 modifier = Modifier
                     .width(200.dp)
                     .height(28.dp)
-                    .skeleton(RoundedCornerShape(6.dp)),
+                    .skeleton(SkinShape(6.dp)),
             )
             Spacer(modifier = Modifier.height(10.dp))
             Box(
                 modifier = Modifier
                     .width(140.dp)
                     .height(14.dp)
-                    .skeleton(RoundedCornerShape(4.dp)),
+                    .skeleton(SkinShape(4.dp)),
             )
         }
 

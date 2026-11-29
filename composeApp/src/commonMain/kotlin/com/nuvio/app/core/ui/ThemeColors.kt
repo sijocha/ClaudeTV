@@ -18,6 +18,36 @@ data class ThemeColorPalette(
 
 object ThemeColors {
 
+    /** Moire sombre : monochrome techno, noir profond et blanc cassé. */
+    val Moire = ThemeColorPalette(
+        secondary = Color(0xFFECECE8),
+        secondaryVariant = Color(0xFF8C8C88),
+        accentGradient = listOf(Color(0xFFFFFFFF), Color(0xFFECECE8), Color(0xFF8C8C88)),
+        nativeAccentHex = "#ECECE8",
+        onSecondary = Color(0xFF0A0A0A),
+        onSecondaryVariant = Color(0xFF0A0A0A),
+        focusRing = Color(0xFFFFFFFF),
+        focusBackground = Color(0xFF262626),
+        background = Color(0xFF080808),
+        backgroundElevated = Color(0xFF121212),
+        backgroundCard = Color(0xFF1A1A1A),
+    )
+
+    /** MoireFlix : verre sombre, accent rouge. */
+    val MoireFlix = ThemeColorPalette(
+        secondary = Color(0xFFE50914),
+        secondaryVariant = Color(0xFFB20710),
+        accentGradient = listOf(Color(0xFFFF4D57), Color(0xFFE50914), Color(0xFFB20710)),
+        nativeAccentHex = "#E50914",
+        onSecondary = Color.White,
+        onSecondaryVariant = Color.White,
+        focusRing = Color(0xFFFFFFFF),
+        focusBackground = Color(0xFF3A1416),
+        background = Color(0xFF0A0A0C),
+        backgroundElevated = Color(0xFF17171B),
+        backgroundCard = Color(0xFF1F1F25),
+    )
+
     val Gold = ThemeColorPalette(
         secondary = Color(0xFFE8A91C),
         secondaryVariant = Color(0xFF9A6200),
@@ -178,6 +208,8 @@ object ThemeColors {
         customColors: CustomThemeColors = CustomThemeColors.Default,
     ): ThemeColorPalette = when (theme) {
         AppTheme.CUSTOM -> customColors.toColorPalette()
+        AppTheme.MOIRE -> Moire
+        AppTheme.MOIREFLIX -> MoireFlix
         AppTheme.GOLD -> Gold
         AppTheme.JADE -> Jade
         AppTheme.ROSE_GOLD -> RoseGold

@@ -1,5 +1,7 @@
 package com.nuvio.app.features.player.skip
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -179,7 +181,7 @@ fun SubmitIntroDialog(
                     modifier = Modifier
                         .weight(1f)
                         .height(48.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(SkinShape(12.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant)
                         .clickable(enabled = !isSubmitting, onClick = onDismiss),
                     contentAlignment = Alignment.Center
@@ -194,7 +196,7 @@ fun SubmitIntroDialog(
                     modifier = Modifier
                         .weight(2f)
                         .height(48.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(SkinShape(12.dp))
                         .background(MaterialTheme.colorScheme.primary)
                         .clickable(enabled = !isSubmitting) {
                             val start = parseTimeToSeconds(startTimeStr)
@@ -253,7 +255,7 @@ private fun SegmentTypeButton(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(SkinShape(12.dp))
             .background(if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceVariant)
             .clickable(onClick = onClick)
             .padding(vertical = 10.dp),
@@ -302,7 +304,7 @@ private fun TimeInputRow(
                 fontWeight = FontWeight.SemiBold,
             )
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = SkinShape(12.dp),
                 color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
                 border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.3f)),
             ) {
@@ -324,7 +326,7 @@ private fun TimeInputRow(
         Box(
             modifier = Modifier
                 .height(48.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(SkinShape(12.dp))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .clickable(onClick = onCapture)
                 .padding(horizontal = 16.dp),

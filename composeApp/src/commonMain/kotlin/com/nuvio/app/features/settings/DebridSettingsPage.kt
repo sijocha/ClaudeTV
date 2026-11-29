@@ -1,5 +1,7 @@
 package com.nuvio.app.features.settings
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Arrangement
@@ -1460,7 +1462,7 @@ private fun DebridDeviceAuthDialog(
                             clipboardManager.setText(AnnotatedString(activeSession.userCode))
                             statusMessage = codeCopiedMessage
                         },
-                    shape = RoundedCornerShape(12.dp),
+                    shape = SkinShape(12.dp),
                     color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f),
                 ) {
                     Column(

@@ -1,5 +1,7 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -241,7 +243,7 @@ internal fun OpeningOverlay(
                                 .height(4.dp)
                                 .background(
                                     color = Color.White.copy(alpha = 0.2f),
-                                    shape = RoundedCornerShape(2.dp),
+                                    shape = SkinShape(2.dp),
                                 ),
                         ) {
                             Box(
@@ -250,7 +252,7 @@ internal fun OpeningOverlay(
                                     .height(4.dp)
                                     .background(
                                         color = Color.White.copy(alpha = 0.85f),
-                                        shape = RoundedCornerShape(2.dp),
+                                        shape = SkinShape(2.dp),
                                     ),
                             )
                         }

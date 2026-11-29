@@ -14,9 +14,13 @@ import nuvio.composeapp.generated.resources.theme_rose_gold
 import nuvio.composeapp.generated.resources.theme_arctic_blue
 import nuvio.composeapp.generated.resources.theme_graphite
 import nuvio.composeapp.generated.resources.theme_custom
+import nuvio.composeapp.generated.resources.theme_moire
+import nuvio.composeapp.generated.resources.theme_moireflix
 import org.jetbrains.compose.resources.StringResource
 
 enum class AppTheme {
+    MOIRE,
+    MOIREFLIX,
     GOLD,
     JADE,
     ROSE_GOLD,
@@ -34,6 +38,8 @@ enum class AppTheme {
 
 val AppTheme.labelRes: StringResource
     get() = when (this) {
+        AppTheme.MOIRE -> Res.string.theme_moire
+        AppTheme.MOIREFLIX -> Res.string.theme_moireflix
         AppTheme.GOLD -> Res.string.theme_gold
         AppTheme.JADE -> Res.string.theme_jade
         AppTheme.ROSE_GOLD -> Res.string.theme_rose_gold
@@ -47,4 +53,14 @@ val AppTheme.labelRes: StringResource
         AppTheme.AMBER -> Res.string.theme_amber
         AppTheme.ROSE -> Res.string.theme_rose
         AppTheme.WHITE -> Res.string.theme_white
+    }
+
+/** Famille visuelle d'un thème : formes, typographie et effets. */
+enum class SkinStyle { NUVIO, MOIRE, MOIREFLIX }
+
+val AppTheme.skinStyle: SkinStyle
+    get() = when (this) {
+        AppTheme.MOIRE -> SkinStyle.MOIRE
+        AppTheme.MOIREFLIX -> SkinStyle.MOIREFLIX
+        else -> SkinStyle.NUVIO
     }

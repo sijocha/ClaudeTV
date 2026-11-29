@@ -1,5 +1,7 @@
 package com.nuvio.app.features.plugins
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -104,7 +106,7 @@ fun PluginSettingsDialog(
                                 OutlinedButton(
                                     onClick = { expanded = true },
                                     modifier = Modifier.fillMaxWidth(),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = SkinShape(14.dp),
                                     contentPadding = PaddingValues(16.dp)
                                 ) {
                                     Row(

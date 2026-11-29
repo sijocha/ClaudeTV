@@ -1,5 +1,7 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
@@ -64,7 +66,7 @@ internal fun StreamInfoOverlay(
                             model = addonLogo,
                             contentDescription = addonName,
                             contentScale = ContentScale.Fit,
-                            modifier = Modifier.size(32.dp).clip(RoundedCornerShape(6.dp)),
+                            modifier = Modifier.size(32.dp).clip(SkinShape(6.dp)),
                         )
                         Spacer(Modifier.width(12.dp))
                     }

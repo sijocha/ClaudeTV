@@ -1,5 +1,7 @@
 package com.nuvio.app.features.details.components
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateContentSize
@@ -457,12 +459,12 @@ private fun SeasonViewModeToggle(
     val isPosters = mode == SeasonViewMode.Posters
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
+            .clip(SkinShape(8.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f))
             .border(
                 width = 1.dp,
                 color = Color.White.copy(alpha = 0.2f),
-                shape = RoundedCornerShape(8.dp),
+                shape = SkinShape(8.dp),
             )
             .clickable(onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 6.dp),
@@ -520,7 +522,7 @@ private fun SeasonTextChipScrollRow(
             val isSelected = season == currentSeason
             Box(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(sizing.seasonChipRadius))
+                    .clip(SkinShape(sizing.seasonChipRadius))
                     .background(
                         if (isSelected) {
                             backdropControlColor(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f))
@@ -640,7 +642,7 @@ private fun SeasonPosterButton(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(sizing.seasonPosterHeight)
-                .clip(RoundedCornerShape(sizing.seasonPosterRadius))
+                .clip(SkinShape(sizing.seasonPosterRadius))
                 .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f))
                 .border(
                     width = if (isSelected) 2.dp else 1.dp,
@@ -649,7 +651,7 @@ private fun SeasonPosterButton(
                     } else {
                         Color.White.copy(alpha = 0.1f)
                     },
-                    shape = RoundedCornerShape(sizing.seasonPosterRadius),
+                    shape = SkinShape(sizing.seasonPosterRadius),
                 ),
         ) {
             if (imageUrl != null) {
@@ -792,7 +794,7 @@ private fun EpisodeHorizontalCard(
     onClick: (() -> Unit)? = null,
     onLongPress: (() -> Unit)? = null,
 ) {
-    val cardShape = RoundedCornerShape(metrics.cornerRadius)
+    val cardShape = SkinShape(metrics.cornerRadius)
     val ratingLabel = remember(imdbRating, episodeRatingsVisibility, isWatched) {
         imdbRating?.takeIf { it > 0.0 && episodeRatingsVisibility.showRating(isWatched) }
             ?.let(::formatEpisodeRating)
@@ -1110,7 +1112,7 @@ private fun EpisodeCodeBadge(
 ) {
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(radius))
+            .clip(SkinShape(radius))
             .background(Color.Black.copy(alpha = backgroundAlpha))
             .padding(horizontal = horizontalPadding, vertical = verticalPadding),
     ) {
@@ -1187,7 +1189,7 @@ private fun EpisodeListCard(
     onLongPress: (() -> Unit)? = null,
 ) {
     val cornerRadius = rememberPosterCardStyleUiState().cornerRadiusDp.dp
-    val cardShape = RoundedCornerShape(cornerRadius)
+    val cardShape = SkinShape(cornerRadius)
     val ratingLabel = remember(imdbRating, episodeRatingsVisibility, isWatched) {
         imdbRating?.takeIf { it > 0.0 && episodeRatingsVisibility.showRating(isWatched) }
             ?.let(::formatEpisodeRating)
@@ -1218,7 +1220,7 @@ private fun EpisodeListCard(
                 modifier = Modifier
                     .width(sizing.imageWidth)
                     .fillMaxHeight()
-                    .clip(RoundedCornerShape(topStart = cornerRadius, bottomStart = cornerRadius)),
+                    .clip(SkinShape(topStart = cornerRadius, bottomStart = cornerRadius)),
             ) {
                 val imageUrl = video.thumbnail ?: fallbackImage
                 val shouldBlurArtwork = blurUnwatchedEpisodes && !isWatched

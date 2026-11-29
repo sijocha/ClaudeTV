@@ -1,5 +1,7 @@
 package com.nuvio.app.features.streams
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
@@ -47,7 +49,7 @@ internal fun rememberStreamSizeLabelFormat(): (String) -> String {
 }
 
 internal object StreamBadgeChipDefaults {
-    val shape = RoundedCornerShape(NuvioTokens.Radius.sm)
+    val shape = SkinShape(NuvioTokens.Radius.sm)
     val fileSizeHorizontalPadding = NuvioTokens.Space.s6
     val fileSizeFontSize: TextUnit = NuvioTokens.Type.labelSm
     val fileSizeLineHeight: TextUnit = NuvioTokens.LineHeight.bodySm

@@ -1,5 +1,7 @@
 package com.nuvio.app.features.details.components
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.spring
 import androidx.compose.foundation.background
@@ -230,7 +232,7 @@ private fun CommentDetailChip(text: String) {
         modifier = Modifier
             .background(
                 color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(999.dp),
+                shape = SkinShape(999.dp),
             )
             .padding(horizontal = 12.dp, vertical = 5.dp),
     ) {

@@ -1,5 +1,7 @@
 package com.nuvio.app.features.settings
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -361,7 +363,7 @@ internal fun SubtitleColorDialog(
                     leading = {
                         Surface(
                             modifier = Modifier.size(28.dp),
-                            shape = RoundedCornerShape(8.dp),
+                            shape = SkinShape(8.dp),
                             color = if (color.alpha == 0f) {
                                 MaterialTheme.colorScheme.surface
                             } else {

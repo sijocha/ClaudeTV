@@ -1,5 +1,7 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -294,7 +296,7 @@ private fun EpisodeSeasonChip(
     onClick: () -> Unit,
 ) {
     val tokens = MaterialTheme.nuvio
-    val shape = RoundedCornerShape(24.dp)
+    val shape = SkinShape(24.dp)
 
     Box(
         modifier = Modifier
@@ -325,7 +327,7 @@ private fun EpisodeRow(
     onClick: () -> Unit,
 ) {
     val tokens = MaterialTheme.nuvio
-    val cardShape = RoundedCornerShape(16.dp)
+    val cardShape = SkinShape(16.dp)
     val shouldBlurArtwork = blurUnwatchedEpisodes && !isWatched
     val playingDescription = stringResource(Res.string.compose_player_playing)
     val episodeCode = when {
@@ -365,7 +367,7 @@ private fun EpisodeRow(
             modifier = Modifier
                 .width(130.dp)
                 .height(90.dp)
-                .clip(RoundedCornerShape(12.dp))
+                .clip(SkinShape(12.dp))
                 .background(tokens.colors.surfacePopover),
         ) {
             episode.thumbnail?.let { thumbnail ->
@@ -384,7 +386,7 @@ private fun EpisodeRow(
                     modifier = Modifier
                         .align(Alignment.BottomStart)
                         .padding(8.dp)
-                        .clip(RoundedCornerShape(6.dp))
+                        .clip(SkinShape(6.dp))
                         .background(Color.Black.copy(alpha = 0.75f))
                         .padding(horizontal = 8.dp, vertical = 4.dp),
                     color = Color.White,

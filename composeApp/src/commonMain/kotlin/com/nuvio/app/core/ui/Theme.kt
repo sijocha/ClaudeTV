@@ -23,10 +23,21 @@ import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.jetbrains_sans_bold
 import nuvio.composeapp.generated.resources.jetbrains_sans_regular
 import nuvio.composeapp.generated.resources.jetbrains_sans_semibold
+import nuvio.composeapp.generated.resources.orbitron_bold
+import nuvio.composeapp.generated.resources.orbitron_semibold
+import nuvio.composeapp.generated.resources.plex_mono_medium
+import nuvio.composeapp.generated.resources.plex_mono_regular
+import nuvio.composeapp.generated.resources.space_grotesk_bold
+import nuvio.composeapp.generated.resources.space_grotesk_medium
+import nuvio.composeapp.generated.resources.space_grotesk_regular
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.dp
+import androidx.compose.material3.Shapes
+import androidx.compose.runtime.key
 import org.jetbrains.compose.resources.Font
 
-val LocalAppTheme = staticCompositionLocalOf { AppTheme.WHITE }
-val LocalThemePalette = staticCompositionLocalOf { ThemeColors.White }
+val LocalAppTheme = staticCompositionLocalOf { AppTheme.MOIRE }
+val LocalThemePalette = staticCompositionLocalOf { ThemeColors.Moire }
 
 val MaterialTheme.themePalette: ThemeColorPalette
     @Composable
@@ -67,55 +78,98 @@ private val JetBrainsSans: FontFamily
         Font(Res.font.jetbrains_sans_regular, FontWeight.Normal, FontStyle.Normal),
     )
 
-private val NuvioTypography: Typography
+private val SpaceGrotesk: FontFamily
     @Composable
-    get() = Typography(
+    get() = FontFamily(
+        Font(Res.font.space_grotesk_bold, FontWeight.Bold, FontStyle.Normal),
+        Font(Res.font.space_grotesk_bold, FontWeight.ExtraBold, FontStyle.Normal),
+        Font(Res.font.space_grotesk_medium, FontWeight.SemiBold, FontStyle.Normal),
+        Font(Res.font.space_grotesk_medium, FontWeight.Medium, FontStyle.Normal),
+        Font(Res.font.space_grotesk_regular, FontWeight.Normal, FontStyle.Normal),
+    )
+
+private val Orbitron: FontFamily
+    @Composable
+    get() = FontFamily(
+        Font(Res.font.orbitron_bold, FontWeight.Bold, FontStyle.Normal),
+        Font(Res.font.orbitron_semibold, FontWeight.SemiBold, FontStyle.Normal),
+        Font(Res.font.orbitron_semibold, FontWeight.Normal, FontStyle.Normal),
+    )
+
+private val PlexMono: FontFamily
+    @Composable
+    get() = FontFamily(
+        Font(Res.font.plex_mono_medium, FontWeight.SemiBold, FontStyle.Normal),
+        Font(Res.font.plex_mono_medium, FontWeight.Medium, FontStyle.Normal),
+        Font(Res.font.plex_mono_regular, FontWeight.Normal, FontStyle.Normal),
+    )
+
+private data class SkinFonts(
+    val body: FontFamily,
+    val display: FontFamily,
+    val label: FontFamily,
+    val displaySpacing: androidx.compose.ui.unit.TextUnit? = null,
+)
+
+@Composable
+private fun skinFonts(style: SkinStyle): SkinFonts = when (style) {
+    SkinStyle.NUVIO -> JetBrainsSans.let { SkinFonts(it, it, it) }
+    SkinStyle.MOIRE -> SkinFonts(
+        body = SpaceGrotesk,
+        display = Orbitron,
+        label = PlexMono,
+        displaySpacing = 0.6.sp,
+    )
+    SkinStyle.MOIREFLIX -> SpaceGrotesk.let { SkinFonts(it, it, it) }
+}
+
+private fun nuvioTypography(fonts: SkinFonts): Typography = Typography(
         displayLarge = TextStyle(
-            fontFamily = JetBrainsSans,
+            fontFamily = fonts.display,
             fontSize = NuvioTokens.Type.pageDisplay,
             lineHeight = NuvioTokens.LineHeight.pageDisplay,
             fontWeight = FontWeight.Bold,
-            letterSpacing = NuvioTokens.LetterSpacing.pageDisplay,
+            letterSpacing = fonts.displaySpacing ?: NuvioTokens.LetterSpacing.pageDisplay,
         ),
         headlineLarge = TextStyle(
-            fontFamily = JetBrainsSans,
+            fontFamily = fonts.display,
             fontSize = NuvioTokens.Type.headline,
             lineHeight = NuvioTokens.LineHeight.headline,
             fontWeight = FontWeight.SemiBold,
-            letterSpacing = NuvioTokens.LetterSpacing.headline,
+            letterSpacing = fonts.displaySpacing ?: NuvioTokens.LetterSpacing.headline,
         ),
         titleLarge = TextStyle(
-            fontFamily = JetBrainsSans,
+            fontFamily = fonts.body,
             fontSize = NuvioTokens.Type.titleSm,
             lineHeight = NuvioTokens.LineHeight.materialTitleLarge,
             fontWeight = FontWeight.SemiBold,
         ),
         titleMedium = TextStyle(
-            fontFamily = JetBrainsSans,
+            fontFamily = fonts.body,
             fontSize = NuvioTokens.Type.bodyLg,
             lineHeight = NuvioTokens.LineHeight.bodyMd,
             fontWeight = FontWeight.SemiBold,
         ),
         bodyLarge = TextStyle(
-            fontFamily = JetBrainsSans,
+            fontFamily = fonts.body,
             fontSize = NuvioTokens.Type.bodyApp,
             lineHeight = NuvioTokens.LineHeight.bodyApp,
             fontWeight = FontWeight.Normal,
         ),
         bodyMedium = TextStyle(
-            fontFamily = JetBrainsSans,
+            fontFamily = fonts.body,
             fontSize = NuvioTokens.Type.bodyMd,
             lineHeight = NuvioTokens.LineHeight.bodyMd,
             fontWeight = FontWeight.Normal,
         ),
         labelLarge = TextStyle(
-            fontFamily = JetBrainsSans,
+            fontFamily = fonts.body,
             fontSize = NuvioTokens.Type.bodyMd,
             lineHeight = NuvioTokens.LineHeight.bodySm,
             fontWeight = FontWeight.SemiBold,
         ),
         labelMedium = TextStyle(
-            fontFamily = JetBrainsSans,
+            fontFamily = fonts.label,
             fontSize = NuvioTokens.Type.labelSm,
             lineHeight = NuvioTokens.LineHeight.labelXs,
             fontWeight = FontWeight.SemiBold,
@@ -123,65 +177,63 @@ private val NuvioTypography: Typography
         ),
     )
 
-private val NuvioTypeTokens: NuvioTypeScale
-    @Composable
-    get() = NuvioTypeScale(
+private fun nuvioTypeTokens(fonts: SkinFonts): NuvioTypeScale = NuvioTypeScale(
         labelXs = TextStyle(
-            fontFamily = JetBrainsSans,
+            fontFamily = fonts.label,
             fontSize = NuvioTokens.Type.labelXs,
             lineHeight = NuvioTokens.LineHeight.labelXs,
             fontWeight = FontWeight.SemiBold,
         ),
         labelSm = TextStyle(
-            fontFamily = JetBrainsSans,
+            fontFamily = fonts.label,
             fontSize = NuvioTokens.Type.labelSm,
             lineHeight = NuvioTokens.LineHeight.labelSm,
             fontWeight = FontWeight.SemiBold,
         ),
         bodySm = TextStyle(
-            fontFamily = JetBrainsSans,
+            fontFamily = fonts.body,
             fontSize = NuvioTokens.Type.bodySm,
             lineHeight = NuvioTokens.LineHeight.bodySm,
             fontWeight = FontWeight.Normal,
         ),
         bodyMd = TextStyle(
-            fontFamily = JetBrainsSans,
+            fontFamily = fonts.body,
             fontSize = NuvioTokens.Type.bodyMd,
             lineHeight = NuvioTokens.LineHeight.bodyMd,
             fontWeight = FontWeight.Normal,
         ),
         bodyLg = TextStyle(
-            fontFamily = JetBrainsSans,
+            fontFamily = fonts.body,
             fontSize = NuvioTokens.Type.bodyLg,
             lineHeight = NuvioTokens.LineHeight.bodyLg,
             fontWeight = FontWeight.Normal,
         ),
         titleSm = TextStyle(
-            fontFamily = JetBrainsSans,
+            fontFamily = fonts.body,
             fontSize = NuvioTokens.Type.titleSm,
             lineHeight = NuvioTokens.LineHeight.titleSm,
             fontWeight = FontWeight.SemiBold,
         ),
         titleMd = TextStyle(
-            fontFamily = JetBrainsSans,
+            fontFamily = fonts.body,
             fontSize = NuvioTokens.Type.titleMd,
             lineHeight = NuvioTokens.LineHeight.titleMd,
             fontWeight = FontWeight.SemiBold,
         ),
         titleLg = TextStyle(
-            fontFamily = JetBrainsSans,
+            fontFamily = fonts.body,
             fontSize = NuvioTokens.Type.titleLg,
             lineHeight = NuvioTokens.LineHeight.titleLg,
             fontWeight = FontWeight.SemiBold,
         ),
         displaySm = TextStyle(
-            fontFamily = JetBrainsSans,
+            fontFamily = fonts.body,
             fontSize = NuvioTokens.Type.displaySm,
             lineHeight = NuvioTokens.LineHeight.displaySm,
             fontWeight = FontWeight.Bold,
         ),
         displayMd = TextStyle(
-            fontFamily = JetBrainsSans,
+            fontFamily = fonts.body,
             fontSize = NuvioTokens.Type.displayMd,
             lineHeight = NuvioTokens.LineHeight.displayMd,
             fontWeight = FontWeight.Bold,
@@ -195,7 +247,7 @@ private val NuvioRippleConfiguration = RippleConfiguration(
 @Composable
 fun NuvioTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
-    appTheme: AppTheme = AppTheme.WHITE,
+    appTheme: AppTheme = AppTheme.MOIRE,
     amoled: Boolean = false,
     customThemeColors: CustomThemeColors = CustomThemeColors.Default,
     content: @Composable () -> Unit,
@@ -206,6 +258,11 @@ fun NuvioTheme(
     val colorScheme = buildColorScheme(palette, amoled = amoled)
     val tokens = defaultNuvioThemeTokens(palette, amoled = amoled, colorScheme = colorScheme)
 
+    val skin = appTheme.skinStyle
+    Skin.style = skin
+    val fonts = skinFonts(skin)
+    val typography = remember(fonts) { nuvioTypography(fonts) }
+    val typeTokens = remember(fonts) { nuvioTypeTokens(fonts) }
     val density = LocalDensity.current
     CompositionLocalProvider(
         LocalDensity provides Density(
@@ -213,16 +270,31 @@ fun NuvioTheme(
             fontScale = 1f,
         ),
         LocalNuvioThemeTokens provides tokens,
-        LocalNuvioTypeScale provides NuvioTypeTokens,
+        LocalNuvioTypeScale provides typeTokens,
         LocalRippleConfiguration provides NuvioRippleConfiguration,
         LocalAppTheme provides appTheme,
         LocalThemePalette provides palette,
     ) {
         MaterialTheme(
             colorScheme = colorScheme,
-            typography = NuvioTypography,
+            typography = typography,
+            shapes = SkinMaterialShapes,
         ) {
-            SkeletonAnimationProvider(content = content)
+            // Changer de famille (Nuvio / Moire / MoireFlix) recrée l'interface pour que
+            // toutes les formes et polices soient recalculées.
+            key(skin) {
+                SkinBackdrop(skin) {
+                    SkeletonAnimationProvider(content = content)
+                }
+            }
         }
     }
 }
+
+private val SkinMaterialShapes = Shapes(
+    extraSmall = SkinShape(4.dp),
+    small = SkinShape(8.dp),
+    medium = SkinShape(12.dp),
+    large = SkinShape(16.dp),
+    extraLarge = SkinShape(28.dp),
+)

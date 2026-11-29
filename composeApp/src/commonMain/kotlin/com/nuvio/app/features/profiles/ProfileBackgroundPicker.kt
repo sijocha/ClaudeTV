@@ -1,5 +1,7 @@
 package com.nuvio.app.features.profiles
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -125,7 +127,7 @@ private fun ProfileBackgroundItem(
     content: @Composable () -> Unit,
 ) {
     val palette = MaterialTheme.themePalette
-    val shape = RoundedCornerShape(12.dp)
+    val shape = SkinShape(12.dp)
     Column(
         modifier = Modifier
             .width(144.dp)

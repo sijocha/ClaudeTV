@@ -155,7 +155,7 @@ fun NuvioPosterZoomActionOverlay(
     modifier: Modifier = Modifier,
 ) {
     val tokens = MaterialTheme.nuvio
-    val previewShape = RoundedCornerShape(PosterZoomFinalCornerRadius)
+    val previewShape = SkinShape(PosterZoomFinalCornerRadius)
     val hapticFeedback = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
     val source = remember(anchor) { anchor?.source }
@@ -336,7 +336,7 @@ fun NuvioPosterZoomActionOverlay(
                         transformOrigin = TransformOrigin(0.5f, 0f)
                     }
                     .graphicsLayer {
-                        shape = RoundedCornerShape(NuvioTokens.Space.s20.toPx())
+                        shape = SkinShape(NuvioTokens.Space.s20.toPx())
                         clip = true
                     }
                     .background(tokens.colors.surfaceElevated),
@@ -392,7 +392,7 @@ fun NuvioPosterZoomActionOverlay(
                         anchor == null -> clamped
                         else -> (clamped / 0.08f).coerceIn(0f, 1f)
                     }
-                    shape = RoundedCornerShape(
+                    shape = SkinShape(
                         if (lifted && anchor != null) {
                             anchor.cornerRadius.toPx() * slot.width / anchor.boundsInRoot.width
                         } else {
@@ -435,7 +435,7 @@ fun NuvioPosterZoomActionOverlay(
                                 } else {
                                     1f
                                 }
-                                shape = RoundedCornerShape(posterCornerRadiusPx(anchor, clamped, scale))
+                                shape = SkinShape(posterCornerRadiusPx(anchor, clamped, scale))
                                 clip = true
                             }
                             .background(tokens.colors.surfaceCard)

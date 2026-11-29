@@ -1,5 +1,7 @@
 package com.nuvio.app.features.home.components
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -75,7 +77,7 @@ import nuvio.composeapp.generated.resources.*
 import org.jetbrains.compose.resources.stringResource
 import com.nuvio.app.core.i18n.localizedEpisodeTitle
 
-private val ContinueWatchingStatusBadgeShape = RoundedCornerShape(4.dp)
+private val ContinueWatchingStatusBadgeShape = SkinShape(4.dp)
 private val ContinueWatchingNewEpisodeBadgeColor = Color(0xFF1D4ED8)
 private val ContinueWatchingNewSeasonBadgeColor = Color(0xFFB45309)
 private const val ContinueWatchingLandscapeCardScale = 1.2f
@@ -407,7 +409,7 @@ fun ContinueWatchingStylePreview(
 
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(SkinShape(12.dp))
             .background(backgroundColor)
             .padding(horizontal = 12.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -427,7 +429,7 @@ private fun CardStylePreview() {
         modifier = Modifier
             .width(100.dp)
             .height(56.dp)
-            .clip(RoundedCornerShape(6.dp))
+            .clip(SkinShape(6.dp))
             .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
     ) {
         Box(
@@ -449,7 +451,7 @@ private fun CardStylePreview() {
                 .padding(5.dp)
                 .width(26.dp)
                 .height(9.dp)
-                .clip(RoundedCornerShape(2.dp))
+                .clip(SkinShape(2.dp))
                 .background(MaterialTheme.colorScheme.background.copy(alpha = 0.80f)),
         )
         Column(
@@ -462,14 +464,14 @@ private fun CardStylePreview() {
                 modifier = Modifier
                     .width(28.dp)
                     .height(5.dp)
-                    .clip(RoundedCornerShape(2.dp))
+                    .clip(SkinShape(2.dp))
                     .background(Color.White.copy(alpha = 0.55f)),
             )
             Box(
                 modifier = Modifier
                     .width(58.dp)
                     .height(7.dp)
-                    .clip(RoundedCornerShape(2.dp))
+                    .clip(SkinShape(2.dp))
                     .background(Color.White.copy(alpha = 0.75f)),
             )
         }
@@ -491,7 +493,7 @@ private fun WideCardPreview() {
         modifier = Modifier
             .width(100.dp)
             .height(60.dp)
-            .clip(RoundedCornerShape(6.dp))
+            .clip(SkinShape(6.dp))
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.8f)),
     ) {
         Box(
@@ -511,14 +513,14 @@ private fun WideCardPreview() {
                 modifier = Modifier
                     .fillMaxWidth(0.7f)
                     .height(8.dp)
-                    .clip(RoundedCornerShape(2.dp))
+                    .clip(SkinShape(2.dp))
                     .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.20f)),
             )
             Box(
                 modifier = Modifier
                     .fillMaxWidth(0.5f)
                     .height(6.dp)
-                    .clip(RoundedCornerShape(2.dp))
+                    .clip(SkinShape(2.dp))
                     .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.14f)),
             )
             NuvioProgressBar(
@@ -542,14 +544,14 @@ private fun PosterCardPreview() {
             modifier = Modifier
                 .fillMaxWidth()
                 .height(90.dp)
-                .clip(RoundedCornerShape(8.dp))
+                .clip(SkinShape(8.dp))
                 .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
         ) {
             Box(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(horizontal = 6.dp, vertical = 6.dp)
-                    .clip(RoundedCornerShape(999.dp))
+                    .clip(SkinShape(999.dp))
                     .background(MaterialTheme.colorScheme.surface)
                     .padding(horizontal = 4.dp, vertical = 4.dp),
             ) {
@@ -574,14 +576,14 @@ private fun PosterCardPreview() {
                     modifier = Modifier
                         .fillMaxWidth(0.85f)
                         .height(7.dp)
-                        .clip(RoundedCornerShape(2.dp))
+                        .clip(SkinShape(2.dp))
                         .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)),
                 )
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(0.55f)
                         .height(6.dp)
-                        .clip(RoundedCornerShape(2.dp))
+                        .clip(SkinShape(2.dp))
                         .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.12f)),
                 )
             }
@@ -590,7 +592,7 @@ private fun PosterCardPreview() {
                     .padding(start = 6.dp, top = 1.dp)
                     .width(16.dp)
                     .height(7.dp)
-                    .clip(RoundedCornerShape(2.dp))
+                    .clip(SkinShape(2.dp))
                     .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)),
             )
         }
@@ -713,10 +715,10 @@ private fun ContinueWatchingCard(
         modifier = Modifier
             .width(cardMetrics.width)
             .aspectRatio(PosterLandscapeAspectRatio)
-            .clip(RoundedCornerShape(cardMetrics.cornerRadius))
+            .clip(SkinShape(cardMetrics.cornerRadius))
             .background(MaterialTheme.colorScheme.surfaceVariant)
             .nuvioCardDepth(
-                shape = RoundedCornerShape(cardMetrics.cornerRadius),
+                shape = SkinShape(cardMetrics.cornerRadius),
                 surface = NuvioCardDepthSurface.ContinueWatching,
             )
             .posterCardClickable(
@@ -833,7 +835,7 @@ private fun ContinueWatchingCard(
                         vertical = cardMetrics.progressBottomPadding,
                     )
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(999.dp))
+                    .clip(SkinShape(999.dp))
                     .height(cardMetrics.progressHeight)
                     .background(Color.Black.copy(alpha = 0.30f)),
             ) {
@@ -841,7 +843,7 @@ private fun ContinueWatchingCard(
                     modifier = Modifier
                         .fillMaxWidth(item.progressFraction.coerceIn(0f, 1f))
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(999.dp))
+                        .clip(SkinShape(999.dp))
                         .background(MaterialTheme.colorScheme.primary),
                 )
             }
@@ -899,12 +901,12 @@ private fun ContinueWatchingWideCard(
         modifier = Modifier
             .width(layout.wideCardWidth)
             .height(layout.wideCardHeight)
-            .clip(RoundedCornerShape(cornerRadius))
+            .clip(SkinShape(cornerRadius))
             .background(MaterialTheme.colorScheme.surface.copy(alpha = 0.92f))
             .border(
                 width = 1.5.dp,
                 color = Color.White.copy(alpha = 0.15f),
-                shape = RoundedCornerShape(cornerRadius),
+                shape = SkinShape(cornerRadius),
             )
             .combinedClickable(
                 enabled = onClick != null || onLongClick != null,
@@ -1038,10 +1040,10 @@ private fun ContinueWatchingPosterCard(
             modifier = Modifier
                 .fillMaxWidth()
                 .height(layout.posterCardHeight)
-                .clip(RoundedCornerShape(cornerRadius))
+                .clip(SkinShape(cornerRadius))
                 .background(MaterialTheme.colorScheme.surfaceVariant)
                 .nuvioCardDepth(
-                    shape = RoundedCornerShape(cornerRadius),
+                    shape = SkinShape(cornerRadius),
                     surface = NuvioCardDepthSurface.ContinueWatching,
                 )
                 .posterCardClickable(
@@ -1097,7 +1099,7 @@ private fun ContinueWatchingPosterCard(
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .padding(horizontal = 10.dp, vertical = 10.dp)
-                        .clip(RoundedCornerShape(999.dp))
+                        .clip(SkinShape(999.dp))
                         .background(MaterialTheme.colorScheme.surface)
                         .padding(horizontal = 6.dp, vertical = 6.dp),
                 ) {
@@ -1202,7 +1204,7 @@ private fun UpNextBadge(
 ) {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(if (compact) 4.dp else 12.dp))
+            .clip(SkinShape(if (compact) 4.dp else 12.dp))
             .background(continueWatchingBadgeBackground(item))
             .padding(
                 horizontal = if (compact) 6.dp else 8.dp,

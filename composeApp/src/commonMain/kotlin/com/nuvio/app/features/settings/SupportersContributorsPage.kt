@@ -1,5 +1,7 @@
 package com.nuvio.app.features.settings
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -529,14 +531,14 @@ private fun CommunityTabRow(
             Surface(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(999.dp))
+                    .clip(SkinShape(999.dp))
                     .clickable { onSelectTab(tab) },
                 color = if (isSelected) {
                     MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)
                 } else {
                     MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f)
                 },
-                shape = RoundedCornerShape(999.dp),
+                shape = SkinShape(999.dp),
             ) {
                 Box(
                     modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
@@ -674,7 +676,7 @@ private fun DonationProgressSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(8.dp)
-                    .clip(RoundedCornerShape(999.dp)),
+                    .clip(SkinShape(999.dp)),
             )
         } else {
             LinearProgressIndicator(
@@ -682,7 +684,7 @@ private fun DonationProgressSection(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(8.dp)
-                    .clip(RoundedCornerShape(999.dp)),
+                    .clip(SkinShape(999.dp)),
             )
         }
 
@@ -711,7 +713,7 @@ private fun ContributorRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(SkinShape(18.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -751,7 +753,7 @@ private fun SupporterRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(SkinShape(18.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,

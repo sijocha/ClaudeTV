@@ -1,5 +1,7 @@
 package com.nuvio.app.features.details.components
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.expandVertically
@@ -320,7 +322,7 @@ internal fun DetailHeroMetaBadge(
     }
 }
 
-internal val MetaBadgeShape = RoundedCornerShape(6.dp)
+internal val MetaBadgeShape = SkinShape(6.dp)
 internal val MetaBadgePadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp)
 
 @Composable

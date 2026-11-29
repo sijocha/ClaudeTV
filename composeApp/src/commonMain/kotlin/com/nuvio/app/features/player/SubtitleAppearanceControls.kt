@@ -1,5 +1,7 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -60,7 +62,7 @@ internal fun SubtitleAppearanceControls(
         }
         SubtitleStyleSection(stringResource(Res.string.subtitle_font)) {
             Row(
-                Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp))
+                Modifier.fillMaxWidth().clip(SkinShape(12.dp))
                     .clickable { showFonts = true }.padding(vertical = 10.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -158,7 +160,7 @@ private fun SubtitleToggleControl(title: String, checked: Boolean, onCheckedChan
     val tokens = MaterialTheme.nuvio
     SubtitleStyleSection(title) {
         Box(
-            Modifier.clip(RoundedCornerShape(12.dp))
+            Modifier.clip(SkinShape(12.dp))
                 .background(if (checked) tokens.colors.accent else Color.White.copy(alpha = 0.08f))
                 .semantics { contentDescription = title }
                 .toggleable(value = checked, role = Role.Switch, onValueChange = onCheckedChange)

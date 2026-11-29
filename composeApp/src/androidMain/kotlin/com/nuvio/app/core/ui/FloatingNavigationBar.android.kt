@@ -147,7 +147,7 @@ internal actual fun FloatingNavigationBar(
                     ) {
                         Box(
                             Modifier.matchParentSize()
-                                .clip(RoundedCornerShape(50))
+                                .clip(SkinShape(50))
                                 .drawWithContent {
                                     drawContent()
                                     drawJellyGlow(motion.frame, accentColor.copy(alpha = accentColor.alpha * glowStrength))

@@ -1,5 +1,7 @@
 package com.nuvio.app.features.autosync
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -104,7 +106,7 @@ internal fun AutoSyncedChip(subtitleUrl: String, selected: Boolean) {
 
     val tokens = MaterialTheme.nuvio
     val contentColor = tokens.colors.onAccent.copy(alpha = 0.9f)
-    val shape = RoundedCornerShape(999.dp)
+    val shape = SkinShape(999.dp)
     Row(
         modifier = Modifier
             .clip(shape)

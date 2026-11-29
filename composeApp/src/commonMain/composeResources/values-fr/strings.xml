@@ -2598,4 +2598,6 @@
     <string name="subtitle_shadow_size">Taille de l’ombre</string>
     <string name="subtitle_outline_width">Épaisseur du contour</string>
     <string name="subtitle_reset_appearance">Réinitialiser l’apparence</string>
+    <string name="theme_moire">Moire</string>
+    <string name="theme_moireflix">MoireFlix</string>
 </resources>

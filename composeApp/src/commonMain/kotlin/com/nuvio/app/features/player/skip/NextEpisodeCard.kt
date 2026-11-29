@@ -1,5 +1,7 @@
 package com.nuvio.app.features.player.skip
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -106,7 +108,7 @@ fun NextEpisodeCard(
             fadeOut(animationSpec = tween(160)),
         modifier = modifier,
     ) {
-        val shape = RoundedCornerShape(16.dp)
+        val shape = SkinShape(16.dp)
         Row(
             modifier = Modifier
                 .widthIn(max = 292.dp)
@@ -150,7 +152,7 @@ fun NextEpisodeCard(
             Box(
                 modifier = Modifier
                     .size(width = 78.dp, height = 44.dp)
-                    .clip(RoundedCornerShape(9.dp)),
+                    .clip(SkinShape(9.dp)),
             ) {
                 AsyncImage(
                     model = nextEpisode.thumbnail,

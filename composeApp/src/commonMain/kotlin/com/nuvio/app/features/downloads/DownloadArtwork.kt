@@ -1,5 +1,7 @@
 package com.nuvio.app.features.downloads
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.aspectRatio
@@ -61,7 +63,7 @@ internal fun DownloadThumbnail(
         modifier = modifier
             .width(NuvioTokens.Space.s96)
             .aspectRatio(16f / 9f)
-            .clip(RoundedCornerShape(cornerRadius))
+            .clip(SkinShape(cornerRadius))
             .background(tokens.colors.surfaceCard),
         contentAlignment = Alignment.Center,
     ) {

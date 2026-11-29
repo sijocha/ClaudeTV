@@ -1,5 +1,7 @@
 package com.nuvio.app.features.details.components
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -105,11 +107,11 @@ fun DetailTrailersSection(
 
                 Box {
                     Surface(
-                        shape = RoundedCornerShape(sizing.selectorRadius),
+                        shape = SkinShape(sizing.selectorRadius),
                         color = backdropControlColor(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f)),
                         tonalElevation = 0.dp,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(sizing.selectorRadius))
+                            .clip(SkinShape(sizing.selectorRadius))
                             .clickable { menuExpanded = true },
                     ) {
                         Row(
@@ -201,9 +203,9 @@ private fun TrailerCard(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .clip(RoundedCornerShape(cornerRadius))
+                .clip(SkinShape(cornerRadius))
                 .nuvioCardDepth(
-                    shape = RoundedCornerShape(cornerRadius),
+                    shape = SkinShape(cornerRadius),
                     surface = NuvioCardDepthSurface.Trailers,
                 )
                 .clickable(onClick = onClick),
@@ -215,7 +217,7 @@ private fun TrailerCard(
                     .fillMaxWidth()
                     .aspectRatio(16f / 9f)
                     .background(MaterialTheme.colorScheme.surfaceVariant)
-                    .clip(RoundedCornerShape(cornerRadius)),
+                    .clip(SkinShape(cornerRadius)),
                 contentScale = ContentScale.Crop,
             )
 

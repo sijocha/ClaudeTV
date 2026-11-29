@@ -1,5 +1,7 @@
 package com.nuvio.app.features.details.components
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -189,7 +191,7 @@ private fun CommentCard(
                 .width(cardWidth)
                 .height(cardHeight)
                 .clickable(onClick = onClick),
-            shape = RoundedCornerShape(16.dp),
+            shape = SkinShape(16.dp),
             color = if (isAmoled) Color(0xFF121212) else colorScheme.surfaceVariant.copy(alpha = 0.5f),
             tonalElevation = 1.dp,
         ) {
@@ -253,7 +255,7 @@ private fun CommentChip(text: String) {
         modifier = Modifier
             .background(
                 color = MaterialTheme.colorScheme.surfaceVariant,
-                shape = RoundedCornerShape(999.dp),
+                shape = SkinShape(999.dp),
             )
             .padding(horizontal = 10.dp, vertical = 4.dp),
     ) {
@@ -275,7 +277,7 @@ private fun LoadingCommentCard() {
 
         Surface(
             modifier = Modifier.width(cardWidth).height(cardHeight),
-            shape = RoundedCornerShape(16.dp),
+            shape = SkinShape(16.dp),
             color = MaterialTheme.colorScheme.surfaceContainerLow,
         ) {
             Column(

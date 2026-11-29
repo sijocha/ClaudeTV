@@ -143,7 +143,7 @@ fun NuvioNavigationBar(
         val pillModifier = Modifier
             .padding(horizontal = horizontalPadding)
             .fillMaxWidth()
-            .clip(RoundedCornerShape(NuvioTokens.Radius.full))
+            .clip(SkinShape(NuvioTokens.Radius.full))
             .then(
                 if (hazeState != null) {
                     Modifier.hazeEffect(state = hazeState) {
@@ -241,7 +241,7 @@ private class NuvioNavigationBarScopeImpl(
             Column(
                 modifier = modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(NuvioTokens.Radius.full))
+                    .clip(SkinShape(NuvioTokens.Radius.full))
                     .background(selectedBgColor)
                     .selectable(
                         selected = selected,
@@ -290,7 +290,7 @@ private class NuvioNavigationBarScopeImpl(
             Column(
                 modifier = modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(NuvioTokens.Radius.full))
+                    .clip(SkinShape(NuvioTokens.Radius.full))
                     .background(selectedBgColor)
                     .selectable(
                         selected = selected,
@@ -337,7 +337,7 @@ private class NuvioNavigationBarScopeImpl(
             Column(
                 modifier = modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(NuvioTokens.Radius.full))
+                    .clip(SkinShape(NuvioTokens.Radius.full))
                     .background(selectedBgColor)
                     .selectable(
                         selected = selected,

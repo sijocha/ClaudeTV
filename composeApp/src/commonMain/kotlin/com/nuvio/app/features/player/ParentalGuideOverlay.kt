@@ -1,5 +1,7 @@
 package com.nuvio.app.features.player
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
@@ -106,7 +108,7 @@ internal fun ParentalGuideOverlay(
             modifier = Modifier
                 .width(3.dp)
                 .height((totalLineHeight * lineHeightFraction.value).dp)
-                .clip(RoundedCornerShape(1.dp))
+                .clip(SkinShape(1.dp))
                 .background(guideAccentBrush),
         )
 

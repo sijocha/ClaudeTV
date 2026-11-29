@@ -31,6 +31,11 @@ import com.nuvio.app.core.ui.FloatingNavigationBar
 import com.nuvio.app.core.ui.FloatingNavigationItem
 import com.nuvio.app.core.ui.PlatformBackHandler
 import com.nuvio.app.core.ui.rememberNuvioNavBarScrollState
+import com.nuvio.app.core.ui.MoireIcons
+import com.nuvio.app.core.ui.Skin
+import com.nuvio.app.core.ui.SkinStyle
+import com.nuvio.app.core.ui.SouffleItem
+import com.nuvio.app.core.ui.SouffleNavigationBar
 import com.nuvio.app.features.profiles.NuvioProfile
 import com.nuvio.app.features.profiles.ProfileSwitcherTab
 import com.nuvio.app.features.settings.NavBarStyle
@@ -197,13 +202,25 @@ internal fun MainTabsDestination(
                         NavBarStyle.COMPACT -> navBarScrollState.collapse()
                         else -> {}
                     }
-                    FloatingNavigationBar(
-                        modifier = Modifier.align(Alignment.BottomCenter),
-                        scrollState = navBarScrollState,
-                        hazeState = navBarHazeState,
-                        items = floatingNavigationItems,
-                        glowEnabled = navBarGlowEnabled,
-                    )
+                    if (Skin.style == SkinStyle.MOIRE) {
+                        SouffleNavigationBar(
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                            items = listOf(
+                                SouffleItem(stringResource(Res.string.compose_nav_home), MoireIcons.Home, selectedTab == AppScreenTab.Home) { onTabSelected(AppScreenTab.Home) },
+                                SouffleItem(stringResource(Res.string.compose_nav_search), MoireIcons.Search, selectedTab == AppScreenTab.Search) { onTabSelected(AppScreenTab.Search) },
+                                SouffleItem(stringResource(Res.string.compose_nav_library), MoireIcons.Library, selectedTab == AppScreenTab.Library) { onTabSelected(AppScreenTab.Library) },
+                                SouffleItem(stringResource(Res.string.compose_nav_profile), MoireIcons.Settings, selectedTab == AppScreenTab.Settings) { onTabSelected(AppScreenTab.Settings) },
+                            ),
+                        )
+                    } else {
+                        FloatingNavigationBar(
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                            scrollState = navBarScrollState,
+                            hazeState = navBarHazeState,
+                            items = floatingNavigationItems,
+                            glowEnabled = navBarGlowEnabled,
+                        )
+                    }
                 }
             }
         }

@@ -1,5 +1,7 @@
 package com.nuvio.app.features.settings
 
+import com.nuvio.app.core.ui.SkinShape
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.expandVertically
@@ -346,7 +348,7 @@ private fun MetaSectionRow(
                         Box(
                             modifier = Modifier
                                 .size(4.dp)
-                                .clip(RoundedCornerShape(2.dp))
+                                .clip(SkinShape(2.dp))
                                 .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f)),
                         )
                         Text(
@@ -492,7 +494,7 @@ private fun MetaEpisodeCardStyleOption(
         } else {
             MaterialTheme.colorScheme.surface
         },
-        shape = RoundedCornerShape(12.dp),
+        shape = SkinShape(12.dp),
     ) {
         Column(
             modifier = Modifier
@@ -578,7 +580,7 @@ private fun MetaEpisodeCardStylePreview(
 ) {
     Column(
         modifier = Modifier
-            .clip(RoundedCornerShape(12.dp))
+            .clip(SkinShape(12.dp))
             .background(MaterialTheme.colorScheme.surface)
             .padding(horizontal = 12.dp, vertical = 16.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -590,7 +592,7 @@ private fun MetaEpisodeCardStylePreview(
                     modifier = Modifier
                         .width(128.dp)
                         .height(80.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(SkinShape(8.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.85f)),
                 ) {
                     Box(
@@ -606,7 +608,7 @@ private fun MetaEpisodeCardStylePreview(
                             .height(7.dp)
                             .align(Alignment.TopStart)
                             .padding(start = 6.dp, top = 6.dp)
-                            .clip(RoundedCornerShape(3.dp))
+                            .clip(SkinShape(3.dp))
                             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.26f)),
                     )
                     Box(
@@ -615,7 +617,7 @@ private fun MetaEpisodeCardStylePreview(
                             .height(6.dp)
                             .align(Alignment.BottomStart)
                             .padding(start = 8.dp, bottom = 8.dp)
-                            .clip(RoundedCornerShape(3.dp))
+                            .clip(SkinShape(3.dp))
                             .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.18f)),
                     )
                 }
@@ -626,7 +628,7 @@ private fun MetaEpisodeCardStylePreview(
                     modifier = Modifier
                         .width(132.dp)
                         .height(78.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(SkinShape(8.dp))
                         .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.78f)),
                 ) {
                     Box(
@@ -645,21 +647,21 @@ private fun MetaEpisodeCardStylePreview(
                             modifier = Modifier
                                 .fillMaxWidth(0.82f)
                                 .height(8.dp)
-                                .clip(RoundedCornerShape(3.dp))
+                                .clip(SkinShape(3.dp))
                                 .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.20f)),
                         )
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth(0.52f)
                                 .height(6.dp)
-                                .clip(RoundedCornerShape(3.dp))
+                                .clip(SkinShape(3.dp))
                                 .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.16f)),
                         )
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(4.dp)
-                                .clip(RoundedCornerShape(2.dp))
+                                .clip(SkinShape(2.dp))
                                 .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)),
                         )
                     }
