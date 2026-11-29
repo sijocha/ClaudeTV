@@ -79,8 +79,29 @@ private data class StoredHomeCatalogPreference(
     val order: Int = 0,
 )
 
+/** Réglages Moire de l'en-tête de l'accueil (bandes-annonces, en-tête fixe, tuiles). */
+@Serializable
+data class HomeHeaderSettings(
+    /** L'en-tête reste en haut de l'écran, les rangées défilent dessous. */
+    val fixedHeader: Boolean = true,
+    /** Les bandes-annonces se lancent toutes seules dans l'en-tête. */
+    val autoTrailers: Boolean = true,
+    /** Délai avant la bande-annonce, en millisecondes. */
+    val trailerDelayMs: Int = 800,
+    /** Temps d'affichage d'un film de l'en-tête sans bande-annonce, en secondes. */
+    val rotationSeconds: Int = 30,
+    /** Appui court (ou tuile sélectionnée à la télécommande) : la tuile passe dans l'en-tête. */
+    val tilePreview: Boolean = true,
+) {
+    companion object {
+        val TrailerDelayChoicesMs = listOf(0, 500, 800, 1500, 3000, 5000)
+        val RotationChoicesSeconds = listOf(15, 30, 45, 60)
+    }
+}
+
 @Serializable
 private data class StoredHomeCatalogSettingsPayload(
+    val header: HomeHeaderSettings = HomeHeaderSettings(),
     val heroEnabled: Boolean = true,
     val showCatalogType: Boolean = true,
     val hideUnreleasedContent: Boolean = false,
@@ -94,6 +115,9 @@ object HomeCatalogSettingsRepository {
         ignoreUnknownKeys = true
         encodeDefaults = true
     }
+
+    private val _header = MutableStateFlow(HomeHeaderSettings())
+    val header: StateFlow<HomeHeaderSettings> = _header.asStateFlow()
 
     private val _uiState = MutableStateFlow(HomeCatalogSettingsUiState())
     val uiState: StateFlow<HomeCatalogSettingsUiState> = _uiState.asStateFlow()
@@ -117,6 +141,7 @@ object HomeCatalogSettingsRepository {
         hasLoaded = false
         preferences = emptyMap()
         heroEnabled = true
+        _header.value = HomeHeaderSettings()
         showCatalogType = true
         hideUnreleasedContent = false
         definitions = emptyList()
@@ -134,6 +159,7 @@ object HomeCatalogSettingsRepository {
         lastCollectionSync = null
         preferences = emptyMap()
         heroEnabled = true
+        _header.value = HomeHeaderSettings()
         showCatalogType = true
         hideUnreleasedContent = false
         _uiState.value = HomeCatalogSettingsUiState()
@@ -194,6 +220,19 @@ object HomeCatalogSettingsRepository {
                 )
             },
         )
+    }
+
+    fun headerSettings(): StateFlow<HomeHeaderSettings> {
+        ensureLoaded()
+        return header
+    }
+
+    fun updateHeader(transform: (HomeHeaderSettings) -> HomeHeaderSettings) {
+        ensureLoaded()
+        val updated = transform(_header.value)
+        if (updated == _header.value) return
+        _header.value = updated
+        persist()
     }
 
     fun setHeroEnabled(enabled: Boolean) {
@@ -302,6 +341,7 @@ object HomeCatalogSettingsRepository {
 
         if (parsedPayload != null) {
             heroEnabled = parsedPayload.heroEnabled
+            _header.value = parsedPayload.header
             showCatalogType = parsedPayload.showCatalogType
             hideUnreleasedContent = parsedPayload.hideUnreleasedContent
             preferences = parsedPayload.items.associateBy { it.key }
@@ -412,6 +452,7 @@ object HomeCatalogSettingsRepository {
         HomeCatalogSettingsStorage.savePayload(
             json.encodeToString(
                 StoredHomeCatalogSettingsPayload(
+                    header = _header.value,
                     heroEnabled = heroEnabled,
                     showCatalogType = showCatalogType,
                     hideUnreleasedContent = hideUnreleasedContent,

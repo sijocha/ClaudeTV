@@ -2606,4 +2606,17 @@
     <string name="settings_licenses_attributions_moire_title">Moire</string>
     <string name="settings_licenses_attributions_moire_body">Code source de Moire et termes de la licence sur notre dépôt GitHub.</string>
     <string name="moire_intro_loading">Chargement des catalogues…</string>
+    <string name="settings_home_header_section">En-tête et bandes-annonces</string>
+    <string name="settings_home_header_fixed">En-tête fixe</string>
+    <string name="settings_home_header_fixed_sub">L’en-tête reste en haut de l’écran et les rangées défilent dessous.</string>
+    <string name="settings_home_header_trailers">Bandes-annonces automatiques</string>
+    <string name="settings_home_header_trailers_sub">Les bandes-annonces se lancent toutes seules dans l’en-tête.</string>
+    <string name="settings_home_header_tile_preview">Aperçu au toucher</string>
+    <string name="settings_home_header_tile_preview_sub">Un appui court affiche le titre dans l’en-tête et lance sa bande-annonce ; un second appui l’ouvre. Un appui long ouvre les options.</string>
+    <string name="settings_home_header_delay">Délai avant la bande-annonce</string>
+    <string name="settings_home_header_delay_sub">Temps d’attente avant que la bande-annonce démarre.</string>
+    <string name="settings_home_header_rotation">Durée par titre</string>
+    <string name="settings_home_header_rotation_sub">Temps d’affichage d’un titre sans bande-annonce.</string>
+    <string name="home_header_seconds">%1$s s</string>
+    <string name="home_header_more_info">Plus d’infos</string>
 </resources>

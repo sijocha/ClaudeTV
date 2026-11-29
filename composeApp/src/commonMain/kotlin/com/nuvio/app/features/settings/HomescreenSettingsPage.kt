@@ -40,6 +40,21 @@ import com.nuvio.app.core.ui.NuvioToastController
 import com.nuvio.app.features.addons.AddonRepository
 import com.nuvio.app.features.home.HomeCatalogSettingsItem
 import com.nuvio.app.features.home.HomeCatalogSettingsRepository
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nuvio.app.core.ui.Chip
+import com.nuvio.app.features.home.HomeHeaderSettings
+import nuvio.composeapp.generated.resources.home_header_seconds
+import nuvio.composeapp.generated.resources.settings_home_header_delay
+import nuvio.composeapp.generated.resources.settings_home_header_delay_sub
+import nuvio.composeapp.generated.resources.settings_home_header_fixed
+import nuvio.composeapp.generated.resources.settings_home_header_fixed_sub
+import nuvio.composeapp.generated.resources.settings_home_header_rotation
+import nuvio.composeapp.generated.resources.settings_home_header_rotation_sub
+import nuvio.composeapp.generated.resources.settings_home_header_section
+import nuvio.composeapp.generated.resources.settings_home_header_tile_preview
+import nuvio.composeapp.generated.resources.settings_home_header_tile_preview_sub
+import nuvio.composeapp.generated.resources.settings_home_header_trailers
+import nuvio.composeapp.generated.resources.settings_home_header_trailers_sub
 import com.nuvio.app.features.home.components.HomeEmptyStateCard
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_retry
@@ -118,6 +133,67 @@ internal fun LazyListScope.homescreenSettingsContent(
                     isTablet = isTablet,
                     onCheckedChange = HomeCatalogSettingsRepository::setHideUnreleasedContent,
                 )
+            }
+        }
+    }
+    item {
+        val header by remember { HomeCatalogSettingsRepository.headerSettings() }.collectAsStateWithLifecycle()
+        SettingsSection(
+            title = stringResource(Res.string.settings_home_header_section),
+            isTablet = isTablet,
+        ) {
+            SettingsGroup(isTablet = isTablet) {
+                SettingsSwitchRow(
+                    title = stringResource(Res.string.settings_home_header_fixed),
+                    description = stringResource(Res.string.settings_home_header_fixed_sub),
+                    checked = header.fixedHeader,
+                    isTablet = isTablet,
+                    onCheckedChange = { value -> HomeCatalogSettingsRepository.updateHeader { it.copy(fixedHeader = value) } },
+                )
+                SettingsGroupDivider(isTablet = isTablet)
+                SettingsSwitchRow(
+                    title = stringResource(Res.string.settings_home_header_trailers),
+                    description = stringResource(Res.string.settings_home_header_trailers_sub),
+                    checked = header.autoTrailers,
+                    isTablet = isTablet,
+                    onCheckedChange = { value -> HomeCatalogSettingsRepository.updateHeader { it.copy(autoTrailers = value) } },
+                )
+                SettingsGroupDivider(isTablet = isTablet)
+                SettingsSwitchRow(
+                    title = stringResource(Res.string.settings_home_header_tile_preview),
+                    description = stringResource(Res.string.settings_home_header_tile_preview_sub),
+                    checked = header.tilePreview,
+                    isTablet = isTablet,
+                    onCheckedChange = { value -> HomeCatalogSettingsRepository.updateHeader { it.copy(tilePreview = value) } },
+                )
+                SettingsGroupDivider(isTablet = isTablet)
+                SettingsChipRow(
+                    title = stringResource(Res.string.settings_home_header_delay),
+                    description = stringResource(Res.string.settings_home_header_delay_sub),
+                    isTablet = isTablet,
+                ) {
+                    HomeHeaderSettings.TrailerDelayChoicesMs.forEach { ms ->
+                        Chip(
+                            label = stringResource(Res.string.home_header_seconds, formatSeconds(ms)),
+                            selected = header.trailerDelayMs == ms,
+                            onClick = { HomeCatalogSettingsRepository.updateHeader { it.copy(trailerDelayMs = ms) } },
+                        )
+                    }
+                }
+                SettingsGroupDivider(isTablet = isTablet)
+                SettingsChipRow(
+                    title = stringResource(Res.string.settings_home_header_rotation),
+                    description = stringResource(Res.string.settings_home_header_rotation_sub),
+                    isTablet = isTablet,
+                ) {
+                    HomeHeaderSettings.RotationChoicesSeconds.forEach { sec ->
+                        Chip(
+                            label = stringResource(Res.string.home_header_seconds, sec.toString()),
+                            selected = header.rotationSeconds == sec,
+                            onClick = { HomeCatalogSettingsRepository.updateHeader { it.copy(rotationSeconds = sec) } },
+                        )
+                    }
+                }
             }
         }
     }
@@ -371,4 +447,11 @@ private fun HomescreenCatalogList(
             }
         }
     }
+}
+
+/** 800 -> « 0,8 », 1500 -> « 1,5 », 3000 -> « 3 ». */
+private fun formatSeconds(ms: Int): String {
+    val whole = ms / 1000
+    val tenth = (ms % 1000) / 100
+    return if (tenth == 0) whole.toString() else "$whole,$tenth"
 }

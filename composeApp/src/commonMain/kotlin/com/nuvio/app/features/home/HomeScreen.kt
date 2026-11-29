@@ -5,6 +5,14 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.MutatePriority
 import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.height
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.background
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyListScope
@@ -155,6 +163,7 @@ fun HomeScreen(
         HomeCatalogSettingsRepository.snapshot()
         HomeCatalogSettingsRepository.uiState
     }.collectAsStateWithLifecycle()
+    val header by remember { HomeCatalogSettingsRepository.headerSettings() }.collectAsStateWithLifecycle()
     val homeListState = rememberLazyListState()
     val continueWatchingListState = rememberLazyListState()
     val upcomingListState = rememberLazyListState()
@@ -995,14 +1004,31 @@ fun HomeScreen(
             Modifier
         }
 
-        NuvioScreen(
-            modifier = Modifier.fillMaxSize().then(heroStretchModifier),
-            horizontalPadding = 0.dp,
-            topPadding = if (showHeroSlot) 0.dp else null,
-            listState = homeListState,
-        ) {
-            if (showHeroSlot) {
-                item(key = "home_hero", contentType = "hero") {
+        val headerFixedActive = header.fixedHeader && showHeroSlot && maxWidth < 600.dp
+        var pinnedHeroItem by remember { mutableStateOf<MetaPreview?>(null) }
+        LaunchedEffect(pinnedHeroItem) {
+            // Sans nouvel appui, l'en-tête reprend sa rotation au bout d'un moment.
+            if (pinnedHeroItem != null) {
+                delay(HOME_PINNED_HERO_TIMEOUT_MS)
+                pinnedHeroItem = null
+            }
+        }
+        val homeHeaderScope = rememberCoroutineScope()
+        // Appui court : la tuile passe dans l'en-tête (bande-annonce) ; second appui : la fiche.
+        val onCatalogPosterClick: (MetaPreview) -> Unit = { item ->
+            val previewEnabled = header.tilePreview && showHeroSlot
+            when {
+                !previewEnabled -> onPosterClick?.invoke(item)
+                pinnedHeroItem?.stableKey() == item.stableKey() -> onPosterClick?.invoke(item)
+                else -> {
+                    pinnedHeroItem = item
+                    if (!headerFixedActive) {
+                        homeHeaderScope.launch { homeListState.animateScrollToItem(0) }
+                    }
+                }
+            }
+        }
+        val heroSlot: @Composable (Dp?) -> Unit = { fixedHeroHeight ->
                     val homeHeroState = rememberHomeHeroState(homeUiState.heroItems)
                     Crossfade(
                         targetState = showHeroSkeleton,
@@ -1018,15 +1044,17 @@ fun HomeScreen(
                             )
 
                             homeUiState.heroItems.isNotEmpty() -> HomeHeroSection(
-                                items = homeHeroState.items,
+                                items = pinnedHeroItem?.let { pinned -> listOf(pinned) } ?: homeHeroState.items,
                                 modifier = Modifier,
                                 viewportHeight = maxHeight,
                                 mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
-                                listState = homeListState,
-                                stretchPx = { heroStretchState.stretchPx },
+                                listState = if (fixedHeroHeight != null) null else homeListState,
+                                stretchPx = { if (fixedHeroHeight != null) 0f else heroStretchState.stretchPx },
                                 showImdbRating = homeHeroState.showImdbRating,
                                 showMdbListRatings = homeHeroState.showMdbListRatings,
                                 onItemClick = onPosterClick,
+                                fixedHeight = fixedHeroHeight,
+                                header = header,
                             )
 
                             else -> HomeHeroReservedSpace(
@@ -1036,9 +1064,8 @@ fun HomeScreen(
                             )
                         }
                     }
-                }
-            }
-
+        }
+        val homeListContent: LazyListScope.() -> Unit = {
             when {
                 isInitialHomeContentLoading -> {
                     homeContinueWatchingSections(
@@ -1202,7 +1229,7 @@ fun HomeScreen(
                                         },
                                         watchedKeys = watchedUiState.watchedKeys,
                                         fullyWatchedSeriesKeys = fullyWatchedSeriesKeys,
-                                        onPosterClick = onPosterClick,
+                                        onPosterClick = onCatalogPosterClick,
                                         onPosterLongClick = onPosterLongClick,
                                     )
                                 }
@@ -1210,6 +1237,45 @@ fun HomeScreen(
                         }
                     }
                 }
+            }
+        }
+
+        if (headerFixedActive) {
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(MaterialTheme.colorScheme.background),
+            ) {
+                val fixedHeroHeight = maxHeight * HOME_FIXED_HEADER_RATIO
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(fixedHeroHeight)
+                        .clipToBounds(),
+                ) {
+                    heroSlot(fixedHeroHeight)
+                }
+                NuvioScreen(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    horizontalPadding = 0.dp,
+                    topPadding = 8.dp,
+                    listState = homeListState,
+                    content = homeListContent,
+                )
+            }
+        } else {
+            NuvioScreen(
+                modifier = Modifier.fillMaxSize().then(heroStretchModifier),
+                horizontalPadding = 0.dp,
+                topPadding = if (showHeroSlot) 0.dp else null,
+                listState = homeListState,
+            ) {
+                if (showHeroSlot) {
+                    item(key = "home_hero", contentType = "hero") {
+                        heroSlot(null)
+                    }
+                }
+                homeListContent()
             }
         }
     }
@@ -2068,3 +2134,7 @@ private fun List<ManagedAddon>.toHomeAddonSignals(): HomeAddonSignals =
         manifestsLoading = any { it.isRefreshing },
         manifestErrorMessage = firstEnabledManifestError(),
     )
+
+/** Part de l'écran occupée par l'en-tête fixe (comme le concept : la moitié haute). */
+private const val HOME_FIXED_HEADER_RATIO = 0.5f
+private const val HOME_PINNED_HERO_TIMEOUT_MS = 60_000L

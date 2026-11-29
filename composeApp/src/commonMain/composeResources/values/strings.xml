@@ -2618,4 +2618,17 @@
     <string name="settings_licenses_attributions_moire_title">Moire</string>
     <string name="settings_licenses_attributions_moire_body">Moire source code and license terms are available in our GitHub repository.</string>
     <string name="moire_intro_loading">Loading catalogs…</string>
+    <string name="settings_home_header_section">Header & trailers</string>
+    <string name="settings_home_header_fixed">Fixed header</string>
+    <string name="settings_home_header_fixed_sub">The header stays at the top of the screen and rows scroll underneath.</string>
+    <string name="settings_home_header_trailers">Autoplay trailers</string>
+    <string name="settings_home_header_trailers_sub">Trailers start by themselves in the header.</string>
+    <string name="settings_home_header_tile_preview">Tap a tile to preview</string>
+    <string name="settings_home_header_tile_preview_sub">A short tap shows the title in the header and plays its trailer; tap again to open it. A long press opens the options.</string>
+    <string name="settings_home_header_delay">Delay before the trailer</string>
+    <string name="settings_home_header_delay_sub">Time before the trailer starts once a title is shown.</string>
+    <string name="settings_home_header_rotation">Time per title</string>
+    <string name="settings_home_header_rotation_sub">How long a title stays in the header when it has no trailer.</string>
+    <string name="home_header_seconds">%1$s s</string>
+    <string name="home_header_more_info">More info</string>
 </resources>

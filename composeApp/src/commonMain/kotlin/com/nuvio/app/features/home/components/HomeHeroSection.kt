@@ -67,6 +67,25 @@ import com.nuvio.app.core.ui.heroStretchZoom
 import com.nuvio.app.core.ui.centeredVerticalBarPadding
 import com.nuvio.app.core.ui.withVerticalBar
 import com.nuvio.app.features.home.MetaPreview
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.VolumeOff
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material3.Icon
+import androidx.compose.ui.graphics.Color
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.nuvio.app.core.build.AppFeaturePolicy
+import com.nuvio.app.core.build.TrailerPlaybackMode
+import com.nuvio.app.features.details.HeroTrailerAudioState
+import com.nuvio.app.features.details.components.HeroTrailerPlayerSurface
+import com.nuvio.app.features.details.selectHeroTrailer
+import com.nuvio.app.features.details.youtubePlaybackUrl
+import com.nuvio.app.features.home.HomeHeaderSettings
+import com.nuvio.app.features.home.HomeHeroMetaRepository
+import com.nuvio.app.features.trailer.TrailerPlaybackResolver
+import com.nuvio.app.features.trailer.TrailerPlaybackSource
 import com.nuvio.app.features.home.stableKey
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.delay
@@ -84,7 +103,8 @@ private const val HERO_SCROLL_UP_SCALE_MULTIPLIER = 0.002f
 private const val HERO_SCROLL_MAX_SCALE = 1.3f
 private const val HERO_SWIPE_THRESHOLD_FRACTION = 0.16f
 private const val HERO_SWIPE_VELOCITY_THRESHOLD = 300f
-private const val HERO_AUTO_SCROLL_INTERVAL_MS = 8_000L
+private const val HERO_AFTER_TRAILER_DELAY_MS = 700L
+private const val HERO_TRAILER_SCALE = 1.08f
 private const val MOBILE_HERO_VIEWPORT_RATIO = 0.82f
 private const val MOBILE_HERO_MIN_HEIGHT_DP = 360f
 private const val MOBILE_HERO_MAX_HEIGHT_DP = 760f
@@ -111,6 +131,8 @@ fun HomeHeroSection(
     showImdbRating: Boolean = true,
     showMdbListRatings: Boolean = false,
     onItemClick: ((MetaPreview) -> Unit)? = null,
+    fixedHeight: Dp? = null,
+    header: HomeHeaderSettings = HomeHeaderSettings(),
 ) {
     if (items.isEmpty()) return
 
@@ -127,6 +149,47 @@ fun HomeHeroSection(
     val coroutineScope = rememberCoroutineScope()
     val autoScrollPage = pagerState.settledPage
 
+    // --- Bande-annonce du titre affiché (Moire) ---
+    val trailerItem = items[autoScrollPage.mod(items.size)]
+    val trailerKey = trailerItem.stableKey()
+    val heroMetas by HomeHeroMetaRepository.metas.collectAsStateWithLifecycle()
+    val trailerList = heroMetas[trailerKey]?.details?.trailers
+    val trailerCandidate = remember(trailerList) { trailerList?.let(::selectHeroTrailer) }
+    val trailersAllowed = header.autoTrailers &&
+        AppFeaturePolicy.heroTrailerPlaybackSupported &&
+        AppFeaturePolicy.trailerPlaybackMode == TrailerPlaybackMode.IN_APP
+    var trailerSource by remember(trailerKey) { mutableStateOf<TrailerPlaybackSource?>(null) }
+    var trailerReady by remember(trailerKey) { mutableStateOf(false) }
+    var trailerPhase by remember(trailerKey) { mutableStateOf(HeroTrailerPhase.None) }
+    var screenActive by remember { mutableStateOf(true) }
+    val trailerMuted by HeroTrailerAudioState.muted.collectAsStateWithLifecycle()
+    ScreenActivityEffect(Unit) { active -> screenActive = active }
+    LaunchedEffect(trailerKey) { HomeHeroMetaRepository.ensure(trailerItem) }
+    LaunchedEffect(trailerKey, trailerCandidate?.key, trailersAllowed) {
+        trailerSource = null
+        trailerReady = false
+        if (!trailersAllowed || trailerCandidate == null) {
+            trailerPhase = HeroTrailerPhase.None
+            return@LaunchedEffect
+        }
+        trailerPhase = HeroTrailerPhase.Pending
+        delay(header.trailerDelayMs.toLong())
+        val resolved = runCatching {
+            TrailerPlaybackResolver.resolveFromYouTubeUrl(trailerCandidate.youtubePlaybackUrl())
+        }.getOrNull()
+        if (resolved == null) {
+            trailerPhase = HeroTrailerPhase.None
+        } else {
+            trailerSource = resolved
+            trailerPhase = HeroTrailerPhase.Playing
+        }
+    }
+    val trailerAlpha by animateFloatAsState(
+        targetValue = if (trailerReady && trailerPhase == HeroTrailerPhase.Playing) 1f else 0f,
+        animationSpec = tween(durationMillis = 700),
+        label = "HomeHeroTrailerAlpha",
+    )
+
     LaunchedEffect(pagerState) {
         pagerState.scrollToPage(pagerState.currentPage)
     }
@@ -138,9 +201,14 @@ fun HomeHeroSection(
         }
     }
 
-    ScreenActivityEffect(autoScrollPage, items.size) { active ->
+    ScreenActivityEffect(autoScrollPage, items.size, trailerPhase, header.rotationSeconds) { active ->
         if (!active || items.size <= 1) return@ScreenActivityEffect
-        delay(HERO_AUTO_SCROLL_INTERVAL_MS)
+        // Pendant une bande-annonce, l'en-tête attend sa fin avant de passer au titre suivant.
+        when (trailerPhase) {
+            HeroTrailerPhase.Pending, HeroTrailerPhase.Playing -> return@ScreenActivityEffect
+            HeroTrailerPhase.Ended -> delay(HERO_AFTER_TRAILER_DELAY_MS)
+            HeroTrailerPhase.None -> delay(header.rotationSeconds.coerceAtLeast(4) * 1000L)
+        }
         while (pagerState.isScrollInProgress) {
             delay(100L)
         }
@@ -163,7 +231,14 @@ fun HomeHeroSection(
             maxWidthDp = maxWidth.value,
             viewportHeightDp = viewportHeight?.value,
             mobileBelowSectionHeightHintDp = mobileBelowSectionHeightHint?.value,
-        )
+        ).let { base ->
+            if (fixedHeight == null) base else base.copy(
+                heroHeight = fixedHeight,
+                logoWidthFraction = 0.5f,
+                bottomFadeHeight = fixedHeight * 0.42f,
+                contentVerticalPadding = 12.dp,
+            )
+        }
         val heroWidthPx = with(LocalDensity.current) { maxWidth.toPx() }
         val heroHeightPx = with(LocalDensity.current) { layout.heroHeight.toPx() }
         val scrollOffsetPx by remember(listState, heroHeightPx) {
@@ -249,6 +324,55 @@ fun HomeHeroSection(
                                 contentScale = ContentScale.Crop,
                                 onSuccess = { state -> backdropFocus.onImageLoaded(state.result.image) },
                                 onError = { backdropFocus.onImageFailed() },
+                            )
+                        }
+                    }
+                }
+
+                val playingSource = trailerSource
+                if (playingSource != null && trailerPhase != HeroTrailerPhase.None) {
+                    HeroTrailerPlayerSurface(
+                        sourceUrl = playingSource.videoUrl,
+                        sourceAudioUrl = playingSource.audioUrl,
+                        playWhenReady = screenActive && trailerPhase == HeroTrailerPhase.Playing,
+                        muted = trailerMuted,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(layout.heroHeight)
+                            .graphicsLayer {
+                                alpha = trailerAlpha
+                                // Recadre la vidéo 16:9 pour remplir l'en-tête, comme l'image.
+                                scaleX = HERO_TRAILER_SCALE
+                                scaleY = HERO_TRAILER_SCALE
+                            },
+                        onReady = { trailerReady = true },
+                        onEnded = {
+                            trailerReady = false
+                            trailerPhase = HeroTrailerPhase.Ended
+                        },
+                        onError = {
+                            trailerReady = false
+                            trailerPhase = HeroTrailerPhase.None
+                        },
+                    )
+                }
+                if (trailerAlpha > 0f) {
+                    Surface(
+                        onClick = HeroTrailerAudioState::toggleMuted,
+                        modifier = Modifier
+                            .align(Alignment.BottomEnd)
+                            .padding(end = 16.dp, bottom = 18.dp)
+                            .size(36.dp)
+                            .graphicsLayer { alpha = trailerAlpha * 0.85f },
+                        shape = CircleShape,
+                        color = Color.Black.copy(alpha = 0.45f),
+                        contentColor = Color.White,
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Icon(
+                                imageVector = if (trailerMuted) Icons.Rounded.VolumeOff else Icons.Rounded.VolumeUp,
+                                contentDescription = null,
+                                modifier = Modifier.size(20.dp),
                             )
                         }
                     }
@@ -669,3 +793,6 @@ private fun resolveHeroTargetPage(
         else -> currentPage
     }
 }
+
+/** Étapes de la bande-annonce de l'en-tête. */
+private enum class HeroTrailerPhase { None, Pending, Playing, Ended }

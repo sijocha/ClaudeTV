@@ -55,6 +55,14 @@ internal object HomeHeroMetaRepository {
         }
     }
 
+    /** Charge la fiche d'un seul titre (tuile mise dans l'en-tête), sans toucher aux autres. */
+    suspend fun ensure(item: MetaPreview) {
+        val key = item.stableKey()
+        if (_metas.value[key]?.details != null) return
+        val details = withContext(dispatcher) { fetchDetails(item) } ?: return
+        update(key) { meta -> meta.copy(details = details) }
+    }
+
     private suspend fun loadItem(
         item: MetaPreview,
         ratingSettings: MdbListSettings?,
