@@ -7,6 +7,7 @@ import { renderDetail } from './views/detail.js';
 import { renderSearch, renderLibrary } from './views/search.js';
 import { renderSettings } from './views/settings.js';
 import { renderPerson } from './views/person.js';
+import { renderTv } from './views/tv.js';
 import { brandMark, brandWord, playIntro, ambience, grainUrl, loader } from './brand.js';
 
 const view = document.getElementById('view');
@@ -70,6 +71,7 @@ function applyTheme() {
   document.body.classList.toggle('tiles-chamfer', s.tileShape !== 'round');
   document.body.classList.toggle('no-anim', !s.animations);
   document.body.classList.toggle('no-blur', !s.blur);
+  document.body.classList.toggle('nav-nolabels', s.navLabels === false);
   document.querySelector('meta[name=theme-color]').setAttribute('content', t.bg);
 }
 
@@ -78,6 +80,7 @@ const LINKS = [
   ['/', 'Accueil', 'home'],
   ['/movies', 'Films', 'movie'],
   ['/series', 'Séries', 'tv'],
+  ['/tv', 'TV', 'antenna'],
   ['/search', 'Recherche', 'search'],
   ['/library', 'Ma liste', 'list'],
   ['/settings', 'Réglages', 'gear'],
@@ -112,7 +115,7 @@ function renderNav() {
     const links = h('div', { class: 'nav-links' },
       h('span', { class: 'nav-pill', 'aria-hidden': 'true' }),
       LINKS.map(([href, label, ic]) => {
-        const a = h('a', { class: 'nav-link' + (href === '/' ? ' nav-home' : ''), href: '#' + href, 'data-focus': '1', 'data-path': href }, href === '/' ? brandMark('nav-mark') : icon(ic), h('span', {}, label));
+        const a = h('a', { class: 'nav-link' + (href === '/' ? ' nav-home' : ''), href: '#' + href, 'data-focus': '1', 'data-path': href }, href === '/' ? brandMark('nav-mark') : icon(ic), h('span', { class: 'nav-label' }, label));
         a.addEventListener('mouseenter', () => { links.classList.add('pointing'); placePill(a); });
         a.addEventListener('focus', () => { links.classList.add('pointing'); placePill(a); });
         return a;
@@ -146,27 +149,43 @@ function renderNav() {
         }
       }
     };
+    const touchAt = (x, y) => {
+      const r = nav.getBoundingClientRect();
+      nav.style.setProperty('--tx', (x - r.left) + 'px');
+      nav.style.setProperty('--ty', (y - r.top) + 'px');
+    };
     links.addEventListener('pointerdown', (e) => {
       if (!document.body.classList.contains('mobile') || e.pointerType === 'mouse') return;
       clearTimeout(pressTimer);
       const x = e.clientX;
+      touchAt(e.clientX, e.clientY);
+      nav.classList.add('touching');
+      const onActive = e.target.closest('.nav-link.active');
       pressTimer = setTimeout(() => {
         dragging = true;
         links.classList.add('dragging');
+        nav.classList.add('dragging');
         try { links.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
         if (navigator.vibrate) navigator.vibrate(12);
         follow(x);
-      }, 260);
+      }, onActive ? 140 : 260);
     });
     links.addEventListener('pointermove', (e) => {
+      if (nav.classList.contains('touching')) touchAt(e.clientX, e.clientY);
       if (dragging) {
         e.preventDefault();
         follow(e.clientX);
       }
     });
-    const endDrag = () => {
+    const endDrag = (e) => {
       clearTimeout(pressTimer);
-      if (!dragging) return;
+      nav.classList.remove('touching');
+      if (!dragging) {
+        const l = e && e.type === 'pointerup' && e.target.closest('.nav-link');
+        if (l) { l.classList.remove('pop'); void l.offsetWidth; l.classList.add('pop'); }
+        return;
+      }
+      nav.classList.remove('dragging');
       dragging = false;
       swallowClick = true;
       setTimeout(() => (swallowClick = false), 400);
@@ -174,7 +193,7 @@ function renderNav() {
       const target = hovered;
       hovered && hovered.classList.remove('drag-over');
       hovered = null;
-      if (target) location.hash = target.getAttribute('href');
+      if (target) { target.classList.remove('pop'); void target.offsetWidth; target.classList.add('pop'); location.hash = target.getAttribute('href'); }
       else placePill(activeLink());
     };
     links.addEventListener('pointerup', endDrag);
@@ -190,6 +209,8 @@ function renderNav() {
     window.addEventListener('resize', () => placePill(links.contains(document.activeElement) ? document.activeElement : activeLink(), true));
     document.fonts && document.fonts.ready.then(() => placePill(activeLink(), true));
   }
+  const tvLink = nav.querySelector('.nav-link[data-path="/tv"]');
+  if (tvLink) tvLink.hidden = !showTvTab();
   nav.querySelectorAll('.nav-link').forEach((a) => {
     const href = a.dataset.path;
     a.classList.toggle('active', href === '/' ? path === '/' : path.startsWith(href));
@@ -197,6 +218,13 @@ function renderNav() {
   const links = nav.querySelector('.nav-links');
   if (!links.contains(document.activeElement)) placePill(activeLink());
   drawProfileButton();
+}
+
+function showTvTab() {
+  const m = state.settings.tvTab || 'auto';
+  if (m === 'off') return false;
+  if (m === 'on') return true;
+  return state.addons.some((a) => a.enabled && (a.manifest.catalogs || []).some((c) => c.type === 'tv' || c.type === 'channel'));
 }
 
 function drawProfileButton() {
@@ -256,6 +284,8 @@ function route() {
       return renderHome(view, { type: 'movie' });
     case 'series':
       return renderHome(view, { type: 'series' });
+    case 'tv':
+      return renderTv(view, query);
     case 'catalog':
       return renderCatalog(view, decodeURIComponent(parts[1] || ''));
     case 'detail':
@@ -282,7 +312,8 @@ onChange((what) => {
   if (what === 'all' || what === 'profiles') drawProfileButton();
   if (what === 'all') return route();
   if (page === 'settings') {
-    if (['settings:nav', 'settings:font', 'settings:theme'].includes(what)) setTimeout(() => placePill(activeLink(), true), 60);
+    if (['settings:tvTab', 'catalogs', 'addons'].includes(what)) renderNav();
+    if (['settings:nav', 'settings:font', 'settings:theme', 'settings:navLabels', 'settings:tvTab'].includes(what)) setTimeout(() => placePill(activeLink(), true), 60);
     return;
   }
   if (['addons', 'catalogs', 'all', 'settings:cardStyle', 'settings:hero', 'settings:cardSize', 'settings:showMore'].includes(what) && page !== 'detail') route();

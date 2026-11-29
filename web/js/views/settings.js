@@ -129,7 +129,13 @@ function home(body) {
     }, navPreview(v), h('span', {}, l)))
   );
   body.append(
-    isMobile() ? null : section('Position du menu', navChoice),
+    section('Menu',
+      isMobile() ? null : field('Position du menu', navChoice),
+      toggle('navLabels', 'Texte sous les icônes', 'Désactivé : le menu n’affiche que les icônes'),
+      choice('tvTab', 'Onglet TV', { auto: 'Automatique', on: 'Toujours', off: 'Masqué' }),
+      h('p', { class: 'muted small' }, 'Automatique : l’onglet TV apparaît dès qu’un addon de chaînes (TvVoo…) est installé. '),
+      h('a', { class: 'btn ghost', href: '#/tv?edit=1', 'data-focus': '1' }, icon('list'), ' Choisir les chaînes conservées')
+    ),
     section('Header de l’accueil',
       toggle('hero', 'Afficher le header', 'Grand bandeau avec des propositions qui défilent'),
       range('heroInterval', 'Durée de chaque extrait / défilement', 10, 120, 5, ' s'),

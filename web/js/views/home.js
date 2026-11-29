@@ -67,6 +67,7 @@ export function renderHome(root, { type } = {}) {
     slot.querySelector('.row-head').append(loader('', 'tiny'));
     rows.append(slot);
     fetchCatalog(c.addon, c.cat.type, c.cat.id)
+      .then((metas) => (c.cat.type === 'tv' ? metas.filter((m) => !(state.settings.tvHidden || {})[m.id]) : metas))
       .then((metas) => {
         if (!metas.length) return slot.remove();
         const r = row(title, metas.slice(0, 20), { style, moreHref: `/catalog/${encodeURIComponent(c.key)}` });
