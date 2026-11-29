@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.getValue
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.Alignment
@@ -94,8 +95,8 @@ fun MoireAnimatedMark(modifier: Modifier = Modifier, color: Color = Color(0xFFEC
     val phase by transition.animateFloat(
         initialValue = 0f,
         targetValue = (2 * Math.PI).toFloat(),
-        animationSpec = androidx.compose.animation.core.infiniteRepeatable(
-            animation = androidx.compose.animation.core.tween(4200, easing = androidx.compose.animation.core.LinearEasing)
+        animationSpec = androidx.compose.animation.core.infiniteRepeatable<Float>(
+            animation = androidx.compose.animation.core.tween<Float>(4200, easing = androidx.compose.animation.core.LinearEasing)
         ),
         label = "moirePhase"
     )
