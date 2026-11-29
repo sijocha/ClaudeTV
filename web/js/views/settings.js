@@ -9,6 +9,7 @@ import { h, icon, toast, cardStyleOptions, go, isMobile, sheet } from '../ui.js'
 import { catalogTitle } from './home.js';
 import { testTmdbKey, clearTrailerCache } from '../trailers.js';
 import { serverAvailable } from '../server.js';
+import { EXTERNAL_APPS } from './player.js';
 
 const TABS = [
   ['home', 'Accueil & menu'],
@@ -211,7 +212,18 @@ function trailersSection() {
   );
 }
 
+// Ligne de réglage façon Nuvio : libellé, valeur actuelle, feuille de choix
+function pickRow(label, key, options, title, hint) {
+  const val = h('small', { class: 'muted' });
+  const draw = () => { const o = options.find((x) => x.value === (state.settings[key] ?? options[0].value)); val.textContent = o ? o.label : ''; };
+  const b = h('button', { class: 'pick-row', 'data-focus': '1', type: 'button', onclick: () => sheet({ title: title || label, options, value: state.settings[key] ?? options[0].value, onPick: (v) => { setSetting(key, v); draw(); b.dispatchEvent(new Event('picked')); } }) },
+    h('span', { class: 'pr-text' }, h('span', {}, label), val, hint ? h('em', { class: 'muted' }, hint) : null), icon('right'));
+  draw();
+  return b;
+}
+
 function player(body) {
+  const android = /Android/i.test(navigator.userAgent);
   const url = h('input', { class: 'input', type: 'url', value: state.settings.streamingServer, 'data-focus': '1' });
   const status = h('p', { class: 'small' }, 'Vérification…');
   const check = async () => {
@@ -219,15 +231,32 @@ function player(body) {
     const ok = await serverAvailable(true);
     status.textContent = ok
       ? '✓ Serveur Stremio détecté : torrents et formats non pris en charge par le navigateur sont lisibles.'
-      : '✗ Serveur introuvable. Lance l’application Stremio (ou Stremio Service) sur ce PC, puis réessaie. Chrome peut te demander d’autoriser l’accès au réseau local : accepte.';
+      : '✗ Serveur introuvable. Lance l’application Stremio (ou Stremio Service) sur cet appareil, puis réessaie. Chrome peut demander d’autoriser l’accès au réseau local : accepte.';
   };
+  const appRow = pickRow('Application externe', 'externalApp', EXTERNAL_APPS, 'Lecteur externe', android ? null : 'Sur ordinateur, Moire télécharge un fichier .m3u que VLC ou mpv ouvre.');
+  const modeRow = pickRow('Lecteur', 'playerMode', [
+    { value: 'internal', label: 'Interne', sub: 'Le lecteur de Moire' },
+    { value: 'external', label: 'Externe', sub: android ? 'VLC, mpv, Just Player… installés sur le téléphone' : 'VLC ou mpv via un fichier .m3u' },
+  ], 'Lecteur', 'Choisis quel lecteur gère les nouvelles lectures.');
+  const syncApp = () => (appRow.hidden = (state.settings.playerMode || 'internal') !== 'external');
+  modeRow.addEventListener('picked', syncApp);
+  syncApp();
   body.append(
-    section('Lecteur intégré',
-      h('p', { class: 'muted small' }, 'Les liens directs (debrid, AIOStreams…) se lisent dans Moire. Pour les torrents et les fichiers que le navigateur ne décode pas (HEVC, DTS, AC3…), Moire s’appuie sur le serveur de streaming installé avec Stremio sur ce PC.'),
-      toggle('useServer', 'Utiliser le serveur de streaming Stremio'),
+    section('Lecteur', h('div', { class: 'pick-group' }, modeRow, appRow)),
+    section('Décodeur',
+      h('div', { class: 'pick-group' }, pickRow('Moteur de lecture', 'playerEngine', [
+        { value: 'auto', label: 'Auto', sub: 'Navigateur, puis conversion Stremio si le format ne passe pas' },
+        { value: 'browser', label: 'Navigateur', sub: 'MP4, WebM, HLS, H.264 ; HEVC selon l’appareil' },
+        { value: 'server', label: 'Conversion Stremio', sub: 'Toujours convertir (HEVC, DTS, TrueHD…) ; Stremio doit tourner sur cet appareil' },
+      ], 'Moteur de lecture')),
+      toggle('autoSwitch', 'Changer automatiquement de moteur en cas d’erreur', 'Passe à la conversion Stremio, puis propose un lecteur externe si la lecture échoue'),
+      h('p', { class: 'muted small' }, 'Une webapp ne peut pas embarquer ExoPlayer, libmpv ou VLC comme Nuvio et Stremio : ce sont des bibliothèques natives. Moire lit ce que le navigateur sait décoder, convertit le reste avec le serveur Stremio, et peut tout envoyer à VLC ou mpv. L’APK ClaudeTV pourra intégrer ExoPlayer et libmpv directement.')
+    ),
+    section('Serveur Stremio',
+      toggle('useServer', 'Utiliser le serveur de streaming Stremio', 'Torrents et conversion des formats non lisibles'),
       field('Adresse du serveur', h('div', { class: 'inline' }, url, h('button', { class: 'btn', 'data-focus': '1', onclick: () => { setSetting('streamingServer', url.value.trim() || 'http://127.0.0.1:11470'); check(); } }, 'Tester'))),
       status,
-      h('p', { class: 'muted small' }, 'Raccourcis : F plein écran · Espace pause · ← → ±10 s · Échap pour quitter. À la manette : A pause, ← → ±10 s, B pour quitter, X plein écran.')
+      h('p', { class: 'muted small' }, 'Raccourcis : F plein écran · Espace pause · ← → ±10 s · Échap pour quitter. Au doigt : double toucher à gauche ou à droite pour ±10 s.')
     )
   );
   check();

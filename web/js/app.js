@@ -1,7 +1,7 @@
 // Point d'entrée : thème, menu, routeur, navigation clavier, PWA.
 import { state, onChange, emit, THEMES, FONTS, DEFAULT_ADDONS, listProfiles, switchProfile, currentProfile } from './store.js';
 import { fetchManifest, normalizeManifestUrl } from './stremio.js';
-import { h, icon, closePreview, unlockSound, toast } from './ui.js';
+import { h, icon, closePreview, unlockSound, toast, resetOverlays } from './ui.js';
 import { renderHome, renderCatalog } from './views/home.js';
 import { renderDetail, renderCompany } from './views/detail.js';
 import { renderSearch, renderLibrary } from './views/search.js';
@@ -291,7 +291,8 @@ function currentPath() {
 let lastRoute = '';
 function route() {
   closePreview();
-  document.querySelectorAll('.sheet-wrap').forEach((e) => e.remove());
+  document.querySelectorAll('.sheet-wrap, .sources, .modal').forEach((e) => e.remove());
+  resetOverlays();
   document.documentElement.classList.remove('sheet-open');
   const raw = location.hash.slice(1) || '/';
   const [path, qs] = raw.split('?');

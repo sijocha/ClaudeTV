@@ -354,13 +354,14 @@ function renderSources(meta, video) {
   const side = h('nav', { class: 'src-addons' });
   const filters = h('div', { class: 'src-filters' });
   const list = h('div', { class: 'src-list' });
-  const close = () => {
+  // Retour du téléphone : ferme la liste des sources au lieu de quitter la fiche
+  const close = closeOnBack(() => {
     overlay.classList.remove('open');
     document.removeEventListener('keydown', onKey, true);
     setTimeout(() => overlay.remove(), 250);
     const back = document.querySelector('.detail .hero-actions [data-focus]');
     if (back) back.focus({ preventScroll: true });
-  };
+  });
   const onKey = (e) => {
     if (document.querySelector('.player')) return;
     if (e.key === 'Escape' || (e.key === 'Backspace' && !/input|textarea/i.test(e.target.tagName || ''))) {
@@ -462,8 +463,16 @@ function renderSources(meta, video) {
     if (key) overlay.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
   }
 
+  // Épisode suivant (séries) : ouvre ses sources depuis le lecteur
+  const eps = (meta.videos || []).filter((x) => x.season !== undefined).sort((a, b) => (a.season - b.season) || (a.episode - b.episode));
+  const nextVid = video ? eps.filter((x) => x.season > 0)[eps.filter((x) => x.season > 0).findIndex((x) => x.id === video.id) + 1] : null;
+  const playerOpts = (addon) => ({
+    meta, video, videoId, addonName: addon.manifest.name,
+    onSwitch: () => {},
+    next: nextVid ? { label: `S${nextVid.season}E${nextVid.episode}`, play: () => close().then(() => renderSources(meta, nextVid)) } : null,
+  });
   async function pick(addon, s) {
-    if (s.url) openPlayer({ meta, video, videoId, stream: s, addonName: addon.manifest.name });
+    if (s.url) openPlayer({ ...playerOpts(addon), stream: s });
     else if (s.ytId) trailerModal(s.ytId, true);
     else if (s.externalUrl) window.open(s.externalUrl, '_blank', 'noopener');
     else if (s.infoHash) {
@@ -474,7 +483,7 @@ function renderSources(meta, video) {
       toast('Préparation du torrent…', 2000);
       try {
         const url = await torrentUrl(s);
-        openPlayer({ meta, video, videoId, stream: { ...s, url }, addonName: addon.manifest.name });
+        openPlayer({ ...playerOpts(addon), stream: { ...s, url } });
       } catch (e) {
         toast('Torrent impossible à démarrer : ' + e.message, 5000);
       }

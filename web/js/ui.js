@@ -99,24 +99,28 @@ const LINE = {
 };
 
 // Fenêtre plein écran (bande-annonce, lecteur) : le bouton Retour du téléphone la ferme aussi
+// Pile des fenêtres ouvertes : un « Retour » ne ferme que celle du dessus
+const overlayStack = [];
+let ignorePops = 0;
+window.addEventListener('popstate', () => {
+  if (ignorePops > 0) { ignorePops--; return; }
+  const top = overlayStack.pop();
+  if (top) top.close();
+});
+export function resetOverlays() { overlayStack.length = 0; }
 export function closeOnBack(close) {
-  let done = false;
-  const id = Date.now() + Math.random();
-  history.pushState({ overlay: id }, '');
-  const onPop = () => {
-    if (done) return;
-    done = true;
-    window.removeEventListener('popstate', onPop);
-    close();
-  };
-  window.addEventListener('popstate', onPop);
+  const entry = { close, done: false };
+  history.pushState({ overlay: Date.now() + Math.random() }, '');
+  entry.close = () => { if (entry.done) return; entry.done = true; close(); };
+  overlayStack.push(entry);
   // Fermeture par un bouton : on retire l'entrée d'historique ajoutée, puis on rend la main (promesse)
   return () => new Promise((resolve) => {
-    if (done) return resolve();
-    done = true;
-    window.removeEventListener('popstate', onPop);
+    if (entry.done) return resolve();
+    entry.done = true;
+    const i = overlayStack.indexOf(entry);
+    if (i >= 0) overlayStack.splice(i, 1);
     close();
-    if (!(history.state && history.state.overlay === id)) return resolve();
+    ignorePops++;
     let ok = false;
     const after = () => {
       if (ok) return;
@@ -126,7 +130,7 @@ export function closeOnBack(close) {
     };
     window.addEventListener('popstate', after);
     history.back();
-    setTimeout(after, 500);
+    setTimeout(() => { if (!ok) { ignorePops = Math.max(0, ignorePops - 1); after(); } }, 600);
   });
 }
 
@@ -145,7 +149,7 @@ export function detailPath(meta) {
 
 export function toast(msg, ms = 2600) {
   const t = h('div', { class: 'toast' }, msg);
-  document.body.append(t);
+  (document.fullscreenElement || document.body).append(t);
   requestAnimationFrame(() => t.classList.add('show'));
   setTimeout(() => {
     t.classList.remove('show');
@@ -507,7 +511,7 @@ export function sheet({ title, options = [], value, onPick, content } = {}) {
   };
   window.addEventListener('pointerup', release);
   window.addEventListener('pointercancel', release);
-  document.body.append(wrap);
+  (document.fullscreenElement || document.querySelector('.player') || document.body).append(wrap);
   document.documentElement.classList.add('sheet-open'); // pas de « tirer pour actualiser » pendant le glissé
   document.addEventListener('keydown', onKey, true);
   setTimeout(() => (panel.querySelector('.sheet-opt.on') || panel.querySelector('[data-focus], input, button'))?.focus(), 60);

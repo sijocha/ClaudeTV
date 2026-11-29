@@ -43,6 +43,11 @@ const DEFAULT_SETTINGS = {
   tileShape: 'chamfer', // chamfer (biseauté, ciselé) | round
   askProfile: true,
   navLabels: false,
+  playerMode: 'internal',
+  externalApp: 'ask',
+  playerEngine: 'auto',
+  autoSwitch: true,
+  playerFit: 'contain',
   tvTab: 'auto',
   tvHidden: {},
   showMore: false, // grosse tuile « Voir + » en fin de rangée
