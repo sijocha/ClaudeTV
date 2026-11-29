@@ -7,9 +7,9 @@ export const DEFAULT_ADDONS = [
 ];
 
 export const THEMES = {
-  moire: { name: 'Moire sombre', bg: '#111112', surface: '#1a1a1b', text: '#efece6', muted: '#a7a39c', accent: '#ff7a45', font: 'grotesk', titleFont: 'orbitron', radius: 6, ambient: true, techno: true },
-  moireLight: { name: 'Moire clair', bg: '#f2f1ee', surface: '#fbfaf7', text: '#151515', muted: '#575651', accent: '#d9481a', font: 'grotesk', titleFont: 'orbitron', radius: 6, ambient: true, techno: true, light: true },
-  netflix: { name: 'Style Netflix', bg: '#141414', surface: '#1f1f1f', text: '#ffffff', muted: '#b3b3b3', accent: '#e50914', font: 'modern', titleFont: 'cinema', radius: 6 },
+  moire: { name: 'Moire sombre', bg: '#111112', surface: '#1a1a1b', text: '#efece6', muted: '#a7a39c', accent: '#ff7a45', font: 'grotesk', titleFont: 'orbitron', radius: 6, ambient: true, techno: true, tiles: 'chamfer' },
+  moireLight: { name: 'Moire clair', bg: '#f2f1ee', surface: '#fbfaf7', text: '#151515', muted: '#575651', accent: '#d9481a', font: 'grotesk', titleFont: 'orbitron', radius: 6, ambient: true, techno: true, light: true, tiles: 'chamfer' },
+  netflix: { name: 'MoireFlix', bg: '#141414', surface: '#1f1f1f', text: '#ffffff', muted: '#b3b3b3', accent: '#e50914', font: 'modern', titleFont: 'cinema', radius: 12, tiles: 'round', rounded: true },
 };
 
 export const FONTS = {
@@ -41,6 +41,7 @@ const DEFAULT_SETTINGS = {
   cardStyle: 'poster',
   cardSize: 'M', // S | M | L
   tileShape: 'chamfer', // chamfer (biseauté, ciselé) | round
+  askProfile: true,
   showMore: false, // grosse tuile « Voir + » en fin de rangée
   hero: true,
   heroInterval: 30,
@@ -71,14 +72,73 @@ function load() {
 
 const saved = load() || {};
 
-export const state = {
-  settings: { ...DEFAULT_SETTINGS, ...(saved.settings || {}) },
-  addons: saved.addons || [], // [{ url, manifest, enabled }]
-  catalogs: saved.catalogs || {}, // key -> { enabled, order, style, hero }
-  library: saved.library || {}, // id -> meta léger
-  progress: saved.progress || {}, // videoId -> { id, type, name, poster, pos, dur, t, season, episode }
-  firstRun: !saved.addons,
+// --- Profils : chacun a ses réglages, sa liste, sa progression et ses catalogues ; les addons sont partagés ---
+export const PROFILE_COLORS = ['#ff7a45', '#5b8cff', '#1fd18a', '#e8b64c', '#a46bff', '#ff5c8a', '#18c3d6', '#efece6'];
+let profiles = saved.profiles || {
+  p1: { name: 'Moi', color: PROFILE_COLORS[0], settings: saved.settings || {}, catalogs: saved.catalogs || {}, library: saved.library || {}, progress: saved.progress || {} },
 };
+let current = saved.current && profiles[saved.current] ? saved.current : Object.keys(profiles)[0];
+
+export const state = {
+  settings: { ...DEFAULT_SETTINGS, ...(profiles[current].settings || {}) },
+  addons: saved.addons || [], // [{ url, manifest, enabled }]
+  catalogs: profiles[current].catalogs || {}, // key -> { enabled, order, style, hero }
+  library: profiles[current].library || {}, // id -> meta léger
+  progress: profiles[current].progress || {}, // videoId -> { id, type, name, poster, pos, dur, t, season, episode }
+  firstRun: !saved.addons,
+  profileId: current,
+};
+
+function flushProfile() {
+  profiles[current] = { ...profiles[current], settings: state.settings, catalogs: state.catalogs, library: state.library, progress: state.progress };
+}
+
+export function listProfiles() {
+  return Object.entries(profiles).map(([id, p]) => ({ id, name: p.name, color: p.color }));
+}
+export function currentProfile() {
+  return { id: current, ...profiles[current] };
+}
+export function switchProfile(id) {
+  if (!profiles[id] || id === current) return;
+  flushProfile();
+  current = id;
+  const p = profiles[id];
+  Object.assign(state, {
+    settings: { ...DEFAULT_SETTINGS, ...(p.settings || {}) },
+    catalogs: p.catalogs || {},
+    library: p.library || {},
+    progress: p.progress || {},
+    profileId: id,
+  });
+  emit('all');
+}
+export function createProfile(name, color) {
+  flushProfile();
+  const id = 'p' + Date.now().toString(36);
+  const s = { ...DEFAULT_SETTINGS, tmdbKey: state.settings.tmdbKey, streamingServer: state.settings.streamingServer, moireV5: true, intervalV4: true, backdropV3: true, soundV2: true };
+  profiles[id] = { name: name || 'Profil', color: color || PROFILE_COLORS[Object.keys(profiles).length % PROFILE_COLORS.length], settings: s, catalogs: { ...state.catalogs }, library: {}, progress: {} };
+  save();
+  return id;
+}
+export function updateProfile(id, patch) {
+  if (!profiles[id]) return;
+  profiles[id] = { ...profiles[id], ...patch };
+  emit('profiles');
+}
+export function deleteProfile(id) {
+  if (!profiles[id] || Object.keys(profiles).length < 2) return;
+  if (id === current) switchProfile(Object.keys(profiles).find((k) => k !== id));
+  delete profiles[id];
+  emit('profiles');
+}
+
+// Migration v7 : la forme des tuiles suit le thème
+if (!state.settings.tilesV7) {
+  state.settings.tileShape = (THEMES[state.settings.theme] || {}).tiles || 'chamfer';
+  state.settings.tilesV7 = true;
+  setTimeout(() => save(), 0);
+}
 
 // Migration v6 : trois thèmes seulement
 if (!THEMES[state.settings.theme]) {
@@ -118,8 +178,8 @@ export function save() {
   clearTimeout(saveTimer);
   saveTimer = setTimeout(() => {
     try {
-      const { settings, addons, catalogs, library, progress } = state;
-      localStorage.setItem(KEY, JSON.stringify({ settings, addons, catalogs, library, progress }));
+      flushProfile();
+      localStorage.setItem(KEY, JSON.stringify({ v: 2, profiles, current, addons: state.addons }));
     } catch (e) {
       console.warn('store save', e);
     }
@@ -234,19 +294,28 @@ export function continueWatching() {
 }
 
 export function exportData() {
-  const { settings, addons, catalogs, library, progress } = state;
-  return JSON.stringify({ claudetv: 1, settings, addons, catalogs, library, progress }, null, 2);
+  flushProfile();
+  return JSON.stringify({ claudetv: 2, profiles, current, addons: state.addons }, null, 2);
 }
 
 export function importData(json) {
   const d = JSON.parse(json);
   if (!d.claudetv) throw new Error('Fichier non reconnu');
+  if (d.profiles) {
+    profiles = d.profiles;
+    current = d.current && profiles[d.current] ? d.current : Object.keys(profiles)[0];
+  } else {
+    profiles = { p1: { name: 'Moi', color: PROFILE_COLORS[0], settings: d.settings || {}, catalogs: d.catalogs || {}, library: d.library || {}, progress: d.progress || {} } };
+    current = 'p1';
+  }
+  const p = profiles[current];
   Object.assign(state, {
-    settings: { ...DEFAULT_SETTINGS, ...(d.settings || {}) },
+    settings: { ...DEFAULT_SETTINGS, ...(p.settings || {}) },
     addons: d.addons || [],
-    catalogs: d.catalogs || {},
-    library: d.library || {},
-    progress: d.progress || {},
+    catalogs: p.catalogs || {},
+    library: p.library || {},
+    progress: p.progress || {},
+    profileId: current,
   });
   emit('all');
 }

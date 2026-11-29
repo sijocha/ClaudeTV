@@ -2,24 +2,26 @@
 import {
   state, setSetting, emit, THEMES, FONTS, CARD_STYLES, allCatalogs, setCatalogPref, moveCatalog,
   exportData, importData, resetSettings, DEFAULT_ADDONS,
+  listProfiles, switchProfile, createProfile, updateProfile, deleteProfile, PROFILE_COLORS,
 } from '../store.js';
 import { fetchManifest, normalizeManifestUrl, stremioLogin, stremioAddons } from '../stremio.js';
-import { h, icon, toast, cardStyleOptions, go } from '../ui.js';
+import { h, icon, toast, cardStyleOptions, go, isMobile } from '../ui.js';
 import { catalogTitle } from './home.js';
 import { testTmdbKey, clearTrailerCache } from '../trailers.js';
 import { serverAvailable } from '../server.js';
 
 const TABS = [
-  ['look', 'Apparence'],
   ['home', 'Accueil & menu'],
-  ['player', 'Lecteur'],
+  ['look', 'Apparence'],
   ['catalogs', 'Catalogues'],
   ['addons', 'Addons'],
+  ['player', 'Lecteur'],
   ['data', 'Données'],
+  ['profiles', 'Profils'],
 ];
 
-export function renderSettings(root, tab = 'look') {
-  if (!TABS.some(([k]) => k === tab)) tab = 'look';
+export function renderSettings(root, tab = 'home') {
+  if (!TABS.some(([k]) => k === tab)) tab = 'home';
   const body = h('div', { class: 'settings-body' });
   root.append(
     h('div', { class: 'page page-pad settings' },
@@ -28,7 +30,7 @@ export function renderSettings(root, tab = 'look') {
       body
     )
   );
-  ({ look, home, player, catalogs, addons, data }[tab])(body);
+  ({ look, home, player, catalogs, addons, data, profiles }[tab])(body);
 }
 
 // --- briques ---
@@ -84,6 +86,7 @@ function look(body) {
         if (t.font) setSetting('font', t.font);
         if (t.titleFont) setSetting('titleFont', t.titleFont);
         if (t.radius !== undefined) setSetting('radius', t.radius);
+        if (t.tiles) setSetting('tileShape', t.tiles);
         setTimeout(() => window.dispatchEvent(new HashChangeEvent('hashchange')), 0);
       },
     },
@@ -94,7 +97,7 @@ function look(body) {
         h('i', { class: 'tc-btn', style: { background: t.accent } }),
         h('span', { class: 'tc-row' }, [0, 1, 2, 3].map(() => h('i', { style: { background: t.surface } })))
       ),
-      h('div', { class: 'tc-name' }, h('b', {}, t.name), h('small', { class: 'muted' }, k === 'netflix' ? 'Rouge, arrondi, classique' : k === 'moireLight' ? 'Crème, encre, techno' : 'Noir mat, orange, techno'))
+      h('div', { class: 'tc-name' }, h('b', {}, t.name), h('small', { class: 'muted' }, k === 'netflix' ? 'Rouge, arrondi, cinéma' : k === 'moireLight' ? 'Crème, encre, techno' : 'Noir mat, orange, techno'))
     ))
   );
   const accent = h('input', { type: 'color', value: state.settings.accent || THEMES[state.settings.theme].accent, oninput: (e) => setSetting('accent', e.target.value) });
@@ -102,6 +105,7 @@ function look(body) {
     section('Thème', swatches, field('Couleur d’accent', accent, 'Boutons, sélection, barre de progression')),
     section('Tuiles',
       choice('tileShape', 'Bords des tuiles', { chamfer: 'Biseautés (ciselés)', round: 'Arrondis' }),
+      h('p', { class: 'muted small' }, 'Le thème choisit la forme par défaut : biseautée pour Moire, arrondie pour MoireFlix.'),
       range('radius', 'Arrondi (bords arrondis)', 0, 24, 1, ' px')
     ),
     section('Effets',
@@ -125,7 +129,7 @@ function home(body) {
     }, navPreview(v), h('span', {}, l)))
   );
   body.append(
-    section('Position du menu', navChoice),
+    isMobile() ? null : section('Position du menu', navChoice),
     section('Header de l’accueil',
       toggle('hero', 'Afficher le header', 'Grand bandeau avec des propositions qui défilent'),
       range('heroInterval', 'Durée de chaque extrait / défilement', 10, 120, 5, ' s'),
@@ -404,4 +408,51 @@ function data(body) {
     ),
     section('À propos', h('p', { class: 'muted small' }, 'Moire — client d’addons Stremio. Ne fournit ni n’héberge aucun contenu : tout vient des addons que tu installes.'))
   );
+}
+
+// --- Profils ---
+export function profileAvatar(p, cls = '') {
+  return h('span', { class: 'avatar ' + cls, style: { '--pc': p.color } }, (p.name || '?').trim().charAt(0).toUpperCase());
+}
+
+function profiles(body) {
+  const list = h('div', { class: 'profile-list' });
+  const draw = () => {
+    list.replaceChildren(...listProfiles().map((p) => {
+      const name = h('input', { type: 'text', value: p.name, maxlength: 20, 'data-focus': '1', onchange: (e) => updateProfile(p.id, { name: e.target.value.trim() || 'Profil' }) });
+      const colors = h('div', { class: 'profile-colors' }, PROFILE_COLORS.map((c) => h('button', {
+        class: 'pcolor' + (c === p.color ? ' active' : ''), style: { '--pc': c }, 'data-focus': '1', title: 'Couleur',
+        onclick: () => { updateProfile(p.id, { color: c }); draw(); },
+      })));
+      const isCur = p.id === state.profileId;
+      return h('div', { class: 'profile-row' + (isCur ? ' current' : '') },
+        profileAvatar(p),
+        h('div', { class: 'profile-edit' }, name, colors),
+        h('div', { class: 'profile-actions' },
+          isCur ? h('span', { class: 'chip active' }, 'Actif') : h('button', { class: 'btn ghost', 'data-focus': '1', onclick: () => { switchProfile(p.id); go('#/settings/profiles'); } }, 'Utiliser'),
+          listProfiles().length > 1 ? h('button', { class: 'btn ghost', 'data-focus': '1', onclick: () => {
+            if (confirmTwice(p.id)) { deleteProfile(p.id); draw(); }
+          } }, 'Supprimer') : null
+        )
+      );
+    }));
+  };
+  const pending = {};
+  function confirmTwice(id) {
+    if (pending[id]) return true;
+    pending[id] = true;
+    toast('Appuie encore sur « Supprimer » pour confirmer');
+    setTimeout(() => delete pending[id], 3000);
+    return false;
+  }
+  draw();
+  const add = h('button', { class: 'btn', 'data-focus': '1', onclick: () => {
+    const id = createProfile('Profil ' + (listProfiles().length + 1));
+    draw();
+    toast('Profil créé');
+    setTimeout(() => list.querySelector(`.profile-row:last-child input`)?.focus(), 0);
+    return id;
+  } }, icon('plus'), ' Ajouter un profil');
+  body.append(section('Profils', h('p', { class: 'muted small' }, 'Chaque profil garde ses réglages, sa liste, sa progression et ses catalogues. Les addons sont partagés.'), list, add,
+    toggle('askProfile', 'Demander « Qui regarde ? » à l’ouverture', 'Uniquement s’il y a plusieurs profils')));
 }

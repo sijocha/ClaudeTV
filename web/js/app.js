@@ -1,7 +1,7 @@
 // Point d'entrée : thème, menu, routeur, navigation clavier, PWA.
-import { state, onChange, emit, THEMES, FONTS, DEFAULT_ADDONS } from './store.js';
+import { state, onChange, emit, THEMES, FONTS, DEFAULT_ADDONS, listProfiles, switchProfile, currentProfile } from './store.js';
 import { fetchManifest, normalizeManifestUrl } from './stremio.js';
-import { h, icon, closePreview, unlockSound } from './ui.js';
+import { h, icon, closePreview, unlockSound, toast } from './ui.js';
 import { renderHome, renderCatalog } from './views/home.js';
 import { renderDetail } from './views/detail.js';
 import { renderSearch, renderLibrary } from './views/search.js';
@@ -184,7 +184,8 @@ function renderNav() {
     links.addEventListener('focusout', (e) => !links.contains(e.relatedTarget) && back());
     nav.replaceChildren(
       h('a', { class: 'brand', href: '#/', tabindex: '-1', 'aria-label': 'Moire' }, brandMark(), brandWord('brand-text', 0.5)),
-      links
+      links,
+      h('button', { class: 'nav-profile', 'data-focus': '1', 'aria-label': 'Changer de profil', onclick: () => profilePicker() })
     );
     window.addEventListener('resize', () => placePill(links.contains(document.activeElement) ? document.activeElement : activeLink(), true));
     document.fonts && document.fonts.ready.then(() => placePill(activeLink(), true));
@@ -195,6 +196,34 @@ function renderNav() {
   });
   const links = nav.querySelector('.nav-links');
   if (!links.contains(document.activeElement)) placePill(activeLink());
+  drawProfileButton();
+}
+
+function drawProfileButton() {
+  const b = nav.querySelector('.nav-profile');
+  if (!b) return;
+  const p = currentProfile();
+  b.hidden = listProfiles().length < 2;
+  b.replaceChildren(h('span', { class: 'avatar', style: { '--pc': p.color } }, (p.name || '?').trim().charAt(0).toUpperCase()));
+}
+
+// « Qui regarde ? »
+function profilePicker() {
+  document.querySelector('.profile-picker')?.remove();
+  const close = () => { el.classList.add('out'); setTimeout(() => el.remove(), 300); };
+  const el = h('div', { class: 'profile-picker', role: 'dialog' },
+    h('div', { class: 'pp-inner' },
+      brandMark('pp-mark'),
+      h('h1', {}, 'Qui regarde ?'),
+      h('div', { class: 'pp-list' }, listProfiles().map((p) => h('button', {
+        class: 'pp-item' + (p.id === state.profileId ? ' current' : ''), 'data-focus': '1',
+        onclick: () => { close(); if (p.id !== state.profileId) { switchProfile(p.id); toast('Profil : ' + p.name); } },
+      }, h('span', { class: 'avatar big', style: { '--pc': p.color } }, (p.name || '?').trim().charAt(0).toUpperCase()), h('b', {}, p.name)))),
+      h('a', { class: 'btn ghost', href: '#/settings/profiles', 'data-focus': '1', onclick: close }, 'Gérer les profils')
+    )
+  );
+  document.body.append(el);
+  setTimeout(() => (el.querySelector('.pp-item.current') || el.querySelector('.pp-item'))?.focus(), 50);
 }
 
 window.addEventListener('scroll', () => document.body.classList.toggle('scrolled', window.scrollY > 30), { passive: true });
@@ -250,6 +279,8 @@ window.addEventListener('hashchange', route);
 onChange((what) => {
   applyTheme();
   const page = document.body.dataset.page;
+  if (what === 'all' || what === 'profiles') drawProfileButton();
+  if (what === 'all') return route();
   if (page === 'settings') {
     if (['settings:nav', 'settings:font', 'settings:theme'].includes(what)) setTimeout(() => placePill(activeLink(), true), 60);
     return;
@@ -260,7 +291,7 @@ onChange((what) => {
 // --- Navigation au clavier / télécommande (flèches) ---
 function focusables() {
   // Dans une surcouche (lecteur, bande-annonce, sources), la navigation reste à l'intérieur
-  const scope = document.querySelector('.player') || document.querySelector('.modal') || document.querySelector('.sources') || document;
+  const scope = document.querySelector('.profile-picker') || document.querySelector('.player') || document.querySelector('.modal') || document.querySelector('.sources') || document;
   return [...scope.querySelectorAll('[data-focus], .player button, .modal button')].filter((el) => {
     if (el.disabled || el.closest('[hidden]')) return false;
     const r = el.getBoundingClientRect();
@@ -490,7 +521,7 @@ document.body.prepend(ambience());
 // Grain par-dessus tout (uniforme : pas de coupure entre l'en-tête et les rangées)
 document.body.append(h('div', { class: 'grain-top', 'aria-hidden': 'true' }));
 applyTheme();
-playIntro();
+const introDone = playIntro();
 renderNav();
 if (state.firstRun) {
   view.append(loader('Préparation', 'center'));
@@ -498,6 +529,10 @@ if (state.firstRun) {
 } else {
   route();
   setTimeout(refreshManifests, 4000);
+  if (listProfiles().length > 1 && state.settings.askProfile && !sessionStorage.getItem('moire-profile')) {
+    sessionStorage.setItem('moire-profile', '1');
+    introDone.then(() => profilePicker());
+  }
 }
 
 if ('serviceWorker' in navigator && location.protocol === 'https:') {

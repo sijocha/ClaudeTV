@@ -32,7 +32,9 @@ export function renderHome(root, { type } = {}) {
   const backdropMode = state.settings.previewMode === 'backdrop' && !isMobile();
   const showHero = state.settings.hero || backdropMode;
   const heroSlot = h('div', { class: 'hero-slot' });
+  const mobileHero = isMobile() && state.settings.hero;
   if (backdropMode) page.classList.add('mode-backdrop');
+  if (mobileHero) page.classList.add('mode-mobile-hero');
   if (showHero) page.append(heroSlot);
   else page.classList.add('no-hero');
 
@@ -88,6 +90,8 @@ export function renderHome(root, { type } = {}) {
 // En mode « fond plein écran », il suit aussi la tuile sélectionnée au clavier / à la manette.
 function hero(slot, pool) {
   const backdropMode = state.settings.previewMode === 'backdrop' && !isMobile();
+  const mobile = isMobile();
+  let current = null; // titre affiché
   let idx = 0;
   let timer = null;
   let trailerTimer = null;
@@ -96,17 +100,20 @@ function hero(slot, pool) {
   let muted = state.settings.trailerMuted || isMobile(); // sur téléphone, le son auto est bloqué
   const items = pool.slice(0, 8);
 
-  const el = h('section', { class: 'hero' + (backdropMode ? ' hero-backdrop' : '') });
+  const el = h('section', { class: 'hero' + (backdropMode ? ' hero-backdrop' : '') + (mobile ? ' hero-mobile' : '') });
   slot.replaceChildren(el);
 
   const dots = h('div', { class: 'hero-dots' }, items.map((_, i) => h('button', { class: 'dot', tabindex: '-1', 'aria-label': `Titre ${i + 1}`, onclick: () => { controlled = false; showIndex(i); } })));
 
   function showIndex(i) {
     idx = (i + items.length) % items.length;
+    if (current === items[idx]) current = null;
     show(items[idx], false);
   }
 
   async function show(meta, focused) {
+    if (current === meta && document.body.contains(el) && el.firstChild) return;
+    current = meta;
     const my = ++token;
     muted = state.settings.trailerMuted || isMobile(); // chaque extrait repart avec le son réglé
     clearTimeout(timer);
@@ -121,7 +128,7 @@ function hero(slot, pool) {
     const genres = h('span', { class: 'muted' }, meta.genres ? meta.genres.slice(0, 3).join(' • ') : '');
     const langBadge = h('span', { class: 'pill accent', hidden: true }, 'VF');
     const muteBtn = h('button', { class: 'round ghost hero-mute', 'data-focus': focused ? null : '1', title: 'Son (M)', hidden: true }, icon(muted ? 'volumeOff' : 'volumeOn'));
-    const actions = focused
+    const actions = focused && !mobile
       ? h('div', { class: 'hero-hint muted small' }, 'Entrée : ouvrir la fiche · M : son · F : plein écran')
       : h('div', { class: 'hero-actions' },
           h('a', { class: 'btn primary', href: '#' + detailPath(meta) + '?play=1', 'data-focus': '1' }, icon('play'), 'Lecture'),
@@ -149,8 +156,9 @@ function hero(slot, pool) {
       actions
     );
     el.classList.remove('trailer-on');
-    el.replaceChildren(...[bg, h('div', { class: 'hero-shade' }), content, focused ? null : dots].filter(Boolean));
+    el.replaceChildren(...[bg, h('div', { class: 'hero-shade' }), content, focused && !mobile ? null : dots].filter(Boolean));
     [...dots.children].forEach((d, j) => d.classList.toggle('active', !focused && j === idx));
+    el.__meta = meta;
 
     // Résumé et genres : version française (TMDB) si possible, sinon ceux de l'addon
     getLocalInfo(meta).then((fr) => {
@@ -224,6 +232,146 @@ function hero(slot, pool) {
     document.addEventListener('focusin', onFocusIn);
     rowsEl && rowsEl.addEventListener('mouseleave', resumeSoon);
   }
+  // Défilement des propositions en restant appuyé sur les points (doigt ou souris)
+  let scrubbing = false;
+  const dotAt = (x) => [...dots.children].reduce((best, d) => {
+    const r = d.getBoundingClientRect();
+    const dist = Math.abs(x - (r.left + r.width / 2));
+    return !best || dist < best.dist ? { d, dist } : best;
+  }, null)?.d;
+  const scrubTo = (x) => {
+    const d = dotAt(x);
+    const i = [...dots.children].indexOf(d);
+    if (i >= 0 && (i !== idx || current !== items[i])) {
+      controlled = true; // pas de rotation pendant le geste
+      idx = i;
+      show(items[i], false);
+      if (navigator.vibrate) navigator.vibrate(6);
+    }
+  };
+  dots.addEventListener('pointerdown', (e) => {
+    scrubbing = true;
+    dots.classList.add('scrubbing');
+    try { dots.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+    e.preventDefault();
+    scrubTo(e.clientX);
+  });
+  dots.addEventListener('pointermove', (e) => scrubbing && scrubTo(e.clientX));
+  const endScrub = () => {
+    if (!scrubbing) return;
+    scrubbing = false;
+    dots.classList.remove('scrubbing');
+    controlled = false;
+    clearTimeout(timer);
+    timer = setTimeout(() => showIndex(idx + 1), Math.max(4, state.settings.heroInterval) * 1000);
+  };
+  dots.addEventListener('pointerup', endScrub);
+  dots.addEventListener('pointercancel', endScrub);
+  dots.addEventListener('click', (e) => e.preventDefault(), true);
+
+  // Téléphone : le header reste en haut ; toucher une tuile l'affiche, un second toucher ouvre la fiche.
+  // Appui long puis glisser le doigt : le header suit la tuile sous le doigt (comme le menu).
+  const cleanups = [];
+  if (mobile && rowsEl) {
+    const cardAt = (x, y) => document.elementFromPoint(x, y)?.closest('.home .rows .card');
+    const pick = (c) => {
+      if (!c || !c.__meta || current === c.__meta) return;
+      document.querySelectorAll('.card.hero-pick').forEach((x) => x.classList.remove('hero-pick'));
+      c.classList.add('hero-pick');
+      clearTimeout(resumeTimer);
+      controlled = true;
+      show(c.__meta, true);
+      resumeSoonMobile();
+    };
+    let resumeMob = null;
+    const resumeSoonMobile = () => {
+      clearTimeout(resumeMob);
+      resumeMob = setTimeout(() => {
+        if (!document.body.contains(el) || dragging) return;
+        document.querySelectorAll('.card.hero-pick').forEach((x) => x.classList.remove('hero-pick'));
+        controlled = false;
+        current = null;
+        showIndex(idx);
+      }, 45000);
+    };
+    let press = null;
+    let dragging = false;
+    let swallow = false;
+    let sx = 0;
+    let sy = 0;
+    let lastX = 0;
+    let lastY = 0;
+    let edgeRaf = 0;
+    const edgeScroll = () => {
+      if (!dragging) return;
+      const c = cardAt(lastX, lastY);
+      const track = c && c.closest('.track');
+      if (track) {
+        const r = track.getBoundingClientRect();
+        if (lastX < r.left + 36) track.scrollLeft -= 9;
+        else if (lastX > r.right - 36) track.scrollLeft += 9;
+      }
+      pick(cardAt(lastX, lastY));
+      edgeRaf = requestAnimationFrame(edgeScroll);
+    };
+    const onStart = (e) => {
+      const c = e.target.closest('.card');
+      if (!c || e.touches.length > 1) return;
+      sx = lastX = e.touches[0].clientX;
+      sy = lastY = e.touches[0].clientY;
+      clearTimeout(press);
+      press = setTimeout(() => {
+        dragging = true;
+        rowsEl.classList.add('hero-scrub');
+        if (navigator.vibrate) navigator.vibrate(12);
+        pick(cardAt(lastX, lastY));
+        edgeRaf = requestAnimationFrame(edgeScroll);
+      }, 320);
+    };
+    const onMove = (e) => {
+      const t = e.touches[0];
+      lastX = t.clientX;
+      lastY = t.clientY;
+      if (dragging) {
+        e.preventDefault();
+        return;
+      }
+      if (Math.hypot(lastX - sx, lastY - sy) > 10) clearTimeout(press);
+    };
+    const onEnd = () => {
+      clearTimeout(press);
+      if (!dragging) return;
+      dragging = false;
+      cancelAnimationFrame(edgeRaf);
+      rowsEl.classList.remove('hero-scrub');
+      swallow = true;
+      setTimeout(() => (swallow = false), 450);
+    };
+    const onClick = (e) => {
+      const c = e.target.closest('.card');
+      if (!c) return;
+      if (swallow) {
+        e.preventDefault();
+        e.stopPropagation();
+        return;
+      }
+      // Premier toucher : on montre le titre en haut ; second toucher : on ouvre la fiche
+      if (c.__meta && current !== c.__meta) {
+        e.preventDefault();
+        e.stopPropagation();
+        pick(c);
+      }
+    };
+    const noMenu = (e) => e.target.closest('.card') && e.preventDefault();
+    rowsEl.addEventListener('touchstart', onStart, { passive: true });
+    rowsEl.addEventListener('touchmove', onMove, { passive: false });
+    rowsEl.addEventListener('touchend', onEnd);
+    rowsEl.addEventListener('touchcancel', onEnd);
+    rowsEl.addEventListener('click', onClick, true);
+    rowsEl.addEventListener('contextmenu', noMenu);
+    cleanups.push(() => { clearTimeout(resumeMob); cancelAnimationFrame(edgeRaf); });
+  }
+
   showIndex(0);
 
   const onKey = (e) => {
@@ -241,6 +389,7 @@ function hero(slot, pool) {
       clearTimeout(resumeTimer);
       document.removeEventListener('focusin', onFocusIn);
       document.removeEventListener('keydown', onKey);
+      cleanups.forEach((f) => f());
       obs.disconnect();
     }
   });

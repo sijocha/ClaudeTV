@@ -9,7 +9,7 @@ export function h(tag, attrs = {}, ...children) {
   for (const [k, v] of Object.entries(attrs || {})) {
     if (v === undefined || v === null || v === false) continue;
     if (k === 'class') el.className = v;
-    else if (k === 'style' && typeof v === 'object') Object.assign(el.style, v);
+    else if (k === 'style' && typeof v === 'object') Object.entries(v).forEach(([sk, sv]) => (sk.startsWith('--') ? el.style.setProperty(sk, sv) : (el.style[sk] = sv)));
     else if (k.startsWith('on') && typeof v === 'function') el.addEventListener(k.slice(2).toLowerCase(), v);
     else if (k === 'html') el.innerHTML = v;
     else if (k === 'title' && tag !== 'iframe') el.setAttribute('aria-label', v); // pas d'infobulle au survol
@@ -252,7 +252,7 @@ function attachPreview(el, meta, style) {
       previewTimer = setTimeout(() => focusHandler && focusHandler(meta), 250);
       return;
     }
-    if (!state.settings.focusTrailer || style === 'wall' || state.settings.previewMode === 'backdrop') return; // jamais d'aperçu dans la tuile en mode TV
+    if (!state.settings.focusTrailer || style === 'wall' || state.settings.previewMode === 'backdrop' || isMobile()) return; // jamais d'aperçu dans la tuile en mode TV
     clearTimeout(previewTimer);
     previewTimer = setTimeout(() => openPreview(el, meta), state.settings.trailerDelay * 1000);
   };
