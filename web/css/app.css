@@ -1748,3 +1748,4 @@ body.techno .src-head, body.techno .src-group-head, body.techno .src-addons, bod
 body.techno .src-head { box-shadow: 0 12px 24px -12px color-mix(in srgb, var(--bg) 90%, transparent); }
 body.techno .nav-link:not(.stable):focus, body.techno .nav-link:not(.stable):focus .icon { color: var(--muted) !important; }
 body.techno:not(.mobile)[data-nav='top'] .souffle { height: 100%; -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 100%); mask-image: linear-gradient(to bottom, #000 35%, transparent 100%); }
+.mw-wave { display: none !important; }

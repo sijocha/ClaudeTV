@@ -8,7 +8,7 @@ import { renderSearch, renderLibrary } from './views/search.js';
 import { renderSettings } from './views/settings.js';
 import { renderPerson } from './views/person.js';
 import { renderTv } from './views/tv.js';
-import { initSouffle, moireWave } from './souffle.js';
+import { initSouffle } from './souffle.js';
 import { brandMark, brandWord, playIntro, ambience, grainUrl, loader } from './brand.js';
 
 const view = document.getElementById('view');
@@ -559,19 +559,6 @@ document.body.prepend(ambience());
 // Grain par-dessus tout (uniforme : pas de coupure entre l'en-tête et les rangées)
 document.body.append(h('div', { class: 'grain-top', 'aria-hidden': 'true' }));
 applyTheme();
-// Thèmes Moire : chaque appui fait partir une onde de moiré de l'endroit touché
-document.addEventListener('pointerdown', (e) => {
-  if (!document.body.classList.contains('techno') || e.target.closest('.nav, .player')) return;
-  if (e.target.closest('[data-focus], button, a, .card, input, select, label')) moireWave(e.clientX, e.clientY);
-}, true);
-document.addEventListener('keydown', (e) => {
-  if (e.key !== 'Enter' || !document.body.classList.contains('techno')) return;
-  const el = document.activeElement;
-  if (!el || el === document.body || el.closest('.nav, .player')) return;
-  const r = el.getBoundingClientRect();
-  moireWave(r.left + r.width / 2, r.top + r.height / 2);
-}, true);
-
 const introDone = playIntro();
 renderNav();
 if (state.firstRun) {
