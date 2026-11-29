@@ -49,14 +49,53 @@ export function icon(name) {
     star: 'M12 17.3l6.2 3.7-1.6-7L22 9.2l-7.2-.6L12 2 9.2 8.6 2 9.2 7.4 14l-1.6 7z',
     trash: 'M6 19a2 2 0 002 2h8a2 2 0 002-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z',
   };
+  const line = LINE[name];
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  if (line) {
+    // Icônes au trait : géométrie biseautée, techno minimaliste
+    svg.setAttribute('class', 'icon ic-line');
+    svg.innerHTML = typeof line === 'function' ? line() : `<path d="${line}"/>`;
+    return svg;
+  }
   svg.setAttribute('class', 'icon');
   const p = document.createElementNS('http://www.w3.org/2000/svg', 'path');
   p.setAttribute('d', paths[name] || '');
   svg.append(p);
   return svg;
 }
+
+const moireLine = () => {
+  let c = '';
+  for (let i = 1; i <= 5; i++) c += `<circle cx="12" cy="12" r="${i * 1.9}" stroke-width=".8"/><circle cx="13" cy="11.5" r="${i * 1.9}" stroke-width=".8"/>`;
+  return c;
+};
+const LINE = {
+  home: moireLine,
+  movie: 'M5 4h14l2 2v12l-2 2H5l-2-2V6zM7.5 4v16M16.5 4v16M3 12h4.5M16.5 12H21',
+  tv: 'M5 5h14l2 2v8l-2 2H5l-2-2V7zM8 21h8M7 9.5h6M7 12.5h9',
+  antenna: 'M5 8h14l2 2v8l-2 2H5l-2-2v-8zM8 3.5l4 4 4-4M10 11.5v5l4-2.5z',
+  search: 'M8 3h5l3 3v5l-3 3H8l-3-3V6zM15 14l6 6',
+  list: 'M3.5 6h2M9 6h11.5M3.5 12h2M9 12h11.5M3.5 18h2M9 18h11.5',
+  gear: 'M12 2.8l8 4.6v9.2l-8 4.6-8-4.6V7.4zM12 9l2.6 1.5v3L12 15l-2.6-1.5v-3z',
+  play: 'M7 4.5v15l12-7.5z',
+  info: 'M9 3h6l6 6v6l-6 6H9l-6-6V9zM12 11v6M12 7.5v.6',
+  plus: 'M12 5v14M5 12h14',
+  check: 'M4.5 12.5l4.5 4.5L19.5 6.5',
+  left: 'M15 5l-7 7 7 7',
+  right: 'M9 5l7 7-7 7',
+  up: 'M5 15l7-7 7 7',
+  down: 'M5 9l7 7 7-7',
+  close: 'M5.5 5.5l13 13M18.5 5.5l-13 13',
+  star: 'M12 3.5l2.6 5.3 5.9.9-4.3 4.1 1 5.8L12 16.9l-5.2 2.7 1-5.8-4.3-4.1 5.9-.9z',
+  trash: 'M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6',
+  puzzle: 'M4 8h4V6.5a2 2 0 014 0V8h4v4h1.5a2 2 0 010 4H16v4H4v-4h1.5a2 2 0 000-4H4z',
+  copy: 'M8 8h11v12H8zM5 16V4h11',
+  external: 'M14 4h6v6M20 4l-9 9M18 14v6H4V6h6',
+  volumeOn: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11',
+  volumeOff: 'M4 9h4l5-4v14l-5-4H4zM16.5 9.5l5 5M21.5 9.5l-5 5',
+};
 
 // Téléphone / petit écran tactile : pas de mode TV, mise en page mobile
 export function isMobile() {

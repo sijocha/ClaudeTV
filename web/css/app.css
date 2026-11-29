@@ -1617,3 +1617,134 @@ body.mobile .mode-mobile-hero .hero-desc { -webkit-line-clamp: unset; display: b
 body.mobile .mode-mobile-hero .hero-shade { background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 62%, transparent) 0%, color-mix(in srgb, var(--bg) 40%, transparent) 55%, var(--bg) 100%); }
 body.mobile .mode-mobile-hero .hero-mute { display: grid !important; position: absolute; right: 12px; bottom: 6px; z-index: 6; width: 36px; height: 36px; }
 body.mobile .mode-mobile-hero .hero-mute[hidden] { display: none !important; }
+
+/* =====================================================================
+   v1.0 — Principes « Souffle » appliqués aux thèmes Moire
+   1. pas de contour ni d'encadré   2. bords diffus   3. le moiré part de l'endroit touché
+   4. bruit blanc animé, lent        5. monochrome     6. icônes au trait, la visée se stabilise
+   ===================================================================== */
+:root { --static-noise: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='120' height='120'><filter id='s'><feTurbulence type='turbulence' baseFrequency='1.2' numOctaves='1' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  2.4 0 0 0 -.7'/></filter><rect width='100%' height='100%' filter='url(%23s)'/></svg>"); }
+@property --mr { syntax: '<length>'; inherits: true; initial-value: 4px; }
+@property --wr2 { syntax: '<length>'; inherits: false; initial-value: 8px; }
+
+/* --- Icônes au trait --- */
+.icon.ic-line { fill: none !important; stroke: currentColor; stroke-width: 1.5; stroke-linecap: square; stroke-linejoin: miter; }
+.rating .icon.ic-line { stroke: currentColor; }
+body.techno .rating .icon { color: var(--text) !important; }
+.ic-stack { display: grid; place-items: center; }
+.ic-stack > .icon { grid-area: 1 / 1; transition: opacity .45s cubic-bezier(.3, .7, .3, 1); }
+.ic-stack .ic-clean { opacity: 0; }
+body:not(.techno) .ic-stack .ic-warp { opacity: 0; }
+body:not(.techno) .ic-stack .ic-clean { opacity: 1; }
+
+/* --- Menu Souffle (thèmes Moire) : aucun panneau, seulement anneaux, bruit et icônes --- */
+body.techno .nav { isolation: isolate; }
+body.techno .nav-pill, body.techno .nav-links::before { display: none !important; }
+body.techno .nav::before, body.techno .nav::after { display: none !important; content: none !important; }
+body.techno .nav-link, body.techno .nav-link:hover, body.techno .nav-link:focus, body.techno .nav-link.active { background: transparent !important; box-shadow: none !important; outline: none !important; color: var(--muted) !important; transform: none !important; }
+body.techno .nav-link .ic-warp { filter: url(#sf-icons); }
+body.techno .nav-link.stable { color: var(--text) !important; }
+body.techno .nav-link.stable .ic-warp { opacity: 0; }
+body.techno .nav-link.stable .ic-clean { opacity: 1; }
+body.techno .nav-link .icon { width: 24px !important; height: 24px !important; display: block !important; }
+body.techno.nav-nolabels .nav-link { padding: 10px 14px !important; }
+body:not(.techno) .souffle { display: none; }
+.souffle { position: absolute; z-index: -1; pointer-events: none; --rx: 50%; --ry: 50%; --press: 0; --r: 4px; --r2: 4.4px; --r3: 4.8px; --ox: 10px; --oy: 0px; }
+.souffle > div { position: absolute; inset: 0; }
+.sf-static { background: var(--static-noise); }
+.sf-floor { opacity: .3; mix-blend-mode: screen; }
+.sf-hot { opacity: calc(.55 + var(--press) * .3); mix-blend-mode: screen;
+  -webkit-mask-image: radial-gradient(140px 58px at var(--rx) var(--ry), #000 10%, transparent 90%); mask-image: radial-gradient(140px 58px at var(--rx) var(--ry), #000 10%, transparent 90%); }
+body.light .sf-static { mix-blend-mode: multiply; filter: invert(1); }
+.sf-rings { filter: url(#sf-rings); --la: .13; --lb: .11; --lc: .08; --ring: var(--text); background:
+  repeating-radial-gradient(circle at var(--rx) var(--ry), transparent calc(var(--r) - 4px), color-mix(in srgb, var(--ring) calc(var(--la) * 100%), transparent) calc(var(--r) - 4px) calc(var(--r) - 3.2px), transparent calc(var(--r) - 3.2px) var(--r)),
+  repeating-radial-gradient(circle at calc(var(--rx) + var(--ox)) calc(var(--ry) + var(--oy)), transparent calc(var(--r2) - 4.4px), color-mix(in srgb, var(--ring) calc(var(--lb) * 100%), transparent) calc(var(--r2) - 4.4px) calc(var(--r2) - 3.6px), transparent calc(var(--r2) - 3.6px) var(--r2)),
+  repeating-radial-gradient(circle at calc(var(--rx) - var(--ox) * .8) calc(var(--ry) - var(--oy)), transparent calc(var(--r3) - 4.8px), color-mix(in srgb, var(--ring) calc(var(--lc) * 100%), transparent) calc(var(--r3) - 4.8px) calc(var(--r3) - 4px), transparent calc(var(--r3) - 4px) var(--r3)); }
+.sf-far { -webkit-mask-image: radial-gradient(230px 95px at var(--rx) var(--ry), #000 15%, transparent 92%); mask-image: radial-gradient(230px 95px at var(--rx) var(--ry), #000 15%, transparent 92%); }
+.sf-near { --la: calc(.34 + var(--press) * .14); --lb: calc(.28 + var(--press) * .12); --lc: calc(.2 + var(--press) * .1);
+  -webkit-mask-image: radial-gradient(34px 32px at var(--rx) var(--ry), #000 30%, transparent 100%); mask-image: radial-gradient(34px 32px at var(--rx) var(--ry), #000 30%, transparent 100%); }
+.sf-waves { -webkit-mask-image: linear-gradient(to top, #000 35%, transparent 92%); mask-image: linear-gradient(to top, #000 35%, transparent 92%); }
+.sf-waves > .sf-wave { position: absolute; inset: 0; --la: .28; --lb: .22; --lc: 0; --rx: var(--wx); --ry: var(--wy); opacity: var(--wo, 0);
+  -webkit-mask-image: radial-gradient(circle at var(--wx) var(--wy), transparent calc(var(--wr, 8px) - 34px), #000 var(--wr, 8px), transparent calc(var(--wr, 8px) + 26px)); mask-image: radial-gradient(circle at var(--wx) var(--wy), transparent calc(var(--wr, 8px) - 34px), #000 var(--wr, 8px), transparent calc(var(--wr, 8px) + 26px)); }
+/* téléphone : la barre occupe le bas de l'écran, le souffle remonte au-dessus sans aucun bord */
+body.mobile.techno .nav, body.mobile.techno[data-nav] .nav { left: 0 !important; right: 0 !important; bottom: 0 !important; height: calc(64px + env(safe-area-inset-bottom, 0px)) !important; padding: 0 12px env(safe-area-inset-bottom, 0px) !important; background: none !important; border: 0 !important; box-shadow: none !important; clip-path: none !important; backdrop-filter: none !important; -webkit-backdrop-filter: none !important; border-radius: 0 !important; filter: none !important; }
+body.mobile.techno { --tab-h: calc(64px + env(safe-area-inset-bottom, 0px)); }
+body.mobile.techno .souffle { left: 0; right: 0; bottom: 0; height: 190px; }
+body.mobile.techno .sf-veil { backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); background: linear-gradient(to top, color-mix(in srgb, var(--bg) 70%, transparent), color-mix(in srgb, var(--bg) 25%, transparent) 45%, transparent);
+  -webkit-mask-image: linear-gradient(to top, #000 30%, transparent); mask-image: linear-gradient(to top, #000 30%, transparent); }
+body.mobile.techno .sf-floor { -webkit-mask-image: linear-gradient(to top, #000 10%, transparent 55%); mask-image: linear-gradient(to top, #000 10%, transparent 55%); }
+body.mobile.techno .nav-link .icon { filter: drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
+body.mobile.techno.light .nav-link .icon { filter: drop-shadow(0 1px 2px rgba(255,255,255,.9)); }
+body.mobile.techno .nav-link .ic-warp { filter: url(#sf-icons) drop-shadow(0 1px 3px rgba(0,0,0,.85)); }
+/* ordinateur, menu en haut : le souffle descend sous la barre et s'efface */
+body.techno:not(.mobile)[data-nav='top'] .nav { background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 70%, transparent), transparent) !important; }
+body.techno:not(.mobile)[data-nav='top'] .souffle { left: 0; right: 0; top: 0; height: calc(100% + 70px); }
+body.techno:not(.mobile)[data-nav='top'] .sf-waves { -webkit-mask-image: linear-gradient(to bottom, #000 40%, transparent 95%); mask-image: linear-gradient(to bottom, #000 40%, transparent 95%); }
+body.techno:not(.mobile)[data-nav='top'] .sf-floor { -webkit-mask-image: linear-gradient(to bottom, #000 0%, transparent 70%); mask-image: linear-gradient(to bottom, #000 0%, transparent 70%); opacity: .18; }
+body.techno:not(.mobile)[data-nav='left'] .souffle { left: 0; top: 0; bottom: 0; width: calc(100% + 60px); }
+body.techno:not(.mobile)[data-nav='left'] .sf-waves { -webkit-mask-image: linear-gradient(to right, #000 40%, transparent 95%); mask-image: linear-gradient(to right, #000 40%, transparent 95%); }
+body.techno:not(.mobile)[data-nav='left'] .sf-floor { opacity: .18; -webkit-mask-image: linear-gradient(to right, #000, transparent 80%); mask-image: linear-gradient(to right, #000, transparent 80%); }
+body.techno:not(.mobile)[data-nav='bottom'] .souffle { left: 0; right: 0; bottom: 0; height: calc(100% + 80px); }
+body.techno:not(.mobile)[data-nav='bottom'] .nav { background: none !important; box-shadow: none !important; border: 0 !important; }
+body.techno:not(.mobile) .nav-link.stable .icon { filter: none; }
+body.techno:not(.mobile) .nav-link .nav-label { color: inherit; }
+
+/* --- Onde de moiré au toucher, partout dans l'appli --- */
+.mw-wave { z-index: 260; pointer-events: none; mix-blend-mode: screen; animation: mwFade 2.4s linear forwards, mwGrow 2.4s cubic-bezier(.2, .7, .3, 1) forwards;
+  background:
+    repeating-radial-gradient(circle at 50% 50%, transparent calc(var(--mr) - 4px), color-mix(in srgb, var(--text) 30%, transparent) calc(var(--mr) - 4px) calc(var(--mr) - 3.2px), transparent calc(var(--mr) - 3.2px) var(--mr)),
+    repeating-radial-gradient(circle at calc(50% + 9px) calc(50% - 5px), color-mix(in srgb, var(--text) 18%, transparent) 0 .8px, transparent .8px 4.4px);
+  -webkit-mask-image: radial-gradient(circle at 50% 50%, transparent calc(var(--wr2) - 34px), #000 var(--wr2), transparent calc(var(--wr2) + 24px)); mask-image: radial-gradient(circle at 50% 50%, transparent calc(var(--wr2) - 34px), #000 var(--wr2), transparent calc(var(--wr2) + 24px)); }
+body.light .mw-wave { mix-blend-mode: multiply; }
+@keyframes mwGrow { from { --wr2: 8px; --mr: 4px; } to { --wr2: 230px; --mr: 8px; } }
+@keyframes mwFade { 0% { opacity: 0; } 8% { opacity: 1; } 100% { opacity: 0; } }
+
+/* --- Sélection sans contour ni lueur : la tuile visée se couvre d'anneaux qui respirent --- */
+@keyframes mrFlow { from { --mr: 4px; } to { --mr: 8px; } }
+body.techno .card-img { position: relative; }
+body.techno .card .card-img::before, body.techno .tv-logo::after, body.techno .src-item::after, body.techno .episode::after {
+  content: ''; position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity .4s; z-index: 2; mix-blend-mode: screen;
+  background:
+    repeating-radial-gradient(circle at 50% 50%, transparent calc(var(--mr) - 4px), rgba(255,255,255,.22) calc(var(--mr) - 4px) calc(var(--mr) - 3.2px), transparent calc(var(--mr) - 3.2px) var(--mr)),
+    repeating-radial-gradient(circle at calc(50% + 10px) calc(50% - 6px), rgba(255,255,255,.14) 0 .8px, transparent .8px 4.6px);
+  -webkit-mask-image: radial-gradient(closest-side, #000 20%, transparent 100%); mask-image: radial-gradient(closest-side, #000 20%, transparent 100%);
+  animation: mrFlow 1.6s linear infinite; animation-play-state: paused; }
+body.techno .card:focus .card-img::before, body.techno .card.hero-pick .card-img::before, body.techno .tv-tile:focus .tv-logo::after,
+body.techno .src-item:focus::after, body.techno .episode:focus::after { opacity: 1; animation-play-state: running; }
+body.techno.light .card .card-img::before, body.techno.light .tv-logo::after, body.techno.light .src-item::after, body.techno.light .episode::after { mix-blend-mode: multiply; filter: invert(1); }
+body.techno .src-item, body.techno .episode { position: relative; }
+body.techno.tiles-chamfer .card:hover, body.techno.tiles-chamfer .card:focus { filter: drop-shadow(0 14px 22px rgba(0,0,0,.5)) !important; }
+body.techno .card:hover .card-img, body.techno .card:focus .card-img { box-shadow: none !important; }
+body.techno.light .card:focus .card-img, body.techno.light .card:hover .card-img { box-shadow: none !important; }
+body.techno .card.hero-pick .card-img { outline: none !important; filter: none !important; }
+body.techno .tv-tile:focus .tv-logo { outline: none !important; }
+body.techno .pp-item:focus .avatar { filter: none !important; }
+body.techno:not(.no-anim) .card:focus { transform: translateY(-6px) scale(1.04); }
+
+/* --- Bords diffus : plus de cadres ni de filets, les surfaces se fondent --- */
+body.techno .settings-section, body.techno .facts, body.techno .profile-row, body.techno .cat-item, body.techno .addon, body.techno .src-item, body.techno .episode {
+  border: 0 !important; outline: none !important; clip-path: none !important; --sf-bg: color-mix(in srgb, var(--surface) 82%, transparent);
+  background: var(--sf-bg) !important; box-shadow: 0 0 22px 6px var(--sf-bg) !important; }
+body.techno .settings-section h2 { border-bottom: 0 !important; }
+body.techno .src-item:focus, body.techno .cat-item:focus-within, body.techno .episode:focus, body.techno .addon:focus-within { --sf-bg: color-mix(in srgb, var(--text) 9%, var(--surface)); }
+body.techno .toast { clip-path: none !important; border: 0 !important; box-shadow: 0 0 26px 10px color-mix(in srgb, var(--surface) 92%, transparent) !important; background: color-mix(in srgb, var(--surface) 92%, transparent) !important; }
+body.techno .modal-box, body.techno .sources-addons, body.techno .sources .src-col { border: 0 !important; }
+body.techno .profile-row.current { box-shadow: 0 0 22px 6px var(--sf-bg) !important; --sf-bg: color-mix(in srgb, var(--text) 8%, var(--surface)); }
+body.techno input:focus, body.techno select:focus, body.techno textarea:focus { outline: none !important; box-shadow: none !important; border-color: transparent !important; background: color-mix(in srgb, var(--text) 10%, var(--surface)) !important; }
+body.techno .btn:focus, body.techno .round:focus, body.techno .chip:focus, body.techno .segmented button:focus { outline: none !important; }
+
+/* --- Bruit blanc : le grain global vit lentement (aussi sur téléphone) --- */
+body.ambient .grain-top { animation: ambGrain 1.8s steps(4) infinite !important; }
+body.mobile.ambient .grain-top { animation: ambGrain 2.4s steps(4) infinite !important; opacity: .05; }
+body.techno .nav-link.pop .icon, body.techno .nav-link.pop .nav-mark, body.techno .nav-link .icon { animation: none !important; }
+body.techno .nav-link .ic-stack { transform: none !important; }
+body .nav .nav-link .ic-stack, body.mobile .nav .nav-link span.ic-stack { display: grid !important; overflow: visible !important; max-width: none !important; }
+/* sources : plus de filets de séparation */
+body.techno .sources-head, body.techno .sources-filters, body.techno .sources-top, body.techno .src-group-head { border: 0 !important; box-shadow: none !important; }
+/* cartes de thème : la sélection se lit par la luminosité, sans cadre */
+body.techno .theme-card { outline: none !important; box-shadow: none !important; border: 0 !important; opacity: .62; transition: opacity .3s; }
+body.techno .theme-card.active, body.techno .theme-card:focus, body.techno .theme-card:hover { opacity: 1; }
+body.techno .src-head, body.techno .src-group-head, body.techno .src-addons, body.techno .src-filters { border: 0 !important; }
+body.techno .src-head { box-shadow: 0 12px 24px -12px color-mix(in srgb, var(--bg) 90%, transparent); }
+body.techno .nav-link:not(.stable):focus, body.techno .nav-link:not(.stable):focus .icon { color: var(--muted) !important; }
+body.techno:not(.mobile)[data-nav='top'] .souffle { height: 100%; -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 100%); mask-image: linear-gradient(to bottom, #000 35%, transparent 100%); }

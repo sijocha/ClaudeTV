@@ -7,8 +7,8 @@ export const DEFAULT_ADDONS = [
 ];
 
 export const THEMES = {
-  moire: { name: 'Moire sombre', bg: '#111112', surface: '#1a1a1b', text: '#efece6', muted: '#a7a39c', accent: '#ff7a45', font: 'grotesk', titleFont: 'orbitron', radius: 6, ambient: true, techno: true, tiles: 'chamfer' },
-  moireLight: { name: 'Moire clair', bg: '#f2f1ee', surface: '#fbfaf7', text: '#151515', muted: '#575651', accent: '#d9481a', font: 'grotesk', titleFont: 'orbitron', radius: 6, ambient: true, techno: true, light: true, tiles: 'chamfer' },
+  moire: { name: 'Moire sombre', bg: '#111112', surface: '#1a1a1b', text: '#efece6', muted: '#a7a39c', accent: '#efece6', font: 'grotesk', titleFont: 'orbitron', radius: 6, ambient: true, techno: true, tiles: 'chamfer' },
+  moireLight: { name: 'Moire clair', bg: '#f2f1ee', surface: '#fbfaf7', text: '#151515', muted: '#575651', accent: '#1b1b1b', font: 'grotesk', titleFont: 'orbitron', radius: 6, ambient: true, techno: true, light: true, tiles: 'chamfer' },
   netflix: { name: 'MoireFlix', bg: '#141414', surface: '#1f1f1f', text: '#ffffff', muted: '#b3b3b3', accent: '#e50914', font: 'modern', titleFont: 'cinema', radius: 12, tiles: 'round', rounded: true },
 };
 
@@ -42,7 +42,7 @@ const DEFAULT_SETTINGS = {
   cardSize: 'M', // S | M | L
   tileShape: 'chamfer', // chamfer (biseauté, ciselé) | round
   askProfile: true,
-  navLabels: true,
+  navLabels: false,
   tvTab: 'auto',
   tvHidden: {},
   showMore: false, // grosse tuile « Voir + » en fin de rangée
@@ -134,6 +134,14 @@ export function deleteProfile(id) {
   if (id === current) switchProfile(Object.keys(profiles).find((k) => k !== id));
   delete profiles[id];
   emit('profiles');
+}
+
+// Migration v8 : menu « Souffle » en icônes seules, accent monochrome
+if (!state.settings.souffleV8) {
+  state.settings.navLabels = false;
+  if (THEMES[state.settings.theme]?.techno) state.settings.accent = '';
+  state.settings.souffleV8 = true;
+  setTimeout(() => save(), 0);
 }
 
 // Migration v7 : la forme des tuiles suit le thème

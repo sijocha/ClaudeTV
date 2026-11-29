@@ -97,7 +97,7 @@ function look(body) {
         h('i', { class: 'tc-btn', style: { background: t.accent } }),
         h('span', { class: 'tc-row' }, [0, 1, 2, 3].map(() => h('i', { style: { background: t.surface } })))
       ),
-      h('div', { class: 'tc-name' }, h('b', {}, t.name), h('small', { class: 'muted' }, k === 'netflix' ? 'Rouge, arrondi, cinéma' : k === 'moireLight' ? 'Crème, encre, techno' : 'Noir mat, orange, techno'))
+      h('div', { class: 'tc-name' }, h('b', {}, t.name), h('small', { class: 'muted' }, k === 'netflix' ? 'Rouge, arrondi, cinéma' : k === 'moireLight' ? 'Crème, encre, techno' : 'Noir mat, monochrome, techno'))
     ))
   );
   const accent = h('input', { type: 'color', value: state.settings.accent || THEMES[state.settings.theme].accent, oninput: (e) => setSetting('accent', e.target.value) });
