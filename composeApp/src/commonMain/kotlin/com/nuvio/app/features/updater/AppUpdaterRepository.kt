@@ -40,10 +40,12 @@ internal object AppUpdaterRepository {
     suspend fun getLatestChannelUpdate(channel: UpdateChannel): Result<AppUpdate> = runCatching {
         val response = httpRequestRaw(
             method = "GET",
-            url = "https://api.github.com/repos/NuvioMedia/NuvioMobile/${releasePath(channel)}",
+            // Moire : les mises à jour viennent de notre dépôt. Il contient aussi les versions TV
+            // (tags « v… ») : on lit toute la liste et on ne garde que les tags « m… » du mobile.
+            url = "https://api.github.com/repos/$MOIRE_REPOSITORY/releases?per_page=100",
             headers = mapOf(
                 "Accept" to "application/vnd.github+json",
-                "User-Agent" to "NuvioMobile",
+                "User-Agent" to "MoireMobile",
             ),
             body = "",
         )
@@ -52,8 +54,20 @@ internal object AppUpdaterRepository {
         if (response.status !in 200..299) {
             error(getString(Res.string.updates_github_api_error, response.status))
         }
-        selectUpdate(response.body, channel, AppUpdaterPlatform.getSupportedAbis())
+        selectMoireUpdate(response.body, channel, AppUpdaterPlatform.getSupportedAbis())
             ?: throw NoChannelReleaseException()
+    }
+
+    internal const val MOIRE_REPOSITORY = "sijocha/ClaudeTV"
+
+    internal fun selectMoireUpdate(
+        responseBody: String,
+        channel: UpdateChannel,
+        supportedAbis: List<String>,
+    ): AppUpdate? {
+        val releases = json.decodeFromString<List<GitHubReleaseDto>>(responseBody)
+            .filter { it.tagName.orEmpty().startsWith("m", ignoreCase = true) }
+        return selectFrom(releases, channel, supportedAbis)
     }
 
     internal fun releasePath(channel: UpdateChannel): String = when (channel) {
@@ -70,6 +84,14 @@ internal object AppUpdaterRepository {
             UpdateChannel.STABLE -> listOf(json.decodeFromString<GitHubReleaseDto>(responseBody))
             UpdateChannel.BETA -> json.decodeFromString<List<GitHubReleaseDto>>(responseBody)
         }
+        return selectFrom(releases, channel, supportedAbis)
+    }
+
+    private fun selectFrom(
+        releases: List<GitHubReleaseDto>,
+        channel: UpdateChannel,
+        supportedAbis: List<String>,
+    ): AppUpdate? {
         return ReleaseSelector.eligibleReleases(releases, channel).firstNotNullOfOrNull { release ->
             val asset = chooseBestApkAsset(release.assets, supportedAbis) ?: return@firstNotNullOfOrNull null
             val tag = release.tagName?.takeIf { VersionUtils.parse(it) != null }

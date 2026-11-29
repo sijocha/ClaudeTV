@@ -25,6 +25,7 @@ import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
 
 private val LoadingEasing = CubicBezierEasing(0.333f, 0f, 0.667f, 1f)
@@ -36,6 +37,12 @@ fun NuvioLoadingIndicator(
     size: Dp = NuvioTokens.Space.s40,
     active: Boolean = LocalScreenActive.current,
 ) {
+    // Moire : les chargements affichent le cercle de moirage qui respire (concept webapp).
+    // L'arc d'origine reste pour les tout petits indicateurs (dans un bouton, par exemple).
+    if (size >= 28.dp) {
+        MoireLoader(modifier = modifier, size = size, color = color, active = active)
+        return
+    }
     val brush = if (color == Color.Unspecified) MaterialTheme.themePalette.accentBrush() else SolidColor(color)
     Box(
         modifier = modifier.size(size),

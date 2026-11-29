@@ -6,7 +6,10 @@ import kotlinx.coroutines.flow.asStateFlow
 
 internal object SentrySettingsRepository {
     val isSupported: Boolean
-        get() = SentrySettingsPlatform.crashReportsSupported
+        // Moire : les rapports de plantage passaient par le Sentry de Nuvio. Sans DSN à nous,
+        // le réglage et la page Diagnostics sont masqués (mis de côté, réactivables plus tard).
+        get() = SentrySettingsPlatform.crashReportsSupported &&
+            com.nuvio.app.core.diagnostics.SentryConfig.DSN.isNotBlank()
 
     private val _enabled = MutableStateFlow(true)
     val enabled: StateFlow<Boolean> = _enabled.asStateFlow()

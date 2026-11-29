@@ -49,6 +49,7 @@ private const val TorboxUrl = "https://torbox.app"
 private const val MdbListUrl = "https://mdblist.com"
 private const val IntroDbUrl = "https://introdb.app/"
 private const val NuvioRepositoryUrl = "https://github.com/NuvioMedia/NuvioMobile"
+private const val MoireRepositoryUrl = "https://github.com/sijocha/ClaudeTV/tree/mobile"
 private const val MpvKitUrl = "https://github.com/mpvkit/MPVKit"
 private const val ApacheLicenseUrl = "https://www.apache.org/licenses/LICENSE-2.0"
 private const val SherpaOnnxUrl = "https://github.com/k2-fsa/sherpa-onnx"
@@ -107,6 +108,11 @@ private fun LicensesAttributionsBody(
             title = stringResource(Res.string.settings_licenses_attributions_section_app),
             isTablet = isTablet,
         ) {
+            LicenseRow(
+                item = moireLicenseItem(),
+                isTablet = isTablet,
+            )
+            PlainStackDivider()
             LicenseRow(
                 item = appLicenseItem(),
                 isTablet = isTablet,
@@ -407,6 +413,14 @@ private fun attributionItems(): List<AttributionItem> = listOf(
         link = ImdbDatasetsUrl,
     ),
 )
+
+private fun moireLicenseItem(): LicenseItem =
+    LicenseItem(
+        titleRes = Res.string.settings_licenses_attributions_moire_title,
+        bodyRes = Res.string.settings_licenses_attributions_moire_body,
+        licenseRes = Res.string.settings_licenses_attributions_nuvio_license,
+        link = MoireRepositoryUrl,
+    )
 
 private fun appLicenseItem(): LicenseItem =
     LicenseItem(

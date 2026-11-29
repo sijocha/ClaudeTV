@@ -77,20 +77,7 @@ internal fun NavigationBarSettingsSheet(
                     }
                 }
             }
-            item {
-                AnimatedVisibility(floatingNavigationGlowSupported && selectedStyle != NavBarStyle.CLASSIC) {
-                    Column {
-                        NuvioBottomSheetDivider()
-                        SettingsSwitchRow(
-                            title = stringResource(Res.string.settings_nav_bar_glow),
-                            description = stringResource(Res.string.settings_nav_bar_glow_description),
-                            checked = glowEnabled,
-                            isTablet = isTablet,
-                            onCheckedChange = onGlowChanged,
-                        )
-                    }
-                }
-            }
+            // Moire : pas de réglage « Lueur du verre » (retiré à la demande).
             item {
                 NuvioPrimaryButton(
                     text = stringResource(Res.string.action_done),

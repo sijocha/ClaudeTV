@@ -52,7 +52,8 @@ internal object VersionUtils {
 
     fun normalize(raw: String?): String {
         if (raw.isNullOrBlank()) return ""
-        return raw.trim().removePrefix("v").removePrefix("V")
+        // « m0.2.0 » : tags des versions mobiles de Moire.
+        return raw.trim().removePrefix("v").removePrefix("V").removePrefix("m").removePrefix("M")
     }
 
     fun parse(raw: String?): SemanticVersion? {

@@ -84,4 +84,4 @@ jobs:
           INPUT_TAG: ${{ inputs.release_tag }}
         run: |
           gh release create "$INPUT_TAG" out/*.apk --target "$GITHUB_SHA" \
-            --title "Moire Mobile $INPUT_TAG" --notes "Build ${GITHUB_SHA::7}" --prerelease
+            --title "Moire Mobile $INPUT_TAG" --notes "Build ${GITHUB_SHA::7}" 

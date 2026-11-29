@@ -10,7 +10,11 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.width
+import androidx.compose.material3.Text
+import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
@@ -23,15 +27,15 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.nuvio.app.core.ui.NuvioLoadingIndicator
+import com.nuvio.app.core.ui.MoireMark
+import com.nuvio.app.core.ui.MoireWordmark
 import com.nuvio.app.core.ui.NuvioTheme
 import com.nuvio.app.core.ui.NuvioTokens
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.features.profiles.NuvioProfile
 import com.nuvio.app.features.profiles.ProfileBackgroundBackdrop
-import com.nuvio.app.features.settings.AppBrandWordmark
 import nuvio.composeapp.generated.resources.Res
-import nuvio.composeapp.generated.resources.app_brand_name
+import nuvio.composeapp.generated.resources.moire_intro_loading
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -83,27 +87,33 @@ internal fun LaunchScreen(
 
 @Composable
 private fun LoadingContent() {
-    val indicatorState = remember { MutableTransitionState(false).apply { targetState = true } }
+    // Intro Moire du concept : le cercle de moirage apparaît, puis les lettres de MOIRE
+    // se déroulent une à une depuis le cercle, avec la trame moirée.
+    val captionState = remember { MutableTransitionState(false).apply { targetState = true } }
     Box(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            AppBrandWordmark(
-                contentDescription = stringResource(Res.string.app_brand_name),
-                modifier = Modifier.height(44.dp),
-            )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                MoireMark(size = 92.dp, speed = 1.7f)
+                Spacer(modifier = Modifier.width(18.dp))
+                MoireWordmark(
+                    fontSize = 46.sp,
+                    unroll = true,
+                    startDelayMillis = 650,
+                )
+            }
             Spacer(modifier = Modifier.height(MaterialTheme.nuvio.spacing.sectionGap))
             AnimatedVisibility(
-                visibleState = indicatorState,
-                enter = fadeIn(
-                    tween(
-                        durationMillis = NuvioTokens.Motion.sheetEnterMillis,
-                        delayMillis = NuvioTokens.Motion.cinematicMillis,
-                    ),
-                ),
+                visibleState = captionState,
+                enter = fadeIn(tween(durationMillis = 500, delayMillis = 3400)),
             ) {
-                NuvioLoadingIndicator()
+                Text(
+                    text = stringResource(Res.string.moire_intro_loading),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.nuvio.colors.textSecondary,
+                )
             }
         }
     }

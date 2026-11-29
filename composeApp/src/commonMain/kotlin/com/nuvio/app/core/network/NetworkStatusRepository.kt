@@ -136,7 +136,14 @@ object NetworkStatusRepository {
             return NetworkCondition.NoInternet
         }
 
-        val supabaseReachable = SupabaseEndpointConfig.restEndpointUrls().any { url ->
+        // Moire : sans serveur de compte configuré (build sans Supabase), les addons, TMDB et les
+        // flux fonctionnent quand même. On ne bloque donc pas l'app sur un serveur absent.
+        val endpoints = SupabaseEndpointConfig.restEndpointUrls()
+        if (endpoints.isEmpty()) {
+            return NetworkCondition.Online
+        }
+
+        val supabaseReachable = endpoints.any { url ->
             probeReachable(
                 url = url,
                 headers = mapOf("apikey" to ServerConfigurationRepository.active.value.publishableKey),

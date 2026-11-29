@@ -192,7 +192,7 @@ internal fun MainTabsDestination(
                         ),
                         compactSize = true,
                         items = floatingNavigationItems,
-                        glowEnabled = navBarGlowEnabled,
+                        glowEnabled = false, // Moire : pas de lueur de verre
                     )
                 }
 
@@ -218,7 +218,7 @@ internal fun MainTabsDestination(
                             scrollState = navBarScrollState,
                             hazeState = navBarHazeState,
                             items = floatingNavigationItems,
-                            glowEnabled = navBarGlowEnabled,
+                            glowEnabled = false, // Moire : pas de lueur de verre
                         )
                     }
                 }
