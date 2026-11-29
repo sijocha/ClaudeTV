@@ -438,11 +438,12 @@ export function emptyState(title, text, action) {
 // Feuille qui monte du bas (façon Nuvio) : languette, glisser vers le bas pour fermer, options cochées
 export function sheet({ title, options = [], value, onPick, content } = {}) {
   let closed = false;
+  const openedAt = performance.now();
   const backdrop = h('div', { class: 'sheet-backdrop' });
   const list = options.length
     ? h('div', { class: 'sheet-list' }, options.map((o) => h('button', {
         class: 'sheet-opt' + (o.value === value ? ' on' : ''), 'data-focus': '1',
-        onclick: () => close().then(() => onPick && onPick(o.value)),
+        onclick: () => performance.now() - openedAt > 400 && close().then(() => onPick && onPick(o.value)),
       }, h('span', { class: 'so-label' }, o.label, o.sub ? h('small', {}, o.sub) : null), o.value === value ? icon('check') : null)))
     : null;
   const grab = h('div', { class: 'sheet-grab' }, h('i'));
@@ -471,7 +472,8 @@ export function sheet({ title, options = [], value, onPick, content } = {}) {
       close();
     }
   };
-  backdrop.addEventListener('click', close);
+  // le relâchement du doigt qui a ouvert la feuille (appui long) ne doit pas la refermer
+  backdrop.addEventListener('click', () => performance.now() - openedAt > 450 && close());
   // Glisser vers le bas : depuis la languette, le titre, ou la liste quand elle est tout en haut
   let startY = null;
   let dy = 0;

@@ -44,6 +44,14 @@ const DEFAULT_SETTINGS = {
   askProfile: true,
   navLabels: false,
   playerMode: 'internal',
+  navOrder: ['/', '/movies', '/series', '/tv', '/search', '/library', '/settings'],
+  seasonView: 'text',
+  subAuto: true,
+  subSize: 'm',
+  subStyle: 'shadow',
+  subColor: '#ffffff',
+  subPos: 2,
+  watched: {},
   externalApp: 'ask',
   playerEngine: 'auto',
   autoSwitch: true,
@@ -296,6 +304,19 @@ export function saveProgress(entry) {
   if (entry.pos / entry.dur > 0.93) delete state.progress[entry.videoId];
   else state.progress[entry.videoId] = { ...entry, t: Date.now() };
   emit('progress');
+}
+
+// Épisodes / films marqués comme vus (par profil)
+export function isWatched(id) {
+  return !!(state.settings.watched || {})[id];
+}
+export function setWatched(ids, on) {
+  const w = { ...(state.settings.watched || {}) };
+  ids.forEach((id) => {
+    if (on) { w[id] = Date.now(); delete state.progress[id]; } else delete w[id];
+  });
+  state.settings.watched = w;
+  emit('watched');
 }
 
 export function continueWatching() {

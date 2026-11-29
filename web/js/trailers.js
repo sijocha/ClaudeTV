@@ -159,6 +159,9 @@ export function getTmdbExtras(meta) {
     // « Similaires » d'abord (demande de l'utilisateur), recommandations en secours
     const recoSrc = (d.similar && d.similar.results && d.similar.results.length ? d.similar.results : (d.recommendations && d.recommendations.results) || []);
     return {
+      tmdbId: hit.id,
+      kind: hit.kind,
+      seasonPosters: Object.fromEntries((d.seasons || []).filter((x) => x.poster_path).map((x) => [x.season_number, img(x.poster_path, 'w342')])),
       overview: d.overview || null,
       tagline: d.tagline || null,
       genres: (d.genres || []).map((g) => g.name),
@@ -241,6 +244,24 @@ export async function getCompanyTitles({ id, kind, net }, page = 1) {
   params[net ? 'with_networks' : 'with_companies'] = String(id);
   const d = await tmdbGet(`/discover/${k}`, params);
   return (d.results || []).filter((r) => r.poster_path).map(toMeta(k));
+}
+
+// Détail d'une saison : titres et résumés en français, durées, notes, images
+const seasonCache = new Map();
+export function getSeason(tvId, n) {
+  if (!state.settings.tmdbKey.trim()) return Promise.resolve(null);
+  const k = tvId + ':' + n;
+  if (!seasonCache.has(k)) {
+    seasonCache.set(k, tmdbGet(`/tv/${tvId}/season/${n}`, { language: state.settings.trailerLang || 'fr' }).then((d) => {
+      const map = {};
+      (d.episodes || []).forEach((e) => (map[e.episode_number] = {
+        name: e.name, overview: e.overview, runtime: e.runtime, vote: e.vote_average ? (Math.round(e.vote_average * 10) / 10).toString() : null,
+        still: e.still_path ? `https://image.tmdb.org/t/p/w500${e.still_path}` : null, air: e.air_date,
+      }));
+      return map;
+    }).catch(() => null));
+  }
+  return seasonCache.get(k);
 }
 
 // Recherche d'acteurs et de réalisateurs (TMDB)

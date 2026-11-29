@@ -1,8 +1,8 @@
 // Fiche film / série façon Nuvio : en-tête (bande-annonce), épisodes, casting, recommandations, infos,
 // et sources en plein écran groupées par addon.
-import { state, enabledAddons, toggleLibrary } from '../store.js';
+import { state, enabledAddons, toggleLibrary, setSetting, isWatched, setWatched } from '../store.js';
 import { fetchMeta, fetchStreams, backdropOf, logoOf, supports } from '../stremio.js';
-import { getTrailer, getTmdbExtras, resolveTmdbId, getCollection, getCompanyTitles } from '../trailers.js';
+import { getTrailer, getTmdbExtras, resolveTmdbId, getCollection, getCompanyTitles, getSeason } from '../trailers.js';
 import { h, icon, toast, trailerLayer, ytCommand, ytEmbedUrl, emptyState, row, go, closeOnBack, sheet, card } from '../ui.js';
 import { openPlayer } from './player.js';
 import { serverAvailable, torrentUrl } from '../server.js';
@@ -118,7 +118,7 @@ export async function renderDetail(root, type, id, query) {
   checkClamp();
 
   // Épisodes
-  if (isSeries) body.append(episodes(meta, videos, (v) => openSources(v)));
+  if (isSeries) body.append(episodes(meta, videos, (v) => openSources(v), getTmdbExtras(meta)));
 
   // Sections « Plus d'infos » : casting, recommandations, fiche technique
   const castSlot = h('section', { class: 'detail-section cast-section' });
@@ -263,39 +263,103 @@ function drawFacts(slot, meta, x) {
   );
 }
 
-function episodes(meta, videos, onPick) {
+// Saisons et épisodes façon Nuvio : saisons en texte ou en affiches, épisodes en grandes cartes,
+// appui long pour marquer l'épisode ou la saison comme vus.
+function episodes(meta, videos, onPick, extrasP) {
   const seasons = [...new Set(videos.map((v) => v.season || 0))].sort((a, b) => (a === 0) - (b === 0) || a - b);
   let current = seasons.find((s) => s > 0) ?? seasons[0];
-  const list = h('div', { class: 'episodes' });
-  const select = h('div', { class: 'season-tabs' },
-    seasons.map((s) => h('button', { class: 'chip', 'data-focus': '1', 'data-season': s, onclick: () => draw(s) }, s === 0 ? 'Bonus' : `Saison ${s}`))
-  );
-  function draw(s) {
-    current = s;
-    [...select.children].forEach((b) => b.classList.toggle('active', Number(b.dataset.season) === s));
-    const eps = videos.filter((v) => (v.season || 0) === s).sort((a, b) => (a.episode || 0) - (b.episode || 0));
-    list.replaceChildren(
-      ...eps.map((v) => {
-        const prog = state.progress[v.id];
-        const released = v.released ? new Date(v.released) : null;
-        const future = released && released > new Date();
-        return h('button', { class: 'episode' + (future ? ' future' : ''), 'data-focus': '1', onclick: () => onPick(v) },
-          h('div', { class: 'ep-thumb' },
-            v.thumbnail ? h('img', { src: v.thumbnail, alt: '', loading: 'lazy', onerror: (e) => e.target.remove() }) : null,
-            h('span', { class: 'ep-num' }, v.episode ?? ''),
-            prog ? h('div', { class: 'card-progress' }, h('i', { style: { width: Math.round((prog.pos / prog.dur) * 100) + '%' } })) : null
-          ),
-          h('div', { class: 'ep-text' },
-            h('b', {}, v.name || v.title || `Épisode ${v.episode}`),
-            released ? h('small', { class: 'muted' }, released.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short', year: 'numeric' })) : null,
-            v.overview || v.description ? h('p', {}, v.overview || v.description) : null
-          )
-        );
-      })
-    );
+  let extras = null;
+  const list = h('div', { class: 'ep-track' });
+  const select = h('div', { class: 'season-select' });
+  const viewBtn = h('button', { class: 'season-view', 'data-focus': '1', onclick: () => {
+    setSetting('seasonView', (state.settings.seasonView || 'text') === 'text' ? 'posters' : 'text');
+    drawSeasons();
+  } });
+  const fmtDate = (d) => (d ? new Date(d).toLocaleDateString('fr-FR', { day: 'numeric', month: 'long', year: 'numeric' }) : '');
+  function drawSeasons() {
+    const mode = state.settings.seasonView || 'text';
+    viewBtn.textContent = mode === 'text' ? 'Texte' : 'Affiches';
+    select.className = 'season-select ' + mode;
+    select.replaceChildren(...seasons.map((sn) => {
+      const label = sn === 0 ? 'Bonus' : `Saison ${sn}`;
+      const poster = (extras && extras.seasonPosters && extras.seasonPosters[sn]) || meta.poster;
+      const allSeen = videos.filter((v) => (v.season || 0) === sn).every((v) => isWatched(v.id));
+      return h('button', { class: 'season-btn' + (sn === current ? ' active' : '') + (allSeen ? ' seen' : ''), 'data-focus': '1', 'data-season': sn, onclick: () => drawEpisodes(sn) },
+        mode === 'posters' ? h('div', { class: 'season-poster' }, poster ? h('img', { src: poster, alt: '', loading: 'lazy' }) : null, allSeen ? h('i', { class: 'seen-badge' }, icon('check')) : null) : null,
+        h('span', {}, label));
+    }));
   }
-  draw(current);
-  return h('section', { class: 'detail-section episodes-section' }, h('h2', {}, 'Épisodes'), select, list);
+  async function drawEpisodes(sn) {
+    current = sn;
+    [...select.children].forEach((b) => b.classList.toggle('active', Number(b.dataset.season) === sn));
+    const eps = videos.filter((v) => (v.season || 0) === sn).sort((a, b) => (a.episode || 0) - (b.episode || 0));
+    const render = (tm) => list.replaceChildren(...eps.map((v) => {
+      const t = (tm && tm[v.episode]) || {};
+      const prog = state.progress[v.id];
+      const seen = isWatched(v.id);
+      const date = v.released || t.air;
+      const future = date && new Date(date) > new Date();
+      const img = t.still || v.thumbnail;
+      const runtime = t.runtime ? `${t.runtime} min` : null;
+      const rating = v.rating || t.vote;
+      const el = h('button', { class: 'ep-card' + (future ? ' future' : '') + (seen ? ' seen' : ''), 'data-focus': '1', 'data-id': v.id },
+        img ? h('img', { class: 'ep-img', src: img, alt: '', loading: 'lazy', onerror: (e) => e.target.remove() }) : null,
+        h('div', { class: 'ep-shade' }),
+        seen ? h('i', { class: 'seen-badge' }, icon('check')) : null,
+        h('div', { class: 'ep-body' },
+          h('span', { class: 'ep-badge' }, `S${v.season} E${v.episode}`),
+          h('b', { class: 'ep-title' }, t.name || v.name || v.title || `Épisode ${v.episode}`),
+          (t.overview || v.overview || v.description) ? h('p', { class: 'ep-desc' }, t.overview || v.overview || v.description) : null,
+          h('div', { class: 'ep-meta' },
+            h('span', {}, [runtime, rating ? null : null].filter(Boolean).join(''), rating ? h('span', { class: 'imdb' }, ' IMDb ', h('b', {}, String(rating))) : null),
+            h('span', {}, future ? 'Bientôt · ' + fmtDate(date) : fmtDate(date)))),
+        prog && !seen ? h('div', { class: 'card-progress' }, h('i', { style: { width: Math.round((prog.pos / prog.dur) * 100) + '%' } })) : null);
+      // toucher : sources ; appui long : marquer comme vu
+      let timer = null;
+      let longDone = false;
+      let sx = 0;
+      let sy = 0;
+      el.addEventListener('touchstart', (e) => {
+        longDone = false;
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+        timer = setTimeout(() => { longDone = true; if (navigator.vibrate) navigator.vibrate(12); epMenu(v, eps); }, 480);
+      }, { passive: true });
+      el.addEventListener('touchmove', (e) => { if (Math.hypot(e.touches[0].clientX - sx, e.touches[0].clientY - sy) > 10) clearTimeout(timer); }, { passive: true });
+      ['touchend', 'touchcancel'].forEach((ev) => el.addEventListener(ev, () => clearTimeout(timer)));
+      el.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!longDone) { longDone = true; epMenu(v, eps); } });
+      el.addEventListener('click', (e) => { if (longDone) { e.preventDefault(); longDone = false; return; } onPick(v); });
+      el.addEventListener('keydown', (e) => { if (e.key === 'ContextMenu' || e.key === 'm') { e.preventDefault(); epMenu(v, eps); } });
+      return el;
+    }));
+    render(null);
+    if (extras && extras.kind === 'tv' && sn > 0) {
+      const tm = await getSeason(extras.tmdbId, sn);
+      if (tm && current === sn) render(tm);
+    }
+  }
+  function epMenu(v, eps) {
+    const seen = isWatched(v.id);
+    const seasonSeen = eps.every((x) => isWatched(x.id));
+    const before = eps.filter((x) => (x.episode || 0) <= (v.episode || 0));
+    sheet({ title: `S${v.season} E${v.episode} · ${v.name || v.title || 'Épisode'}`, options: [
+      { value: 'ep', label: seen ? 'Marquer comme non vu' : 'Marquer comme vu' },
+      !seen && before.length > 1 ? { value: 'upto', label: 'Marquer comme vus jusqu’ici', sub: `Épisodes 1 à ${v.episode}` } : null,
+      { value: 'season', label: seasonSeen ? 'Marquer la saison comme non vue' : 'Marquer la saison comme vue', sub: `Saison ${v.season} · ${eps.length} épisodes` },
+      { value: 'play', label: 'Lire' },
+    ].filter(Boolean), onPick: (k) => {
+      if (k === 'ep') setWatched([v.id], !seen);
+      if (k === 'upto') setWatched(before.map((x) => x.id), true);
+      if (k === 'season') setWatched(eps.map((x) => x.id), !seasonSeen);
+      if (k === 'play') return onPick(v);
+      drawSeasons();
+      drawEpisodes(current);
+    } });
+  }
+  drawSeasons();
+  drawEpisodes(current);
+  if (extrasP) extrasP.then((x) => { extras = x; drawSeasons(); drawEpisodes(current); });
+  return h('section', { class: 'detail-section episodes-section' }, h('div', { class: 'season-head' }, h('h2', {}, 'Saisons'), viewBtn), select, list);
 }
 
 // ---------- Analyse d'une source (titre / description fournis par l'addon) ----------

@@ -78,7 +78,7 @@ function applyTheme() {
 }
 
 // --- Menu ---
-const LINKS = [
+export const LINKS = [
   ['/', 'Accueil', 'home'],
   ['/movies', 'Films', 'movie'],
   ['/series', 'Séries', 'tv'],
@@ -233,6 +233,12 @@ function renderNav() {
     window.addEventListener('resize', () => placePill(links.contains(document.activeElement) ? document.activeElement : activeLink(), true));
     document.fonts && document.fonts.ready.then(() => placePill(activeLink(), true));
   }
+  // Ordre des icônes choisi dans les réglages
+  const linksEl = nav.querySelector('.nav-links');
+  const order = state.settings.navOrder || [];
+  [...linksEl.querySelectorAll('.nav-link')]
+    .sort((a, b) => (order.indexOf(a.dataset.path) + 1 || 99) - (order.indexOf(b.dataset.path) + 1 || 99))
+    .forEach((a) => linksEl.append(a));
   const tvLink = nav.querySelector('.nav-link[data-path="/tv"]');
   if (tvLink) tvLink.hidden = !showTvTab();
   nav.querySelectorAll('.nav-link').forEach((a) => {
@@ -343,8 +349,8 @@ onChange((what) => {
   if (what === 'all' || what === 'profiles') drawProfileButton();
   if (what === 'all') return route();
   if (page === 'settings') {
-    if (['settings:tvTab', 'catalogs', 'addons'].includes(what)) renderNav();
-    if (['settings:nav', 'settings:font', 'settings:theme', 'settings:navLabels', 'settings:tvTab'].includes(what)) setTimeout(() => placePill(activeLink(), true), 60);
+    if (['settings:tvTab', 'settings:navOrder', 'catalogs', 'addons'].includes(what)) renderNav();
+    if (['settings:nav', 'settings:font', 'settings:theme', 'settings:navLabels', 'settings:tvTab', 'settings:navOrder'].includes(what)) setTimeout(() => placePill(activeLink(), true), 60);
     return;
   }
   if (['addons', 'catalogs', 'all', 'settings:cardStyle', 'settings:hero', 'settings:cardSize', 'settings:showMore'].includes(what) && page !== 'detail') route();

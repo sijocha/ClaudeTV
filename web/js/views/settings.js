@@ -157,6 +157,7 @@ function home(body) {
       h('p', { class: 'muted small' }, 'Automatique : l’onglet TV apparaît dès qu’un addon de chaînes (TvVoo…) est installé. '),
       h('a', { class: 'btn ghost', href: '#/tv?edit=1', 'data-focus': '1' }, icon('list'), ' Choisir les chaînes conservées')
     ),
+    navOrderSection(),
     section('Header de l’accueil',
       toggle('hero', 'Afficher le header', 'Grand bandeau avec des propositions qui défilent'),
       range('heroInterval', 'Durée de chaque extrait / défilement', 10, 120, 5, ' s'),
@@ -177,12 +178,38 @@ function home(body) {
       choice('cardSize', 'Taille', { S: 'Petite', M: 'Moyenne', L: 'Grande' }),
       toggle('showMore', 'Tuile « Voir + » en fin de rangée', 'Chaque rangée affiche 20 titres ; « Voir + » ouvre le catalogue complet'),
       h('p', { class: 'muted small' }, 'Chaque rangée peut avoir son propre style dans l’onglet Catalogues.')
-    ),
-    section('Sous-titres',
-      field('Langue préférée', h('select', { class: 'select', 'data-focus': '1', onchange: (e) => setSetting('subLang', e.target.value) },
-        [['fre', 'Français'], ['eng', 'Anglais'], ['spa', 'Espagnol'], ['ger', 'Allemand'], ['ita', 'Italien']].map(([v, l]) => h('option', { value: v, selected: state.settings.subLang === v }, l))))
     )
   );
+}
+
+// Ordre des icônes du menu (par exemple l'accueil au milieu)
+const NAV_ITEMS = { '/': ['Accueil', 'home'], '/movies': ['Films', 'movie'], '/series': ['Séries', 'tv'], '/tv': ['TV', 'antenna'], '/search': ['Recherche', 'search'], '/library': ['Ma liste', 'list'], '/settings': ['Réglages', 'gear'] };
+function navOrderSection() {
+  const list = h('div', { class: 'nav-order' });
+  const getOrder = () => {
+    const o = (state.settings.navOrder || []).filter((p) => NAV_ITEMS[p]);
+    Object.keys(NAV_ITEMS).forEach((p) => !o.includes(p) && o.push(p));
+    return o;
+  };
+  const move = (i, d) => {
+    const o = getOrder();
+    const j = i + d;
+    if (j < 0 || j >= o.length) return;
+    [o[i], o[j]] = [o[j], o[i]];
+    setSetting('navOrder', o);
+    draw(o[j]);
+  };
+  const draw = (focusPath) => {
+    const o = getOrder();
+    list.replaceChildren(...o.map((p, i) => h('div', { class: 'nav-order-item' },
+      icon(NAV_ITEMS[p][1]), h('span', {}, NAV_ITEMS[p][0]),
+      h('button', { class: 'round ghost', 'data-focus': '1', 'data-path': p + ':up', 'aria-label': 'Monter', disabled: i === 0, onclick: () => move(i, -1) }, icon('up')),
+      h('button', { class: 'round ghost', 'data-focus': '1', 'data-path': p + ':down', 'aria-label': 'Descendre', disabled: i === o.length - 1, onclick: () => move(i, 1) }, icon('down')))));
+    if (focusPath) list.querySelector(`[data-path="${focusPath}:up"]:not([disabled]), [data-path="${focusPath}:down"]`)?.focus();
+  };
+  draw();
+  return section('Ordre du menu', h('p', { class: 'muted small' }, 'Monte ou descends les icônes : la première est à gauche (ou en haut). Par exemple, place l’accueil au milieu.'), list,
+    h('button', { class: 'btn ghost', 'data-focus': '1', onclick: () => { setSetting('navOrder', ['/', '/movies', '/series', '/tv', '/search', '/library', '/settings']); draw(); } }, 'Ordre d’origine'));
 }
 
 function trailersSection() {
@@ -222,6 +249,38 @@ function pickRow(label, key, options, title, hint) {
   return b;
 }
 
+function subtitlesSection() {
+  const preview = h('div', { class: 'sub-preview' }, h('span', {}, 'Voici à quoi ressemblent les sous-titres.'));
+  const drawPreview = () => {
+    const st = state.settings;
+    const sp = preview.firstChild;
+    sp.style.fontSize = { s: '15px', m: '19px', l: '24px', xl: '30px' }[st.subSize || 'm'];
+    sp.style.color = st.subColor || '#fff';
+    sp.className = 'sub-' + (st.subStyle || 'shadow');
+    preview.style.paddingBottom = (8 + (st.subPos ?? 2) * 8) + 'px';
+  };
+  const rows = [
+    pickRow('Langue préférée', 'subLang', [
+      { value: 'fre', label: 'Français' }, { value: 'eng', label: 'Anglais' }, { value: 'spa', label: 'Espagnol' }, { value: 'ger', label: 'Allemand' }, { value: 'ita', label: 'Italien' }, { value: 'por', label: 'Portugais' },
+    ], 'Langue des sous-titres'),
+    pickRow('Taille', 'subSize', [{ value: 's', label: 'Petite' }, { value: 'm', label: 'Moyenne' }, { value: 'l', label: 'Grande' }, { value: 'xl', label: 'Très grande' }], 'Taille du texte'),
+    pickRow('Style', 'subStyle', [
+      { value: 'shadow', label: 'Ombre portée', sub: 'Texte seul, ombré' },
+      { value: 'outline', label: 'Contour', sub: 'Lisible sur les images claires' },
+      { value: 'box', label: 'Fond noir', sub: 'Bandeau semi-transparent derrière le texte' },
+    ], 'Style des sous-titres'),
+    pickRow('Couleur', 'subColor', [{ value: '#ffffff', label: 'Blanc' }, { value: '#ffe14d', label: 'Jaune' }, { value: '#9ef0ff', label: 'Cyan' }], 'Couleur du texte'),
+    pickRow('Position', 'subPos', [{ value: 0, label: 'Tout en bas' }, { value: 2, label: 'Basse' }, { value: 4, label: 'Moyenne' }, { value: 7, label: 'Haute' }], 'Hauteur des sous-titres'),
+  ];
+  rows.forEach((r) => r.addEventListener('picked', drawPreview));
+  drawPreview();
+  return section('Sous-titres',
+    toggle('subAuto', 'Activer automatiquement', 'Charge les sous-titres dans la langue préférée dès qu’ils existent'),
+    h('div', { class: 'pick-group' }, ...rows),
+    preview,
+    h('p', { class: 'muted small' }, 'Les sous-titres viennent des addons de sous-titres (OpenSubtitles…) : installe-en un dans l’onglet Addons.'));
+}
+
 function player(body) {
   const android = /Android/i.test(navigator.userAgent);
   const url = h('input', { class: 'input', type: 'url', value: state.settings.streamingServer, 'data-focus': '1' });
@@ -252,6 +311,7 @@ function player(body) {
       toggle('autoSwitch', 'Changer automatiquement de moteur en cas d’erreur', 'Passe à la conversion Stremio, puis propose un lecteur externe si la lecture échoue'),
       h('p', { class: 'muted small' }, 'Une webapp ne peut pas embarquer ExoPlayer, libmpv ou VLC comme Nuvio et Stremio : ce sont des bibliothèques natives. Moire lit ce que le navigateur sait décoder, convertit le reste avec le serveur Stremio, et peut tout envoyer à VLC ou mpv. L’APK ClaudeTV pourra intégrer ExoPlayer et libmpv directement.')
     ),
+    subtitlesSection(),
     section('Serveur Stremio',
       toggle('useServer', 'Utiliser le serveur de streaming Stremio', 'Torrents et conversion des formats non lisibles'),
       field('Adresse du serveur', h('div', { class: 'inline' }, url, h('button', { class: 'btn', 'data-focus': '1', onclick: () => { setSetting('streamingServer', url.value.trim() || 'http://127.0.0.1:11470'); check(); } }, 'Tester'))),

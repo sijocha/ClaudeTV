@@ -453,10 +453,21 @@ export function openPlayer({ meta, video, videoId, stream, addonName, next, onSw
   const extra = {};
   if (stream.behaviorHints && stream.behaviorHints.filename) extra.filename = stream.behaviorHints.filename;
   if (stream.behaviorHints && stream.behaviorHints.videoHash) extra.videoHash = stream.behaviorHints.videoHash;
+  // Apparence des sous-titres (réglages) : taille, couleur, style
+  const cueStyle = h('style', {});
+  const size = { s: '3.4vmin', m: '4.4vmin', l: '5.6vmin', xl: '7vmin' }[s.subSize || 'm'];
+  const look = { shadow: 'background: transparent; text-shadow: 0 2px 4px #000, 0 0 2px #000;', outline: 'background: transparent; text-shadow: -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000, 1px 1px 0 #000, 0 2px 6px #000;', box: 'background: rgba(0,0,0,.72); text-shadow: none;' }[s.subStyle || 'shadow'];
+  cueStyle.textContent = `.pl video::cue { font-size: ${size}; color: ${s.subColor || '#fff'}; font-family: var(--font), system-ui, sans-serif; ${look} }`;
+  overlay.append(cueStyle);
   fetchSubtitles(enabledAddons(), meta.type, videoId, extra).then((list) => {
     const pref = s.subLang;
     subs = list.sort((a, b) => (b.lang === pref) - (a.lang === pref));
     subBtn.classList.toggle('dim', !subs.length);
+    // Activation automatique dans la langue préférée
+    if (s.subAuto !== false && subs.length && subs[0].lang === pref && document.body.contains(overlay)) {
+      subIdx = 0;
+      loadSub(subs[0]);
+    }
   });
   function subsSheet() {
     if (!subs.length) return toast('Aucun sous-titre trouvé. Ajoute un addon de sous-titres (OpenSubtitles) dans les réglages.', 4000);
@@ -479,6 +490,11 @@ export function openPlayer({ meta, video, videoId, stream, addonName, next, onSw
       const track = h('track', { kind: 'subtitles', label: LANGS[x.lang] || x.lang, srclang: x.lang || 'und', src: URL.createObjectURL(new Blob([vtt], { type: 'text/vtt' })), default: true });
       v.append(track);
       currentTrack = track;
+      // Hauteur choisie dans les réglages
+      track.addEventListener('load', () => {
+        const pos = s.subPos ?? 2;
+        [...(track.track.cues || [])].forEach((c) => { c.snapToLines = true; c.line = -(1 + pos); });
+      });
       setTimeout(() => [...v.textTracks].forEach((t) => (t.mode = t.label === track.label ? 'showing' : 'disabled')), 100);
     } catch (e) {
       toast('Sous-titre indisponible (' + e.message + ')');
