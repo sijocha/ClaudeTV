@@ -129,3 +129,17 @@ export function grainUrl() {
   x.putImageData(d, 0, 0);
   return cv.toDataURL();
 }
+
+// Écran / bloc d'attente : le logo moiré qui « respire »
+export function loader(text = '', cls = '') {
+  const el = document.createElement('div');
+  el.className = 'moire-loader ' + cls;
+  el.append(brandMark('ml-mark'));
+  if (text) {
+    const t = document.createElement('span');
+    t.className = 'ml-text';
+    t.textContent = text;
+    el.append(t);
+  }
+  return el;
+}

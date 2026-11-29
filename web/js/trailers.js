@@ -161,7 +161,7 @@ export function getTmdbExtras(meta) {
       overview: d.overview || null,
       tagline: d.tagline || null,
       genres: (d.genres || []).map((g) => g.name),
-      cast: ((d.credits && d.credits.cast) || []).slice(0, 20).map((c) => ({ name: c.name, character: c.character, photo: img(c.profile_path) })),
+      cast: ((d.credits && d.credits.cast) || []).slice(0, 20).map((c) => ({ id: c.id, name: c.name, character: c.character, photo: img(c.profile_path) })),
       directors: crew.filter((c) => c.job === 'Director').map((c) => c.name),
       writers: [...new Set(crew.filter((c) => ['Screenplay', 'Writer', 'Novel', 'Story'].includes(c.job)).map((c) => c.name))].slice(0, 4),
       creators: (d.created_by || []).map((c) => c.name),
@@ -202,4 +202,38 @@ export async function resolveTmdbId(id) {
   if (!m || !state.settings.tmdbKey.trim()) return null;
   const ext = await tmdbGet(`/${m[1]}/${m[2]}/external_ids`);
   return ext.imdb_id || null;
+}
+
+// Fiche d'un acteur : biographie + filmographie (films et séries), dans la langue choisie
+export async function getPerson(personId) {
+  if (!state.settings.tmdbKey.trim()) return null;
+  const lang = state.settings.trailerLang || 'fr';
+  const d = await tmdbGet(`/person/${personId}`, { language: lang, append_to_response: 'combined_credits' });
+  const img = (path, size) => (path ? `https://image.tmdb.org/t/p/${size}${path}` : null);
+  const seen = new Set();
+  const credits = ((d.combined_credits && d.combined_credits.cast) || [])
+    .filter((c) => (c.media_type === 'movie' || c.media_type === 'tv') && c.poster_path && !(c.genre_ids || []).includes(10767))
+    .filter((c) => (seen.has(c.media_type + c.id) ? false : seen.add(c.media_type + c.id)))
+    .map((c) => ({
+      id: `tmdb:${c.media_type}:${c.id}`,
+      type: c.media_type === 'tv' ? 'series' : 'movie',
+      name: c.title || c.name,
+      poster: img(c.poster_path, 'w342'),
+      background: img(c.backdrop_path, 'w780'),
+      releaseInfo: (c.release_date || c.first_air_date || '').slice(0, 4),
+      date: c.release_date || c.first_air_date || '',
+      character: c.character,
+      popularity: c.popularity || 0,
+      votes: c.vote_count || 0,
+    }));
+  return {
+    name: d.name,
+    photo: img(d.profile_path, 'h632'),
+    bio: d.biography || '',
+    birthday: d.birthday,
+    deathday: d.deathday,
+    place: d.place_of_birth,
+    dept: d.known_for_department,
+    credits,
+  };
 }

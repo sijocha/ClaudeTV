@@ -6,7 +6,8 @@ import { renderHome, renderCatalog } from './views/home.js';
 import { renderDetail } from './views/detail.js';
 import { renderSearch, renderLibrary } from './views/search.js';
 import { renderSettings } from './views/settings.js';
-import { brandMark, brandWord, playIntro, ambience, grainUrl } from './brand.js';
+import { renderPerson } from './views/person.js';
+import { brandMark, brandWord, playIntro, ambience, grainUrl, loader } from './brand.js';
 
 const view = document.getElementById('view');
 const nav = document.getElementById('nav');
@@ -66,6 +67,7 @@ function applyTheme() {
   document.body.classList.toggle('techno', !!t.techno);
   document.body.classList.toggle('ambient', !!t.ambient && s.animations);
   document.body.dataset.theme = s.theme;
+  document.body.classList.toggle('tiles-chamfer', s.tileShape !== 'round');
   document.body.classList.toggle('no-anim', !s.animations);
   document.body.classList.toggle('no-blur', !s.blur);
   document.querySelector('meta[name=theme-color]').setAttribute('content', t.bg);
@@ -110,7 +112,7 @@ function renderNav() {
     const links = h('div', { class: 'nav-links' },
       h('span', { class: 'nav-pill', 'aria-hidden': 'true' }),
       LINKS.map(([href, label, ic]) => {
-        const a = h('a', { class: 'nav-link', href: '#' + href, 'data-focus': '1', 'data-path': href }, icon(ic), h('span', {}, label));
+        const a = h('a', { class: 'nav-link' + (href === '/' ? ' nav-home' : ''), href: '#' + href, 'data-focus': '1', 'data-path': href }, href === '/' ? brandMark('nav-mark') : icon(ic), h('span', {}, label));
         a.addEventListener('mouseenter', () => { links.classList.add('pointing'); placePill(a); });
         a.addEventListener('focus', () => { links.classList.add('pointing'); placePill(a); });
         return a;
@@ -121,6 +123,64 @@ function renderNav() {
       placePill(activeLink());
     };
     links.addEventListener('mouseleave', () => !links.contains(document.activeElement) && back());
+    // Téléphone : appui long sur la barre puis glisser le doigt d'une icône à l'autre (la pastille suit le doigt)
+    let pressTimer = null;
+    let dragging = false;
+    let hovered = null;
+    let swallowClick = false;
+    const linkAt = (x) => [...links.querySelectorAll('.nav-link')].find((l) => { const r = l.getBoundingClientRect(); return x >= r.left && x <= r.right; });
+    const follow = (x) => {
+      const pill = links.querySelector('.nav-pill');
+      const lr = links.getBoundingClientRect();
+      const w = parseFloat(pill.style.width) || 60;
+      const left = Math.min(Math.max(x - lr.left - w / 2, 0), lr.width - w);
+      pill.style.transform = `translate(${left}px, ${pill.style.transform.match(/,\s*([-\d.]+)px/)?.[1] || 0}px)`;
+      const l = linkAt(x);
+      if (l !== hovered) {
+        hovered && hovered.classList.remove('drag-over');
+        hovered = l;
+        if (l) {
+          l.classList.add('drag-over');
+          pill.style.width = l.getBoundingClientRect().width + 'px';
+          if (navigator.vibrate) navigator.vibrate(6);
+        }
+      }
+    };
+    links.addEventListener('pointerdown', (e) => {
+      if (!document.body.classList.contains('mobile') || e.pointerType === 'mouse') return;
+      clearTimeout(pressTimer);
+      const x = e.clientX;
+      pressTimer = setTimeout(() => {
+        dragging = true;
+        links.classList.add('dragging');
+        try { links.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
+        if (navigator.vibrate) navigator.vibrate(12);
+        follow(x);
+      }, 260);
+    });
+    links.addEventListener('pointermove', (e) => {
+      if (dragging) {
+        e.preventDefault();
+        follow(e.clientX);
+      }
+    });
+    const endDrag = () => {
+      clearTimeout(pressTimer);
+      if (!dragging) return;
+      dragging = false;
+      swallowClick = true;
+      setTimeout(() => (swallowClick = false), 400);
+      links.classList.remove('dragging');
+      const target = hovered;
+      hovered && hovered.classList.remove('drag-over');
+      hovered = null;
+      if (target) location.hash = target.getAttribute('href');
+      else placePill(activeLink());
+    };
+    links.addEventListener('pointerup', endDrag);
+    links.addEventListener('pointercancel', endDrag);
+    links.addEventListener('click', (e) => { if (swallowClick) { e.preventDefault(); e.stopPropagation(); } }, true);
+    links.addEventListener('contextmenu', (e) => document.body.classList.contains('mobile') && e.preventDefault());
     links.addEventListener('focusout', (e) => !links.contains(e.relatedTarget) && back());
     nav.replaceChildren(
       h('a', { class: 'brand', href: '#/', tabindex: '-1', 'aria-label': 'Moire' }, brandMark(), brandWord('brand-text', 0.5)),
@@ -177,6 +237,8 @@ function route() {
       return renderLibrary(view);
     case 'settings':
       return renderSettings(view, parts[1]);
+    case 'person':
+      return renderPerson(view, parts[1]);
     default:
       return renderHome(view);
   }
@@ -425,11 +487,13 @@ async function refreshManifests() {
 
 document.documentElement.style.setProperty('--grain', `url(${grainUrl()})`);
 document.body.prepend(ambience());
+// Grain par-dessus tout (uniforme : pas de coupure entre l'en-tête et les rangées)
+document.body.append(h('div', { class: 'grain-top', 'aria-hidden': 'true' }));
 applyTheme();
 playIntro();
 renderNav();
 if (state.firstRun) {
-  view.append(h('div', { class: 'loader center' }, 'Préparation de Moire…'));
+  view.append(loader('Préparation', 'center'));
   firstRun();
 } else {
   route();

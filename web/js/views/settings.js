@@ -74,35 +74,40 @@ function section(title, ...children) {
 
 // --- onglets ---
 function look(body) {
-  const swatches = h('div', { class: 'swatches' },
+  // Trois thèmes, présentés comme des mini-écrans
+  const swatches = h('div', { class: 'theme-cards' },
     Object.entries(THEMES).map(([k, t]) => h('button', {
-      class: 'swatch' + (state.settings.theme === k ? ' active' : ''), 'data-focus': '1', title: t.name,
-      style: { background: t.bg, color: t.text, borderColor: t.accent },
-      onclick: (e) => {
+      class: 'theme-card' + (state.settings.theme === k ? ' active' : ''), 'data-focus': '1',
+      onclick: () => {
         setSetting('theme', k);
         setSetting('accent', '');
-        // Les thèmes « Planning » apportent aussi leurs polices et leur arrondi
         if (t.font) setSetting('font', t.font);
         if (t.titleFont) setSetting('titleFont', t.titleFont);
         if (t.radius !== undefined) setSetting('radius', t.radius);
-        if (t.font) setTimeout(() => window.dispatchEvent(new HashChangeEvent('hashchange')), 0);
-        accent.value = t.accent;
-        [...swatches.children].forEach((b) => b.classList.toggle('active', b === e.currentTarget));
+        setTimeout(() => window.dispatchEvent(new HashChangeEvent('hashchange')), 0);
       },
-    }, h('i', { style: { background: t.accent } }), h('span', {}, t.name)))
+    },
+      h('div', { class: 'tc-preview', style: { background: t.bg, color: t.text } },
+        h('i', { class: 'tc-hero', style: { background: `linear-gradient(135deg, ${t.accent}55, transparent 70%), ${t.surface}` } }),
+        h('i', { class: 'tc-title', style: { background: t.text } }),
+        h('i', { class: 'tc-line', style: { background: t.muted } }),
+        h('i', { class: 'tc-btn', style: { background: t.accent } }),
+        h('span', { class: 'tc-row' }, [0, 1, 2, 3].map(() => h('i', { style: { background: t.surface } })))
+      ),
+      h('div', { class: 'tc-name' }, h('b', {}, t.name), h('small', { class: 'muted' }, k === 'netflix' ? 'Rouge, arrondi, classique' : k === 'moireLight' ? 'Crème, encre, techno' : 'Noir mat, orange, techno'))
+    ))
   );
   const accent = h('input', { type: 'color', value: state.settings.accent || THEMES[state.settings.theme].accent, oninput: (e) => setSetting('accent', e.target.value) });
   body.append(
     section('Thème', swatches, field('Couleur d’accent', accent, 'Boutons, sélection, barre de progression')),
-    section('Typographie',
-      choice('font', 'Police du texte', { grotesk: 'Grotesk', modern: 'Moderne', rounded: 'Arrondie', barlow: 'Condensée' }),
-      choice('titleFont', 'Police des titres', Object.fromEntries(Object.entries(FONTS).map(([k, f]) => [k, f.name])))
+    section('Tuiles',
+      choice('tileShape', 'Bords des tuiles', { chamfer: 'Biseautés (ciselés)', round: 'Arrondis' }),
+      range('radius', 'Arrondi (bords arrondis)', 0, 24, 1, ' px')
     ),
     section('Effets',
-      range('radius', 'Arrondi des cartes', 0, 24, 1, ' px'),
-      toggle('animations', 'Animations', 'Zoom des cartes, transitions, logo vivant'),
+      toggle('animations', 'Animations', 'Zoom des cartes, transitions, logo vivant, fond animé'),
       toggle('intro', 'Animation au démarrage', 'Le logo apparaît et « MOIRE » se déroule à l’ouverture'),
-      toggle('blur', 'Effets de flou', 'Menu et panneaux translucides (à couper sur un PC lent)')
+      toggle('blur', 'Effets de flou', 'Menu et panneaux translucides (à couper sur un appareil lent)')
     )
   );
 }
@@ -211,10 +216,12 @@ function catalogs(body) {
         h('div', { class: 'cat-item' + (c.enabled ? '' : ' off') },
           h('span', { class: 'switch' }, h('input', { type: 'checkbox', checked: c.enabled, 'data-focus': '1', onchange: (e) => { setCatalogPref(c.key, { enabled: e.target.checked }); draw(); } }), h('i')),
           h('div', { class: 'cat-name' }, h('b', {}, catalogTitle(c)), h('small', { class: 'muted' }, c.addon.manifest.name)),
-          h('button', { class: 'round ghost' + (c.hero ? ' starred' : ''), title: 'Utiliser dans le header', 'data-focus': '1', onclick: () => { setCatalogPref(c.key, { hero: !c.hero }); draw(); } }, icon('star')),
-          h('select', { class: 'select small', 'data-focus': '1', title: 'Style de la rangée', onchange: (e) => setCatalogPref(c.key, { style: e.target.value }) }, cardStyleOptions(c.style, true)),
-          h('button', { class: 'round ghost', title: 'Monter', disabled: i === 0, 'data-focus': '1', onclick: () => { moveCatalog(c.key, -1); draw(); } }, icon('up')),
-          h('button', { class: 'round ghost', title: 'Descendre', disabled: i === cats.length - 1, 'data-focus': '1', onclick: () => { moveCatalog(c.key, 1); draw(); } }, icon('down'))
+          h('div', { class: 'cat-actions' },
+            h('button', { class: 'round ghost' + (c.hero ? ' starred' : ''), title: 'Utiliser dans le header', 'data-focus': '1', onclick: () => { setCatalogPref(c.key, { hero: !c.hero }); draw(); } }, icon('star')),
+            h('select', { class: 'select small', 'data-focus': '1', title: 'Style de la rangée', onchange: (e) => setCatalogPref(c.key, { style: e.target.value }) }, cardStyleOptions(c.style, true)),
+            h('button', { class: 'round ghost', title: 'Monter', disabled: i === 0, 'data-focus': '1', onclick: () => { moveCatalog(c.key, -1); draw(); } }, icon('up')),
+            h('button', { class: 'round ghost', title: 'Descendre', disabled: i === cats.length - 1, 'data-focus': '1', onclick: () => { moveCatalog(c.key, 1); draw(); } }, icon('down'))
+          )
         )
       )
     );
@@ -229,8 +236,8 @@ function catalogs(body) {
   // Un bouton par addon pour n'activer que ses catalogues
   const byAddon = [...new Map(allCatalogs().map((c) => [c.addon.manifest.id, c.addon])).values()];
   body.append(section('Catalogues de l’accueil',
-    h('p', { class: 'muted small' }, 'Active, réordonne et choisis le style de chaque rangée. L’étoile ajoute le catalogue au header.'),
-    h('div', { class: 'inline wrap' },
+    h('p', { class: 'muted small' }, 'Interrupteur : afficher la rangée · ★ : l’utiliser dans le header · liste : style des tuiles · flèches : ordre.'),
+    h('div', { class: 'inline wrap cat-bulk' },
       h('button', { class: 'btn', 'data-focus': '1', onclick: () => setAll(false) }, 'Tout désactiver'),
       h('button', { class: 'btn', 'data-focus': '1', onclick: () => setAll(true) }, 'Tout activer'),
       byAddon.length > 1 ? byAddon.map((a) => h('button', {
@@ -241,7 +248,7 @@ function catalogs(body) {
           draw();
           toast(`Seuls les catalogues de ${a.manifest.name} sont affichés`);
         },
-      }, 'Seulement ' + a.manifest.name)) : null
+      }, h('span', { class: 'muted' }, 'Seulement '), a.manifest.name)) : null
     ),
     list));
 }

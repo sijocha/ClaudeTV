@@ -3,6 +3,7 @@ import { state, allCatalogs, continueWatching, enabledAddons, toggleLibrary } fr
 import { fetchCatalog, fetchMeta, backdropOf, logoOf } from '../stremio.js';
 import { h, icon, row, card, skeletonRow, detailPath, trailerLayer, ytCommand, toast, emptyState, setFocusHandler, isMobile } from '../ui.js';
 import { getTrailer, getLocalInfo } from '../trailers.js';
+import { loader } from '../brand.js';
 
 const TYPE_LABEL = { movie: 'Films', series: 'Séries', anime: 'Anime', tv: 'TV', channel: 'Chaînes' };
 
@@ -61,6 +62,7 @@ export function renderHome(root, { type } = {}) {
     const style = c.style || state.settings.cardStyle;
     const title = catalogTitle(c);
     const slot = skeletonRow(title, style);
+    slot.querySelector('.row-head').append(loader('', 'tiny'));
     rows.append(slot);
     fetchCatalog(c.addon, c.cat.type, c.cat.id)
       .then((metas) => {
@@ -251,7 +253,7 @@ export function renderCatalog(root, key) {
   if (!c) return root.append(h('div', { class: 'page-pad' }, emptyState('Catalogue introuvable', null, h('a', { class: 'btn', href: '#/' }, 'Accueil'))));
   const style = c.style === 'landscape' ? 'landscape' : 'poster';
   const grid = h('div', { class: `grid grid-${style}` });
-  const more = h('div', { class: 'loader' }, 'Chargement…');
+  const more = h('div', { class: 'loader' }, loader('', 'inline'));
   root.append(h('div', { class: 'page page-pad' }, h('h1', { class: 'page-title' }, catalogTitle(c)), grid, more));
 
   let skip = 0;

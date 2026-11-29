@@ -2,6 +2,7 @@
 import { state, enabledAddons, saveProgress } from '../store.js';
 import { fetchSubtitles, backdropOf } from '../stremio.js';
 import { h, icon, toast } from '../ui.js';
+import { loader } from '../brand.js';
 import { serverAvailable, transcodeUrl, attachHls, proxyUrl, isHls } from '../server.js';
 
 const LANGS = { fre: 'Français', fra: 'Français', fr: 'Français', eng: 'Anglais', en: 'Anglais', spa: 'Espagnol', ger: 'Allemand', ita: 'Italien', por: 'Portugais', ara: 'Arabe', jpn: 'Japonais' };
@@ -108,10 +109,10 @@ export function openPlayer({ meta, video, videoId, stream, addonName }) {
   }, 10000);
   v.addEventListener('pause', persist);
 
-  const status = h('div', { class: 'player-status' }, 'Chargement…');
+  const status = h('div', { class: 'player-status' }, loader('', 'player'));
   overlay.append(status);
-  v.addEventListener('playing', () => (status.textContent = ''));
-  v.addEventListener('waiting', () => (status.textContent = 'Mise en mémoire…'));
+  v.addEventListener('playing', () => status.replaceChildren());
+  v.addEventListener('waiting', () => status.replaceChildren(loader('', 'player')));
 
   let hls = null;
   let transcoding = false;

@@ -7,19 +7,9 @@ export const DEFAULT_ADDONS = [
 ];
 
 export const THEMES = {
-  moire: { name: 'Moire', bg: '#111112', surface: '#1a1a1b', text: '#efece6', muted: '#a7a39c', accent: '#ff7a45', font: 'grotesk', titleFont: 'orbitron', radius: 6, ambient: true, techno: true },
-  netflix: { name: 'Rouge cinéma', bg: '#0b0b0d', surface: '#17171b', text: '#f5f5f7', muted: '#a0a0aa', accent: '#e50914' },
-  midnight: { name: 'Minuit', bg: '#080b14', surface: '#121829', text: '#eef1fb', muted: '#8d96b3', accent: '#5b8cff' },
-  ocean: { name: 'Océan', bg: '#04121a', surface: '#0b2230', text: '#e8f6fb', muted: '#86a9b8', accent: '#18c3d6' },
-  emerald: { name: 'Émeraude', bg: '#06110c', surface: '#10211a', text: '#eafaf2', muted: '#8db3a1', accent: '#1fd18a' },
-  gold: { name: 'Or', bg: '#0e0c08', surface: '#1d1912', text: '#fbf6ea', muted: '#b3a78b', accent: '#e8b64c' },
-  violet: { name: 'Violet', bg: '#0c0812', surface: '#1b1326', text: '#f4eefc', muted: '#a596b8', accent: '#a46bff' },
-  rose: { name: 'Rose', bg: '#120a0d', surface: '#24141a', text: '#fcf0f3', muted: '#b896a1', accent: '#ff5c8a' },
-  amoled: { name: 'Noir AMOLED', bg: '#000000', surface: '#101010', text: '#ffffff', muted: '#9a9a9a', accent: '#ffffff' },
-  light: { name: 'Clair', bg: '#f3f3f5', surface: '#ffffff', text: '#141418', muted: '#62626e', accent: '#e50914' },
-  // Inspirés de Planning Centrale : noir mat, crème, filets gris, touche orange, polices éditoriales
-  planning: { name: 'Planning', bg: '#151515', surface: '#1c1c1b', text: '#f2f1ee', muted: '#b2b6b1', accent: '#ff6a2a', font: 'barlow', titleFont: 'schibsted', radius: 7, flat: true },
-  planningLight: { name: 'Planning clair', bg: '#f2f1ee', surface: '#fbfaf7', text: '#151515', muted: '#575651', accent: '#c43b00', font: 'barlow', titleFont: 'schibsted', radius: 7, flat: true, light: true },
+  moire: { name: 'Moire sombre', bg: '#111112', surface: '#1a1a1b', text: '#efece6', muted: '#a7a39c', accent: '#ff7a45', font: 'grotesk', titleFont: 'orbitron', radius: 6, ambient: true, techno: true },
+  moireLight: { name: 'Moire clair', bg: '#f2f1ee', surface: '#fbfaf7', text: '#151515', muted: '#575651', accent: '#d9481a', font: 'grotesk', titleFont: 'orbitron', radius: 6, ambient: true, techno: true, light: true },
+  netflix: { name: 'Style Netflix', bg: '#141414', surface: '#1f1f1f', text: '#ffffff', muted: '#b3b3b3', accent: '#e50914', font: 'modern', titleFont: 'cinema', radius: 6 },
 };
 
 export const FONTS = {
@@ -50,6 +40,7 @@ const DEFAULT_SETTINGS = {
   radius: 6,
   cardStyle: 'poster',
   cardSize: 'M', // S | M | L
+  tileShape: 'chamfer', // chamfer (biseauté, ciselé) | round
   showMore: false, // grosse tuile « Voir + » en fin de rangée
   hero: true,
   heroInterval: 30,
@@ -88,6 +79,12 @@ export const state = {
   progress: saved.progress || {}, // videoId -> { id, type, name, poster, pos, dur, t, season, episode }
   firstRun: !saved.addons,
 };
+
+// Migration v6 : trois thèmes seulement
+if (!THEMES[state.settings.theme]) {
+  state.settings.theme = 'moire';
+  setTimeout(() => save(), 0);
+}
 
 // Migration v5 : identité MOIRE (thème par défaut)
 if (!state.settings.moireV5) {

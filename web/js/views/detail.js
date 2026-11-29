@@ -6,11 +6,12 @@ import { getTrailer, getTmdbExtras, resolveTmdbId } from '../trailers.js';
 import { h, icon, toast, trailerLayer, ytCommand, ytEmbedUrl, emptyState, row, go } from '../ui.js';
 import { openPlayer } from './player.js';
 import { serverAvailable, torrentUrl } from '../server.js';
+import { loader } from '../brand.js';
 
 const LANG_NAMES = { fr: 'Français', en: 'Anglais', es: 'Espagnol', de: 'Allemand', it: 'Italien', ja: 'Japonais', ko: 'Coréen', zh: 'Chinois', pt: 'Portugais', ru: 'Russe', hi: 'Hindi' };
 
 export async function renderDetail(root, type, id, query) {
-  const page = h('div', { class: 'page detail' }, h('div', { class: 'loader center' }, 'Chargement…'));
+  const page = h('div', { class: 'page detail' }, loader('', 'center'));
   root.append(page);
 
   // Recommandation TMDB : on retrouve l'identifiant IMDb pour interroger les addons
@@ -144,7 +145,7 @@ function drawCast(slot, cast) {
   slot.replaceChildren(
     h('h2', {}, 'Casting'),
     h('div', { class: 'cast-track' },
-      cast.map((c) => h('div', { class: 'person', 'data-focus': '1', tabindex: '0' },
+      cast.map((c) => h('a', { class: 'person', 'data-focus': '1', href: c.id ? `#/person/${c.id}` : `#/search?q=${encodeURIComponent(c.name)}` },
         h('div', { class: 'person-photo' }, c.photo ? h('img', { src: c.photo, alt: '', loading: 'lazy', onerror: (e) => e.target.replaceWith(h('span', {}, initials(c.name))) }) : h('span', {}, initials(c.name))),
         h('b', {}, c.name),
         c.character ? h('small', { class: 'muted' }, c.character) : null
@@ -327,7 +328,7 @@ function renderSources(meta, video) {
       h('button', { class: 'src-addon' + (view.addon === key ? ' active' : ''), 'data-focus': '1', 'data-key': key, onclick: () => { view.addon = key; drawAll(); } },
         logo ? h('img', { src: logo, alt: '', onerror: (e) => e.target.remove() }) : h('span', { class: 'src-addon-ico' }, icon(key === 'all' ? 'list' : 'puzzle')),
         h('span', { class: 'src-addon-name' }, name),
-        status === 'loading' ? h('i', { class: 'spinner' }) : status === 'error' ? h('em', { class: 'src-err' }, '!') : h('em', {}, String(count))
+        status === 'loading' ? loader('', 'tiny') : status === 'error' ? h('em', { class: 'src-err' }, '!') : h('em', {}, String(count))
       );
     side.replaceChildren(
       btn('all', 'Toutes', total, loading ? 'loading' : 'ok'),
@@ -372,7 +373,7 @@ function renderSources(meta, video) {
         h('h3', {}, r.addon.manifest.name),
         h('span', { class: 'muted small' }, r.status === 'loading' ? 'Recherche…' : r.status === 'error' ? 'Indisponible (' + r.error + ')' : `${items.length} source${items.length > 1 ? 's' : ''}`)
       );
-      if (r.status === 'loading' && !items.length) return blocks.push(h('section', { class: 'src-group' }, headLine, h('div', { class: 'src-skel' })));
+      if (r.status === 'loading' && !items.length) return blocks.push(h('section', { class: 'src-group' }, headLine, loader('Recherche des sources', 'inline')));
       if (!items.length && view.addon === 'all') return; // groupes vides masqués dans « Toutes »
       blocks.push(h('section', { class: 'src-group' }, headLine, items.length ? items.map((x, i) => streamRow(r.addon, x.s, x.p, i)) : h('p', { class: 'muted' }, 'Aucune source avec ces filtres.')));
     });
