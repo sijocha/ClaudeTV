@@ -278,7 +278,7 @@ fun NuvioTheme(
         MaterialTheme(
             colorScheme = colorScheme,
             typography = typography,
-            shapes = SkinMaterialShapes,
+            shapes = remember(skin) { skinMaterialShapes(skin) },
         ) {
             // Changer de famille (Nuvio / Moire / MoireFlix) recrée l'interface pour que
             // toutes les formes et polices soient recalculées.
@@ -291,10 +291,15 @@ fun NuvioTheme(
     }
 }
 
-private val SkinMaterialShapes = Shapes(
-    extraSmall = SkinShape(4.dp),
-    small = SkinShape(8.dp),
-    medium = SkinShape(12.dp),
-    large = SkinShape(16.dp),
-    extraLarge = SkinShape(28.dp),
-)
+private fun skinMaterialShapes(skin: SkinStyle): Shapes =
+    if (skin == SkinStyle.MOIRE) {
+        Shapes(
+            extraSmall = androidx.compose.foundation.shape.CutCornerShape(2.dp),
+            small = androidx.compose.foundation.shape.CutCornerShape(4.dp),
+            medium = androidx.compose.foundation.shape.CutCornerShape(7.dp),
+            large = androidx.compose.foundation.shape.CutCornerShape(9.dp),
+            extraLarge = androidx.compose.foundation.shape.CutCornerShape(11.dp),
+        )
+    } else {
+        Shapes()
+    }
