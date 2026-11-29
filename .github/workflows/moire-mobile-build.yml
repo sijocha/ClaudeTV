@@ -7,7 +7,7 @@ name: Build Moire Mobile
 
 on:
   push:
-    branches: [mobile]
+    branches: [mobile, "claude/**"]
   workflow_dispatch:
     inputs:
       release_tag:
@@ -42,12 +42,28 @@ jobs:
       - name: Prepare local.properties and signing
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          MOIRE_SUPABASE_URL: ${{ secrets.MOIRE_SUPABASE_URL }}
+          MOIRE_SUPABASE_ANON_KEY: ${{ secrets.MOIRE_SUPABASE_ANON_KEY }}
+          TRAKT_CLIENT_ID: ${{ secrets.TRAKT_CLIENT_ID }}
+          TRAKT_CLIENT_SECRET: ${{ secrets.TRAKT_CLIENT_SECRET }}
+          SIMKL_CLIENT_ID: ${{ secrets.SIMKL_CLIENT_ID }}
+          MDBLIST_CLIENT_ID: ${{ secrets.MDBLIST_CLIENT_ID }}
           KEYSTORE_BASE64: ${{ secrets.CLAUDETV_KEYSTORE_BASE64 }}
           KEYSTORE_PASSWORD: ${{ secrets.CLAUDETV_KEYSTORE_PASSWORD }}
         run: |
           : > local.properties
           if [ -n "$TMDB_API_KEY" ]; then echo "TMDB_API_KEY=$TMDB_API_KEY" >> local.properties
           else echo "::warning::TMDB_API_KEY missing"; fi
+          # Moire Sync (comptes et synchronisation) et services de suivi : facultatifs,
+          # l'app fonctionne sans, mais la connexion correspondante reste indisponible.
+          add() { if [ -n "$2" ]; then echo "$1=$2" >> local.properties; else echo "::warning::$3 missing"; fi; }
+          add NUVIO_SUPABASE_URL "$MOIRE_SUPABASE_URL" MOIRE_SUPABASE_URL
+          add NUVIO_SUPABASE_ANON_KEY "$MOIRE_SUPABASE_ANON_KEY" MOIRE_SUPABASE_ANON_KEY
+          add TRAKT_CLIENT_ID "$TRAKT_CLIENT_ID" TRAKT_CLIENT_ID
+          add TRAKT_CLIENT_SECRET "$TRAKT_CLIENT_SECRET" TRAKT_CLIENT_SECRET
+          add SIMKL_CLIENT_ID "$SIMKL_CLIENT_ID" SIMKL_CLIENT_ID
+          add MDBLIST_CLIENT_ID "$MDBLIST_CLIENT_ID" MDBLIST_CLIENT_ID
+          echo "SIMKL_APP_NAME=moire" >> local.properties
           if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
             echo "::error::Signing secrets missing"; exit 1; fi
           printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/moire.jks"

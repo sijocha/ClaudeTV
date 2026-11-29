@@ -54,8 +54,9 @@ internal fun officialConfiguration() = ServerConfiguration(
     publishableKey = SupabaseConfig.ANON_KEY.trim(),
     capabilities = ServerCapabilities(
         emailPasswordAuth = true,
-        tvLogin = true,
-        watchParty = true,
+        // Moire Sync ne gère pas encore la connexion d'une TV par code ni les soirées de visionnage.
+        tvLogin = false,
+        watchParty = false,
     ),
     isCustom = false,
     fallbackBackendUrl = SupabaseConfig.FALLBACK_URL.trim().trimEnd('/').takeIf { it.isNotBlank() },
