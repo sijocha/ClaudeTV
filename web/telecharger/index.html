@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Télécharger Moire</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700&family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../moire-site.css">
+</head>
+<body>
+<main class="shell">
+  <header class="top">
+    <a class="brand" href="./" aria-label="Moire">
+      <svg class="mark" viewBox="0 0 140 140" aria-hidden="true"><defs><clipPath id="mc"><circle cx="70" cy="70" r="62"/></clipPath></defs>
+        <g clip-path="url(#mc)" fill="none" stroke="currentColor" stroke-width="2"><g class="mm-a"></g><g class="mm-b"></g></g>
+        <circle cx="70" cy="70" r="62" fill="none" stroke="currentColor" stroke-width="4"/></svg>
+      <span class="word">MOIRE</span>
+    </a>
+    <span class="cap">/// Télécharger</span>
+  </header>
+
+  <section class="card">
+    <h1>Fire TV et Android TV</h1>
+    <p class="muted">Sur la Firestick : installe l'appli <strong>Downloader</strong> depuis l'Amazon Appstore, autorise-la à installer des applis inconnues, puis tape l'adresse de cette page. Appuie ensuite sur le bouton ci-dessous.</p>
+    <a class="btn primary big" id="tvBtn" href="https://github.com/sijocha/ClaudeTV/releases">Télécharger Moire TV</a>
+    <p class="muted small" id="tvInfo"></p>
+  </section>
+
+  <section class="card">
+    <h1>Téléphone et tablette Android</h1>
+    <a class="btn primary big" id="mobileBtn" href="https://github.com/sijocha/ClaudeTV/releases">Télécharger Moire</a>
+    <p class="muted small" id="mobileInfo"></p>
+  </section>
+
+  <section class="card">
+    <h2>Ton compte</h2>
+    <p class="muted">Connexion, mot de passe et appareils connectés.</p>
+    <a class="btn" href="../compte/">Mon compte Moire</a>
+  </section>
+
+  <footer class="foot">
+    <a href="https://github.com/sijocha/ClaudeTV/blob/mobile/PRIVACY.md">Confidentialité</a>
+    <span>·</span>
+    <span>Moire, fork de <a href="https://github.com/NuvioMedia/NuvioMobile">Nuvio</a></span>
+  </footer>
+</main>
+<script src="../moire-site.js"></script>
+<script>
+// Dernières versions publiées sur GitHub : tags « m… » pour le téléphone, « v… » pour la TV.
+(async function () {
+  try {
+    const res = await fetch('https://api.github.com/repos/sijocha/ClaudeTV/releases?per_page=50', { headers: { Accept: 'application/vnd.github+json' } });
+    if (!res.ok) return;
+    const releases = (await res.json()).filter((r) => !r.draft);
+    const pick = (prefix, prefer) => {
+      const rel = releases.find((r) => (r.tag_name || '').startsWith(prefix) && r.assets.some((a) => a.name.endsWith('.apk')));
+      if (!rel) return null;
+      const apks = rel.assets.filter((a) => a.name.endsWith('.apk'));
+      return { rel, asset: apks.find((a) => prefer.some((p) => a.name.includes(p))) || apks[0] };
+    };
+    const set = (btn, info, found) => {
+      if (!found) return;
+      document.getElementById(btn).href = found.asset.browser_download_url;
+      document.getElementById(info).textContent = found.rel.tag_name + ' · ' + found.asset.name + ' · ' + Math.round(found.asset.size / 1048576) + ' Mo';
+    };
+    // Les Firestick récentes sont en arm64, les plus anciennes en armeabi-v7a : l'APK universel passe partout.
+    set('tvBtn', 'tvInfo', pick('v', ['universal', 'armeabi-v7a', 'arm64']));
+    set('mobileBtn', 'mobileInfo', pick('m', ['arm64', 'universal']));
+  } catch (_) { /* les liens vers la page des versions restent */ }
+})();
+</script>
+</body>
+</html>

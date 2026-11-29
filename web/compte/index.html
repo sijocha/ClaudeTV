@@ -1,0 +1,209 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mon compte Moire</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700&family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../moire-site.css">
+</head>
+<body>
+<main class="shell">
+  <header class="top">
+    <a class="brand" href="../telecharger/" aria-label="Moire">
+      <svg class="mark" viewBox="0 0 140 140" aria-hidden="true"><defs><clipPath id="mc"><circle cx="70" cy="70" r="62"/></clipPath></defs>
+        <g clip-path="url(#mc)" fill="none" stroke="currentColor" stroke-width="2"><g class="mm-a"></g><g class="mm-b"></g></g>
+        <circle cx="70" cy="70" r="62" fill="none" stroke="currentColor" stroke-width="4"/></svg>
+      <span class="word">MOIRE</span>
+    </a>
+    <span class="cap">/// Mon compte</span>
+  </header>
+
+  <p id="setup" class="note warn" hidden>Le site n'est pas encore relié au serveur Moire Sync : il manque l'adresse et la clé publique dans <code>moire-config.js</code>.</p>
+
+  <!-- Connexion -->
+  <section id="signin" class="card" hidden>
+    <h1>Connexion</h1>
+    <p class="muted">Utilise le même e-mail et le même mot de passe que dans l'application.</p>
+    <form id="signinForm">
+      <label>E-mail<input type="email" name="email" autocomplete="email" required></label>
+      <label>Mot de passe<input type="password" name="password" autocomplete="current-password" required></label>
+      <button class="btn primary" type="submit">Se connecter</button>
+    </form>
+    <button class="btn ghost" id="forgotBtn" type="button">Mot de passe oublié</button>
+    <p class="muted small">Moire est privé : les comptes sont créés sur invitation.</p>
+  </section>
+
+  <!-- Choix du mot de passe (invitation ou mot de passe oublié) -->
+  <section id="setpw" class="card" hidden>
+    <h1>Choisis ton mot de passe</h1>
+    <p class="muted">Il servira pour te connecter dans l'application Moire, sur téléphone, PC et TV.</p>
+    <form id="setpwForm">
+      <label>Nouveau mot de passe<input type="password" name="password" minlength="8" autocomplete="new-password" required></label>
+      <label>Encore une fois<input type="password" name="confirm" minlength="8" autocomplete="new-password" required></label>
+      <button class="btn primary" type="submit">Enregistrer</button>
+    </form>
+  </section>
+
+  <!-- Compte -->
+  <section id="account" hidden>
+    <div class="card">
+      <h1>Bonjour</h1>
+      <p class="muted">Connecté avec <strong id="email"></strong></p>
+      <div class="row">
+        <a class="btn primary" href="../telecharger/">Télécharger les applis</a>
+        <button class="btn ghost" id="signoutBtn" type="button">Se déconnecter</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Profils</h2>
+      <ul id="profiles" class="list"><li class="muted">Chargement…</li></ul>
+      <p class="muted small">Les profils se créent et se modifient dans l'application.</p>
+    </div>
+
+    <div class="card">
+      <h2>Appareils connectés</h2>
+      <ul id="devices" class="list"><li class="muted">Chargement…</li></ul>
+    </div>
+
+    <div class="card">
+      <h2>Mot de passe</h2>
+      <form id="changepwForm">
+        <label>Nouveau mot de passe<input type="password" name="password" minlength="8" autocomplete="new-password" required></label>
+        <button class="btn" type="submit">Changer le mot de passe</button>
+      </form>
+    </div>
+  </section>
+
+  <p id="msg" class="note" role="status" hidden></p>
+
+  <footer class="foot">
+    <a href="https://github.com/sijocha/ClaudeTV/blob/mobile/PRIVACY.md">Confidentialité</a>
+    <span>·</span>
+    <span>Moire, fork de <a href="https://github.com/NuvioMedia/NuvioMobile">Nuvio</a></span>
+  </footer>
+</main>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="../moire-config.js"></script>
+<script src="../moire-site.js"></script>
+<script>
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const show = (id) => ['signin', 'setpw', 'account'].forEach((s) => ($(s).hidden = s !== id));
+  const say = (text, bad) => { const m = $('msg'); m.textContent = text; m.hidden = !text; m.classList.toggle('warn', !!bad); };
+
+  const cfg = window.MOIRE_CONFIG || {};
+  if (!cfg.supabaseUrl || !cfg.supabaseAnonKey) { $('setup').hidden = false; return; }
+  const sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
+    auth: { persistSession: true, detectSessionInUrl: true, flowType: 'implicit' },
+  });
+
+  // Les liens d'invitation et de réinitialisation arrivent avec #type=invite ou #type=recovery
+  const hashType = new URLSearchParams(location.hash.slice(1)).get('type');
+  let mustSetPassword = hashType === 'invite' || hashType === 'recovery';
+
+  async function render() {
+    const { data: { session } } = await sb.auth.getSession();
+    if (!session) { show('signin'); return; }
+    if (mustSetPassword) { show('setpw'); return; }
+    show('account');
+    $('email').textContent = session.user.email || '';
+    loadProfiles();
+    loadDevices();
+  }
+
+  function fmtDate(v) {
+    try { return new Date(v).toLocaleString('fr-FR', { dateStyle: 'medium', timeStyle: 'short' }); } catch (_) { return v; }
+  }
+
+  async function loadProfiles() {
+    const ul = $('profiles');
+    const { data, error } = await sb.rpc('sync_pull_profiles');
+    if (error) { ul.innerHTML = '<li class="muted">Impossible de charger les profils.</li>'; return; }
+    ul.replaceChildren(...data.map((p) => {
+      const li = document.createElement('li');
+      const dot = document.createElement('i');
+      dot.className = 'dot';
+      dot.style.background = p.avatar_color_hex || '#888';
+      const name = document.createElement('span');
+      name.textContent = p.name || ('Profil ' + p.profile_index);
+      const meta = document.createElement('span');
+      meta.className = 'muted small';
+      meta.textContent = p.pin_enabled ? 'Code PIN' : '';
+      li.append(dot, name, meta);
+      return li;
+    }));
+  }
+
+  async function loadDevices() {
+    const ul = $('devices');
+    const { data, error } = await sb.from('devices').select('*').order('last_seen_at', { ascending: false });
+    if (error) { ul.innerHTML = '<li class="muted">Impossible de charger les appareils.</li>'; return; }
+    if (!data.length) { ul.innerHTML = '<li class="muted">Aucun appareil pour l’instant. Connecte-toi dans l’application.</li>'; return; }
+    ul.replaceChildren(...data.map((d) => {
+      const li = document.createElement('li');
+      const name = document.createElement('span');
+      name.textContent = d.device_name || d.platform || 'Appareil';
+      const meta = document.createElement('span');
+      meta.className = 'muted small';
+      meta.textContent = [d.platform, d.client_version && ('v' + d.client_version), 'vu le ' + fmtDate(d.last_seen_at)].filter(Boolean).join(' · ');
+      li.append(name, meta);
+      return li;
+    }));
+  }
+
+  $('signinForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    say('Connexion…');
+    const { error } = await sb.auth.signInWithPassword({ email: f.get('email'), password: f.get('password') });
+    if (error) { say('E-mail ou mot de passe incorrect.', true); return; }
+    say('');
+    render();
+  });
+
+  $('forgotBtn').addEventListener('click', async () => {
+    const email = new FormData($('signinForm')).get('email');
+    if (!email) { say('Saisis d’abord ton e-mail ci-dessus.', true); return; }
+    const { error } = await sb.auth.resetPasswordForEmail(email, { redirectTo: location.origin + location.pathname });
+    say(error ? 'Envoi impossible pour le moment.' : 'Si ce compte existe, un e-mail vient de partir avec un lien pour choisir un nouveau mot de passe.', !!error);
+  });
+
+  async function updatePassword(form, confirmField) {
+    const f = new FormData(form);
+    if (confirmField && f.get('password') !== f.get(confirmField)) { say('Les deux mots de passe ne sont pas identiques.', true); return false; }
+    const { error } = await sb.auth.updateUser({ password: f.get('password') });
+    if (error) { say('Impossible d’enregistrer ce mot de passe : ' + error.message, true); return false; }
+    form.reset();
+    return true;
+  }
+
+  $('setpwForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (await updatePassword(e.target, 'confirm')) {
+      mustSetPassword = false;
+      history.replaceState(null, '', location.pathname);
+      say('Mot de passe enregistré. Tu peux maintenant te connecter dans l’application.');
+      render();
+    }
+  });
+
+  $('changepwForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (await updatePassword(e.target)) say('Mot de passe changé.');
+  });
+
+  $('signoutBtn').addEventListener('click', async () => { await sb.auth.signOut(); say(''); render(); });
+
+  sb.auth.onAuthStateChange((event) => {
+    if (event === 'PASSWORD_RECOVERY') { mustSetPassword = true; render(); }
+  });
+  render();
+})();
+</script>
+</body>
+</html>
