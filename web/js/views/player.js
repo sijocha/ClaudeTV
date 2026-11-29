@@ -134,7 +134,7 @@ export function openPlayer({ meta, video, videoId, stream, addonName }) {
     if (transcoding) return showError('Même transcodé par le serveur Stremio, ce fichier ne passe pas. Essaie une autre source ou VLC.');
     transcoding = true;
     if (!(await serverAvailable(true))) {
-      return showError('Erreur du navigateur : ' + lastError + '. Le format vidéo ou audio (souvent HEVC, DTS ou AC3 dans un MKV) n’est pas lisible par le navigateur, ou le lien a expiré. Lance Stremio sur ce PC : ClaudeFlix utilisera son serveur pour convertir la vidéo à la volée. Sinon, ouvre-la dans VLC.');
+      return showError('Erreur du navigateur : ' + lastError + '. Le format vidéo ou audio (souvent HEVC, DTS ou AC3 dans un MKV) n’est pas lisible par le navigateur, ou le lien a expiré. Lance Stremio sur ce PC : Moire utilisera son serveur pour convertir la vidéo à la volée. Sinon, ouvre-la dans VLC.');
     }
     status.textContent = 'Conversion par le serveur Stremio…';
     const resume = v.currentTime || (prev ? prev.pos : 0);

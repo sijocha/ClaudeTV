@@ -395,7 +395,7 @@ function renderSources(meta, video) {
     else if (s.externalUrl) window.open(s.externalUrl, '_blank', 'noopener');
     else if (s.infoHash) {
       if (!(await serverAvailable(true))) {
-        toast('Pour lire les torrents, lance Stremio (ou Stremio Service) sur ce PC : ClaudeFlix utilisera son serveur de streaming.', 7000);
+        toast('Pour lire les torrents, lance Stremio (ou Stremio Service) sur ce PC : Moire utilisera son serveur de streaming.', 7000);
         return;
       }
       toast('Préparation du torrent…', 2000);

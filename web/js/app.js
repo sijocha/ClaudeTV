@@ -6,7 +6,7 @@ import { renderHome, renderCatalog } from './views/home.js';
 import { renderDetail } from './views/detail.js';
 import { renderSearch, renderLibrary } from './views/search.js';
 import { renderSettings } from './views/settings.js';
-import { brandMark, playIntro } from './brand.js';
+import { brandMark, brandWord, playIntro, ambience, grainUrl } from './brand.js';
 
 const view = document.getElementById('view');
 const nav = document.getElementById('nav');
@@ -62,6 +62,9 @@ function applyTheme() {
   document.body.dataset.nav = s.nav;
   document.body.classList.toggle('light', s.theme === 'light' || !!t.light);
   document.body.classList.toggle('flat', !!t.flat);
+  document.body.classList.toggle('techno', !!t.techno);
+  document.body.classList.toggle('ambient', !!t.ambient && s.animations);
+  document.body.dataset.theme = s.theme;
   document.body.classList.toggle('no-anim', !s.animations);
   document.body.classList.toggle('no-blur', !s.blur);
   document.querySelector('meta[name=theme-color]').setAttribute('content', t.bg);
@@ -119,7 +122,7 @@ function renderNav() {
     links.addEventListener('mouseleave', () => !links.contains(document.activeElement) && back());
     links.addEventListener('focusout', (e) => !links.contains(e.relatedTarget) && back());
     nav.replaceChildren(
-      h('a', { class: 'brand', href: '#/', tabindex: '-1' }, brandMark(), h('span', { class: 'brand-text' }, 'Claude', h('b', {}, 'Flix'))),
+      h('a', { class: 'brand', href: '#/', tabindex: '-1', 'aria-label': 'Moire' }, brandMark(), brandWord('brand-text', 0.5)),
       links
     );
     window.addEventListener('resize', () => placePill(links.contains(document.activeElement) ? document.activeElement : activeLink(), true));
@@ -417,11 +420,13 @@ async function refreshManifests() {
   if (changed) emit('addons');
 }
 
+document.documentElement.style.setProperty('--grain', `url(${grainUrl()})`);
+document.body.prepend(ambience());
 applyTheme();
 playIntro();
 renderNav();
 if (state.firstRun) {
-  view.append(h('div', { class: 'loader center' }, 'Préparation de ClaudeFlix…'));
+  view.append(h('div', { class: 'loader center' }, 'Préparation de Moire…'));
   firstRun();
 } else {
   route();

@@ -1,12 +1,13 @@
 // État persistant (localStorage) : réglages, addons, catalogues, bibliothèque.
 
-const KEY = 'claudetv.v1';
+const KEY = 'claudetv.v1'; // clé conservée pour ne pas perdre les réglages existants
 
 export const DEFAULT_ADDONS = [
   'https://v3-cinemeta.strem.io/manifest.json',
 ];
 
 export const THEMES = {
+  moire: { name: 'Moire', bg: '#111112', surface: '#1a1a1b', text: '#efece6', muted: '#a7a39c', accent: '#ff7a45', font: 'grotesk', titleFont: 'orbitron', radius: 6, ambient: true, techno: true },
   netflix: { name: 'Rouge cinéma', bg: '#0b0b0d', surface: '#17171b', text: '#f5f5f7', muted: '#a0a0aa', accent: '#e50914' },
   midnight: { name: 'Minuit', bg: '#080b14', surface: '#121829', text: '#eef1fb', muted: '#8d96b3', accent: '#5b8cff' },
   ocean: { name: 'Océan', bg: '#04121a', surface: '#0b2230', text: '#e8f6fb', muted: '#86a9b8', accent: '#18c3d6' },
@@ -29,6 +30,8 @@ export const FONTS = {
   barlow: { name: 'Condensée', css: "'Barlow Semi Condensed', 'Arial Narrow', system-ui, sans-serif" },
   schibsted: { name: 'Éditoriale', css: "'Schibsted Grotesk', 'Barlow Semi Condensed', system-ui, sans-serif", titleOnly: true },
   mono: { name: 'Mono', css: "'IBM Plex Mono', ui-monospace, monospace", titleOnly: true },
+  grotesk: { name: 'Grotesk', css: "'Space Grotesk', 'Inter', system-ui, sans-serif" },
+  orbitron: { name: 'Techno', css: "'Orbitron', 'Space Grotesk', sans-serif", titleOnly: true },
 };
 
 export const CARD_STYLES = {
@@ -40,11 +43,11 @@ export const CARD_STYLES = {
 
 const DEFAULT_SETTINGS = {
   nav: 'top', // top | left | bottom
-  theme: 'netflix',
+  theme: 'moire',
   accent: '', // vide = couleur du thème
-  font: 'modern',
-  titleFont: 'cinema',
-  radius: 10,
+  font: 'grotesk',
+  titleFont: 'orbitron',
+  radius: 6,
   cardStyle: 'poster',
   cardSize: 'M', // S | M | L
   showMore: false, // grosse tuile « Voir + » en fin de rangée
@@ -85,6 +88,12 @@ export const state = {
   progress: saved.progress || {}, // videoId -> { id, type, name, poster, pos, dur, t, season, episode }
   firstRun: !saved.addons,
 };
+
+// Migration v5 : identité MOIRE (thème par défaut)
+if (!state.settings.moireV5) {
+  Object.assign(state.settings, { theme: 'moire', accent: '', font: 'grotesk', titleFont: 'orbitron', radius: 6, moireV5: true });
+  setTimeout(() => save(), 0);
+}
 
 // Migration v4 : durée des extraits du header
 if (!state.settings.intervalV4) {

@@ -1,12 +1,12 @@
 {
-  "name": "ClaudeFlix",
-  "short_name": "ClaudeFlix",
+  "name": "Moire",
+  "short_name": "Moire",
   "description": "Films et séries avec tes addons Stremio, interface personnalisable.",
   "start_url": "./#/",
   "scope": "./",
   "display": "standalone",
-  "background_color": "#0b0b0d",
-  "theme_color": "#0b0b0d",
+  "background_color": "#111112",
+  "theme_color": "#111112",
   "lang": "fr",
   "icons": [
     { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },

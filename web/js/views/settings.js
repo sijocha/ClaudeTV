@@ -95,13 +95,13 @@ function look(body) {
   body.append(
     section('Thème', swatches, field('Couleur d’accent', accent, 'Boutons, sélection, barre de progression')),
     section('Typographie',
-      choice('font', 'Police du texte', { modern: 'Moderne', rounded: 'Arrondie', barlow: 'Condensée' }),
+      choice('font', 'Police du texte', { grotesk: 'Grotesk', modern: 'Moderne', rounded: 'Arrondie', barlow: 'Condensée' }),
       choice('titleFont', 'Police des titres', Object.fromEntries(Object.entries(FONTS).map(([k, f]) => [k, f.name])))
     ),
     section('Effets',
       range('radius', 'Arrondi des cartes', 0, 24, 1, ' px'),
       toggle('animations', 'Animations', 'Zoom des cartes, transitions, logo vivant'),
-      toggle('intro', 'Animation au démarrage', 'Le logo apparaît et « ClaudeFlix » s’écrit à l’ouverture'),
+      toggle('intro', 'Animation au démarrage', 'Le logo apparaît et « MOIRE » se déroule à l’ouverture'),
       toggle('blur', 'Effets de flou', 'Menu et panneaux translucides (à couper sur un PC lent)')
     )
   );
@@ -188,7 +188,7 @@ function player(body) {
   };
   body.append(
     section('Lecteur intégré',
-      h('p', { class: 'muted small' }, 'Les liens directs (debrid, AIOStreams…) se lisent dans ClaudeFlix. Pour les torrents et les fichiers que le navigateur ne décode pas (HEVC, DTS, AC3…), ClaudeFlix s’appuie sur le serveur de streaming installé avec Stremio sur ce PC.'),
+      h('p', { class: 'muted small' }, 'Les liens directs (debrid, AIOStreams…) se lisent dans Moire. Pour les torrents et les fichiers que le navigateur ne décode pas (HEVC, DTS, AC3…), Moire s’appuie sur le serveur de streaming installé avec Stremio sur ce PC.'),
       toggle('useServer', 'Utiliser le serveur de streaming Stremio'),
       field('Adresse du serveur', h('div', { class: 'inline' }, url, h('button', { class: 'btn', 'data-focus': '1', onclick: () => { setSetting('streamingServer', url.value.trim() || 'http://127.0.0.1:11470'); check(); } }, 'Tester'))),
       status,
@@ -370,7 +370,7 @@ function data(body) {
         h('button', {
           class: 'btn', 'data-focus': '1',
           onclick: () => {
-            const a = h('a', { href: URL.createObjectURL(new Blob([exportData()], { type: 'application/json' })), download: 'claudeflix-config.json' });
+            const a = h('a', { href: URL.createObjectURL(new Blob([exportData()], { type: 'application/json' })), download: 'moire-config.json' });
             document.body.append(a);
             a.click();
             a.remove();
@@ -395,6 +395,6 @@ function data(body) {
         }, 'Tout effacer')
       )
     ),
-    section('À propos', h('p', { class: 'muted small' }, 'ClaudeFlix — client d’addons Stremio. Ne fournit ni n’héberge aucun contenu : tout vient des addons que tu installes.'))
+    section('À propos', h('p', { class: 'muted small' }, 'Moire — client d’addons Stremio. Ne fournit ni n’héberge aucun contenu : tout vient des addons que tu installes.'))
   );
 }
