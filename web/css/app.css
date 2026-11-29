@@ -1049,3 +1049,34 @@ body.techno .hero .round, body.techno .detail-info .round { background: rgba(30,
 body.techno .round:hover { background: color-mix(in srgb, var(--text) 26%, transparent); }
 body.techno .round:focus { background: var(--text) !important; color: var(--bg) !important; }
 body.techno .btn:not(.primary) { border: 0; }
+
+/* Moirage des lettres renforcé : deux trames qui se croisent (intersection) -> battements visibles */
+.moire-word { --l: .075em; --p1: .17em; --p2: .19em; }
+.mw-inner { display: inline-flex; }
+.intro-word.moire-word { overflow: visible; white-space: nowrap; }
+.intro-word .mw-inner { padding-left: .12em; }
+.mw-l.run, .mw-l.settle {
+  visibility: visible;
+  -webkit-mask-image: repeating-linear-gradient(90deg, #000 0 var(--l), transparent var(--l) var(--p1)), repeating-linear-gradient(72deg, #000 0 var(--l), transparent var(--l) var(--p2));
+  mask-image: repeating-linear-gradient(90deg, #000 0 var(--l), transparent var(--l) var(--p1)), repeating-linear-gradient(72deg, #000 0 var(--l), transparent var(--l) var(--p2));
+  -webkit-mask-composite: source-in; mask-composite: intersect;
+}
+.mw-l.run { animation: mwUnroll 1.15s cubic-bezier(.45, 0, .2, 1) forwards, mwMask2 .6s linear infinite; }
+.mw-l.run { text-shadow: 0 0 .25em color-mix(in srgb, var(--text) 35%, transparent); }
+/* À l'arrivée, les trames se resserrent jusqu'au plein */
+.mw-l.settle { animation: mwClose .38s ease-in forwards; }
+@keyframes mwMask2 { to { -webkit-mask-position: var(--p1) 0, calc(-1 * var(--p2)) 0; mask-position: var(--p1) 0, calc(-1 * var(--p2)) 0; } }
+@keyframes mwClose { from { --l: .075em; } to { --l: .19em; } }
+@property --l { syntax: '<length>'; inherits: true; initial-value: .075em; }
+.intro-box { gap: 0; }
+.intro-mark { margin-right: clamp(14px, 2vw, 28px); }
+.intro .mm-b { animation-duration: 3s; }
+/* Trames superposées (union) plus épaisses : le moirage se voit nettement pendant le déroulé */
+.moire-word { --l: .085em; --p1: .2em; --p2: .235em; }
+.mw-l.run, .mw-l.settle { -webkit-mask-composite: source-over; mask-composite: add; }
+@keyframes mwClose { from { --l: .085em; } to { --l: .24em; } }
+@property --l { syntax: '<length>'; inherits: true; initial-value: .085em; }
+/* Neutralise les anciennes règles de l'intro (lettres en fondu) qui masquaient le déroulé */
+.intro-word.moire-word span { opacity: 1; filter: none; background: none; -webkit-background-clip: border-box; background-clip: border-box; color: inherit; }
+.intro-word.moire-word .mw-inner, .intro-word.moire-word .mw-l.done { animation: none; }
+.intro-word.moire-word .mw-l { display: inline-block; }

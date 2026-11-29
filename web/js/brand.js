@@ -26,16 +26,19 @@ export function brandMark(cls = 'brand-mark') {
 }
 
 // Lettres qui sortent une à une de derrière la précédente (la première de derrière le cercle)
-export function brandWord(cls = 'brand-text', delay = 0.3) {
+export function brandWord(cls = 'brand-text', delay = 0.3, { grow = false } = {}) {
   const w = document.createElement('span');
   w.className = cls + ' moire-word';
   w.setAttribute('aria-label', 'Moire');
+  const inner = document.createElement('span');
+  inner.className = 'mw-inner';
+  w.append(inner);
   const letters = [...NAME].map((ch, i) => {
     const s = document.createElement('span');
     s.className = 'mw-l';
     s.textContent = ch;
     s.style.zIndex = String(10 - i);
-    w.append(s);
+    inner.append(s);
     return s;
   });
   const reduced = !state.settings.animations || matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -43,7 +46,16 @@ export function brandWord(cls = 'brand-text', delay = 0.3) {
     letters.forEach((s) => s.classList.add('done'));
     return w;
   }
+  const STEP = 0.34;
+  const DUR = 1.15;
   requestAnimationFrame(() => {
+    // Intro : le mot part d'une largeur nulle -> le logo est d'abord centré, puis glisse à gauche
+    if (grow) {
+      const full = inner.getBoundingClientRect().width;
+      w.style.width = '0px';
+      w.style.transition = `width ${(letters.length - 1) * STEP + DUR}s cubic-bezier(.45, 0, .2, 1) ${delay}s`;
+      requestAnimationFrame(() => (w.style.width = full + 'px'));
+    }
     letters.forEach((s, i) => {
       s.style.setProperty('--from', -(s.offsetWidth + (i === 0 ? 14 : 0)) + 'px');
       setTimeout(() => {
@@ -51,10 +63,14 @@ export function brandWord(cls = 'brand-text', delay = 0.3) {
         s.addEventListener('animationend', (e) => {
           if (e.animationName === 'mwUnroll') {
             s.classList.remove('run');
-            s.classList.add('done');
+            s.classList.add('settle');
+            setTimeout(() => {
+              s.classList.remove('settle');
+              s.classList.add('done');
+            }, 380);
           }
         });
-      }, (delay + i * 0.32) * 1000);
+      }, (delay + i * STEP) * 1000);
     });
   });
   return w;
@@ -71,7 +87,7 @@ export function playIntro() {
 <div class="intro-cap intro-bl">/// Moire</div><div class="intro-cap intro-br">+ streaming</div>`;
     const box = document.createElement('div');
     box.className = 'intro-box';
-    box.append(brandMark('intro-mark'), brandWord('intro-word', 0.45));
+    box.append(brandMark('intro-mark'), brandWord('intro-word', 0.95, { grow: true }));
     ov.append(box);
     document.body.append(ov);
     let done = false;
@@ -86,7 +102,7 @@ export function playIntro() {
     };
     addEventListener('keydown', end, true);
     addEventListener('pointerdown', end, true);
-    setTimeout(end, 3200);
+    setTimeout(end, 4200);
   });
 }
 
