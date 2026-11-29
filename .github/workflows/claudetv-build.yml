@@ -49,8 +49,21 @@ jobs:
       - name: Prepare local.properties
         env:
           TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          MOIRE_SUPABASE_URL: ${{ secrets.MOIRE_SUPABASE_URL }}
+          MOIRE_SUPABASE_ANON_KEY: ${{ secrets.MOIRE_SUPABASE_ANON_KEY }}
         run: |
           : > local.properties
+          # Moire Sync : serveur privé de l'utilisateur (même que l'appli téléphone).
+          if [ -n "$MOIRE_SUPABASE_URL" ] && [ -n "$MOIRE_SUPABASE_ANON_KEY" ]; then
+            {
+              echo "NUVIO_SUPABASE_URL=$MOIRE_SUPABASE_URL"
+              echo "NUVIO_SUPABASE_ANON_KEY=$MOIRE_SUPABASE_ANON_KEY"
+              echo "TV_LOGIN_WEB_BASE_URL=https://sijocha.github.io/ClaudeTV/compte/"
+              echo "DEVICE_LOGIN_WEB_BASE_URL=https://sijocha.github.io/ClaudeTV/compte/"
+            } >> local.properties
+          else
+            echo "::warning::MOIRE_SUPABASE_URL / MOIRE_SUPABASE_ANON_KEY secrets are missing: account login will not work."
+          fi
           if [ -n "$TMDB_API_KEY" ]; then
             echo "TMDB_API_KEY=$TMDB_API_KEY" >> local.properties
           else
@@ -106,4 +119,4 @@ jobs:
         run: |
           tag="${INPUT_TAG:-$GITHUB_REF_NAME}"
           gh release create "$tag" out/*.apk --target "$GITHUB_SHA" \
-            --title "ClaudeTV $tag" --notes "Build $tag (${GITHUB_SHA::7})."
+            --title "Moire TV $tag" --notes "Build $tag (${GITHUB_SHA::7})."

@@ -65,7 +65,7 @@
       document.getElementById(info).textContent = found.rel.tag_name + ' · ' + found.asset.name + ' · ' + Math.round(found.asset.size / 1048576) + ' Mo';
     };
     // Les Firestick récentes sont en arm64, les plus anciennes en armeabi-v7a : l'APK universel passe partout.
-    set('tvBtn', 'tvInfo', pick('v', ['universal', 'armeabi-v7a', 'arm64']));
+    set('tvBtn', 'tvInfo', pick('v', ['armeabi-v7a', 'universal', 'arm64']));
     set('mobileBtn', 'mobileInfo', pick('m', ['arm64', 'universal']));
   } catch (_) { /* les liens vers la page des versions restent */ }
 })();

@@ -8,6 +8,11 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;700&family=Space+Grotesk:wght@400;500;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="../moire-site.css">
+<style>
+  .tvcode { font: 600 34px var(--mono); letter-spacing: .28em; text-align: center; padding: 18px 0; margin: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .kv { display: grid; grid-template-columns: 110px 1fr; gap: 10px 12px; margin: 0 0 14px; font-size: 15px; }
+  .kv dt { color: var(--muted); } .kv dd { margin: 0; overflow-wrap: anywhere; }
+</style>
 </head>
 <body>
 <main class="shell">
@@ -23,6 +28,39 @@
 
   <p id="setup" class="note warn" hidden>Le site n'est pas encore relié au serveur Moire Sync : il manque l'adresse et la clé publique dans <code>moire-config.js</code>.</p>
 
+  <!-- Lier une TV (QR code ou code court affiché par l'appli TV) -->
+  <section id="link" class="card" hidden>
+    <h1>Lier un appareil</h1>
+    <p class="muted">Connecte ta TV à ton compte Moire. Valide seulement si ce code est celui affiché sur l'écran.</p>
+    <div class="tvcode" id="linkCode"></div>
+    <dl class="kv" id="linkInfo" hidden>
+      <dt>Appareil</dt><dd id="linkDevice"></dd>
+      <dt>Type</dt><dd id="linkType"></dd>
+      <dt>Compte</dt><dd id="linkAccount"></dd>
+    </dl>
+    <form id="linkForm">
+      <label>E-mail<input type="email" name="email" autocomplete="email" required></label>
+      <label>Mot de passe<input type="password" name="password" autocomplete="current-password" required></label>
+      <button class="btn primary big" type="submit">Lier cet appareil</button>
+    </form>
+    <div id="linkDone" hidden>
+      <h2>Appareil lié</h2>
+      <p class="muted"><span id="linkDoneName">La TV</span> termine la connexion toute seule. Tu peux y retourner.</p>
+    </div>
+    <div class="row">
+      <button class="btn ghost" id="linkCancel" type="button">Annuler</button>
+      <button class="btn ghost" id="linkOther" type="button">Saisir un autre code</button>
+    </div>
+  </section>
+  <!-- Saisie du code court -->
+  <section id="entercode" class="card" hidden>
+    <h1>Lier un appareil</h1>
+    <p class="muted">Saisis le code affiché sur ta TV.</p>
+    <form id="codeForm">
+      <label>Code<input name="code" autocomplete="off" autocapitalize="characters" placeholder="ABC-DEF" required style="font-family:var(--mono);letter-spacing:.2em;text-transform:uppercase"></label>
+      <button class="btn primary" type="submit">Continuer</button>
+    </form>
+  </section>
   <!-- Connexion -->
   <section id="signin" class="card" hidden>
     <h1>Connexion</h1>
@@ -59,6 +97,11 @@
     </div>
 
     <div class="card">
+      <h2>Lier une TV</h2>
+      <p class="muted small">Ouvre Moire sur ta TV, puis scanne le QR code ou saisis le code affiché.</p>
+      <button class="btn" id="enterCodeBtn" type="button">Saisir un code TV</button>
+    </div>
+    <div class="card">
       <h2>Profils</h2>
       <ul id="profiles" class="list"><li class="muted">Chargement…</li></ul>
       <p class="muted small">Les profils se créent et se modifient dans l'application.</p>
@@ -93,7 +136,7 @@
 <script>
 (function () {
   const $ = (id) => document.getElementById(id);
-  const show = (id) => ['signin', 'setpw', 'account'].forEach((s) => ($(s).hidden = s !== id));
+  const show = (id) => ['signin', 'setpw', 'account', 'link', 'entercode'].forEach((s) => ($(s).hidden = s !== id));
   const say = (text, bad) => { const m = $('msg'); m.textContent = text; m.hidden = !text; m.classList.toggle('warn', !!bad); };
 
   const cfg = window.MOIRE_CONFIG || {};
@@ -106,8 +149,32 @@
   const hashType = new URLSearchParams(location.hash.slice(1)).get('type');
   let mustSetPassword = hashType === 'invite' || hashType === 'recovery';
 
+  // Code court venu du QR code de la TV (?code=ABC-DEF) ou saisi à la main.
+  const normCode = (v) => { const c = String(v || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); return c.length === 6 ? c.slice(0, 3) + '-' + c.slice(3) : c; };
+  let linkCode = normCode(new URLSearchParams(location.search).get('code'));
+  let enterCode = false;
+  async function renderLink(session) {
+    show('link');
+    $('linkCode').textContent = linkCode;
+    $('linkForm').hidden = false;
+    $('linkDone').hidden = true;
+    $('linkInfo').hidden = true;
+    if (session) {
+      $('linkForm').email.value = session.user.email || '';
+      const { data } = await sb.rpc('device_login_info', { p_user_code: linkCode });
+      const info = data && data[0];
+      if (!info) { say('Ce code n’existe pas. Vérifie celui affiché sur la TV.', true); return; }
+      if (info.status !== 'pending') { say(info.status === 'expired' ? 'Ce code a expiré. Actualise le QR code sur la TV.' : 'Ce code a déjà été utilisé.', true); return; }
+      $('linkDevice').textContent = info.device_name || 'TV';
+      $('linkType').textContent = (info.device_type || 'tv').toUpperCase();
+      $('linkAccount').textContent = session.user.email || '';
+      $('linkInfo').hidden = false;
+    }
+  }
   async function render() {
     const { data: { session } } = await sb.auth.getSession();
+    if (linkCode && !mustSetPassword) { renderLink(session); return; }
+    if (enterCode) { show('entercode'); return; }
     if (!session) { show('signin'); return; }
     if (mustSetPassword) { show('setpw'); return; }
     show('account');
@@ -201,6 +268,41 @@
 
   sb.auth.onAuthStateChange((event) => {
     if (event === 'PASSWORD_RECOVERY') { mustSetPassword = true; render(); }
+  });
+  // Session à part pour la TV : la TV reçoit sa propre connexion, celle du navigateur ne bouge pas.
+  $('linkForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const f = new FormData(e.target);
+    say('Liaison en cours…');
+    const tv = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseAnonKey, {
+      auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'moire-tv-link' },
+    });
+    const { data: auth, error } = await tv.auth.signInWithPassword({ email: f.get('email'), password: f.get('password') });
+    if (error || !auth.session) { say('E-mail ou mot de passe incorrect.', true); return; }
+    const s2 = auth.session;
+    const { data: ok, error: err2 } = await tv.rpc('approve_device_login', {
+      p_user_code: linkCode, p_access_token: s2.access_token, p_refresh_token: s2.refresh_token, p_expires_in: s2.expires_in || 3600,
+    });
+    if (err2 || !ok) { say('Ce code a expiré ou a déjà servi. Actualise le QR code sur la TV.', true); return; }
+    say('');
+    $('linkForm').hidden = true;
+    $('linkDoneName').textContent = $('linkDevice').textContent || 'La TV';
+    $('linkDone').hidden = false;
+  });
+  $('linkCancel').addEventListener('click', async () => {
+    const { data: { session } } = await sb.auth.getSession();
+    if (session && linkCode) await sb.rpc('cancel_device_login', { p_user_code: linkCode });
+    linkCode = ''; history.replaceState(null, '', location.pathname); say(''); render();
+  });
+  $('linkOther').addEventListener('click', () => { linkCode = ''; enterCode = true; history.replaceState(null, '', location.pathname); say(''); render(); });
+  $('enterCodeBtn').addEventListener('click', () => { enterCode = true; render(); });
+  $('codeForm').addEventListener('submit', (e) => {
+    e.preventDefault();
+    linkCode = normCode(new FormData(e.target).get('code'));
+    if (linkCode.length !== 7) { say('Le code fait 6 caractères, par exemple ABC-DEF.', true); return; }
+    enterCode = false; say('');
+    history.replaceState(null, '', location.pathname + '?code=' + linkCode);
+    render();
   });
   render();
 })();

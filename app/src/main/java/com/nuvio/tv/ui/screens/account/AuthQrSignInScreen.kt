@@ -96,7 +96,9 @@ fun AuthQrSignInScreen(
     val fullAccount = uiState.authState as? AuthState.FullAccount
     val isSignedIn = fullAccount != null
     val isOnboardingMode = onContinue != null
-    val useEmailLogin = viewModel.usesEmailPasswordLogin
+    val canSwitchLoginMode = viewModel.canUseEmailPasswordLogin && !viewModel.usesEmailPasswordLogin
+    var emailModeSelected by rememberSaveable { mutableStateOf(false) }
+    val useEmailLogin = viewModel.usesEmailPasswordLogin || (canSwitchLoginMode && emailModeSelected)
     val useQrLogin = !useEmailLogin
     val isApproved = remember(uiState.qrLoginStatus) {
         uiState.qrLoginStatus?.contains("approved", ignoreCase = true) == true
@@ -135,7 +137,11 @@ fun AuthQrSignInScreen(
         }
     }
 
-    LaunchedEffect(uiState.authState, isSignedIn, uiState.qrLoginCode, uiState.isLoading, uiState.error, exitRequested) {
+    LaunchedEffect(useQrLogin) {
+        if (!useQrLogin) viewModel.clearQrLoginSession()
+    }
+
+    LaunchedEffect(uiState.authState, isSignedIn, uiState.qrLoginCode, uiState.isLoading, uiState.error, exitRequested, useQrLogin) {
         if (
             useQrLogin &&
             !exitRequested &&
@@ -209,6 +215,11 @@ fun AuthQrSignInScreen(
                 isOnboardingMode = isOnboardingMode,
                 useEmailLogin = useEmailLogin,
                 onSignIn = viewModel::signIn,
+                onToggleLoginMode = if (canSwitchLoginMode && !isSignedIn) {
+                    { emailModeSelected = !emailModeSelected }
+                } else {
+                    null
+                },
                 onRefreshOrSignOut = {
                     if (isSignedIn) {
                         showSignOutConfirmation = true
@@ -322,6 +333,7 @@ private fun AuthQrLoginPane(
     isOnboardingMode: Boolean,
     useEmailLogin: Boolean,
     onSignIn: (String, String) -> Unit,
+    onToggleLoginMode: (() -> Unit)?,
     onRefreshOrSignOut: () -> Unit,
     onBackOrContinue: () -> Unit,
     initialFocusRequester: FocusRequester
@@ -433,6 +445,29 @@ private fun AuthQrLoginPane(
                 )
             }
         }
+        if (onToggleLoginMode != null) {
+            Spacer(modifier = Modifier.height(14.dp))
+            Button(
+                onClick = onToggleLoginMode,
+                colors = ButtonDefaults.colors(
+                    containerColor = Color.Transparent,
+                    focusedContainerColor = Color.White,
+                    contentColor = AuthTextSecondary,
+                    focusedContentColor = Color.Black
+                ),
+                border = ButtonDefaults.border(
+                    border = androidx.tv.material3.Border(
+                        border = androidx.compose.foundation.BorderStroke(1.dp, Color.Transparent),
+                        shape = RoundedCornerShape(16.dp)
+                    )
+                )
+            ) {
+                Text(
+                    if (useEmailLogin) stringResource(R.string.auth_moire_use_qr)
+                    else stringResource(R.string.auth_moire_use_email)
+                )
+            }
+        }
     }
 }
 
@@ -503,7 +538,6 @@ private fun AuthEmailLoginForm(
                 )
             }
         }
-        AuthTermsAcknowledgement()
         uiState.error?.takeIf { it.isNotBlank() }?.let { error ->
             StatusPill(
                 text = error,
@@ -553,7 +587,6 @@ private fun AuthQrCodeBlock(
     )
 
     Spacer(modifier = Modifier.height(12.dp))
-    AuthTermsAcknowledgement()
 
     val statusText = uiState.error ?: uiState.qrLoginStatus
     if (!statusText.isNullOrBlank()) {
@@ -833,20 +866,29 @@ private fun Modifier.authGradientBackground(): Modifier = drawWithCache {
     )
     val brush = Brush.linearGradient(
         colorStops = arrayOf(
-            0f to Color(0xFF21113B),
-            0.14f to Color(0xFF21113B),
-            0.26f to Color(0xFF1A0E2F),
-            0.36f to Color(0xFF130A23),
-            0.48f to Color(0xFF0A060F),
-            0.60f to Color(0xFF050408),
-            0.70f to Color.Black,
+            0f to Color(0xFF1C1C1E),
+            0.30f to Color(0xFF121213),
+            0.62f to Color(0xFF080808),
             1f to Color.Black
         ),
         start = start,
         end = end
     )
+    // Moire : deux réseaux d'anneaux concentriques décalés, comme le logo, très discrets.
+    val ringColor = Color.White.copy(alpha = 0.035f)
+    val ringCenterA = Offset(size.width * 0.20f, size.height * 0.50f)
+    val ringCenterB = Offset(size.width * 0.20f + 26f, size.height * 0.50f + 16f)
+    val ringStep = 22f
+    val ringStroke = androidx.compose.ui.graphics.drawscope.Stroke(width = 2f)
+    val maxRadius = size.height * 0.62f
     onDrawBehind {
         drawRect(brush = brush)
+        var r = ringStep
+        while (r < maxRadius) {
+            drawCircle(color = ringColor, radius = r, center = ringCenterA, style = ringStroke)
+            drawCircle(color = ringColor, radius = r, center = ringCenterB, style = ringStroke)
+            r += ringStep
+        }
     }
 }
 

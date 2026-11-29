@@ -62,7 +62,7 @@ private const val AUTH_ENDPOINT_REFRESH = "/auth/v1/token?grant_type=refresh_tok
 private const val AUTH_ENDPOINT_START_DEVICE_LOGIN = "/rest/v1/rpc/start_device_login_session"
 private const val AUTH_ENDPOINT_START_TV_LOGIN = "/rest/v1/rpc/start_tv_login_session"
 private const val AUTH_ENDPOINT_POLL_TV_LOGIN = "/rest/v1/rpc/poll_tv_login_session"
-private const val AUTH_ENDPOINT_EXCHANGE_TV_LOGIN = "/functions/v1/tv-logins-exchange"
+private const val AUTH_ENDPOINT_EXCHANGE_TV_LOGIN = "/rest/v1/rpc/exchange_device_login"
 private val tvLoginRequestCounter = AtomicLong(0L)
 private val authJsonMediaType = "application/json".toMediaType()
 
@@ -729,9 +729,10 @@ class AuthManager @Inject constructor(
         val startedAtMs = SystemClock.elapsedRealtime()
         val trace = qrTrace(traceId)
         return try {
+            // Moire Sync : l'échange se fait par une fonction SQL (pas de fonction Edge).
             val payload = buildJsonObject {
-                put("code", code)
-                put("device_nonce", deviceNonce)
+                put("p_code", code)
+                put("p_device_nonce", deviceNonce)
             }.toString()
             val url = supabaseUrl(AUTH_ENDPOINT_EXCHANGE_TV_LOGIN)
             Log.d(TAG, "$trace exchangeTvLoginSession request url=${url.urlForLog()} code=${code.rawForLog()} nonce=${deviceNonce.rawForLog()} payloadBytes=${payload.length}")

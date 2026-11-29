@@ -100,6 +100,10 @@ class AccountViewModel @Inject constructor(
     val usesEmailPasswordLogin: Boolean
         get() = serverConfiguration.isCustom && serverConfiguration.capabilities.emailPasswordAuth
 
+    /** Moire : la connexion par e-mail est proposée à côté du QR code. */
+    val canUseEmailPasswordLogin: Boolean
+        get() = serverConfiguration.capabilities.emailPasswordAuth
+
     init {
         observeAuthState()
         observeProfileNames()
