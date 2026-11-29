@@ -1,7 +1,7 @@
 // Accueil (et pages Films / Séries) : header défilant + rangées de catalogues.
 import { state, allCatalogs, continueWatching, enabledAddons, toggleLibrary } from '../store.js';
 import { fetchCatalog, fetchMeta, backdropOf, logoOf } from '../stremio.js';
-import { h, icon, row, card, skeletonRow, detailPath, trailerLayer, ytCommand, toast, emptyState, setFocusHandler } from '../ui.js';
+import { h, icon, row, card, skeletonRow, detailPath, trailerLayer, ytCommand, toast, emptyState, setFocusHandler, isMobile } from '../ui.js';
 import { getTrailer, getLocalInfo } from '../trailers.js';
 
 const TYPE_LABEL = { movie: 'Films', series: 'Séries', anime: 'Anime', tv: 'TV', channel: 'Chaînes' };
@@ -28,7 +28,7 @@ export function renderHome(root, { type } = {}) {
   }
 
   // Header
-  const backdropMode = state.settings.previewMode === 'backdrop';
+  const backdropMode = state.settings.previewMode === 'backdrop' && !isMobile();
   const showHero = state.settings.hero || backdropMode;
   const heroSlot = h('div', { class: 'hero-slot' });
   if (backdropMode) page.classList.add('mode-backdrop');
@@ -85,13 +85,13 @@ export function renderHome(root, { type } = {}) {
 // Header façon Netflix : fond, logo, résumé, bande-annonce en fond, rotation automatique.
 // En mode « fond plein écran », il suit aussi la tuile sélectionnée au clavier / à la manette.
 function hero(slot, pool) {
-  const backdropMode = state.settings.previewMode === 'backdrop';
+  const backdropMode = state.settings.previewMode === 'backdrop' && !isMobile();
   let idx = 0;
   let timer = null;
   let trailerTimer = null;
   let token = 0;
   let controlled = false; // l'utilisateur a pris la main : plus de rotation automatique
-  let muted = state.settings.trailerMuted;
+  let muted = state.settings.trailerMuted || isMobile(); // sur téléphone, le son auto est bloqué
   const items = pool.slice(0, 8);
 
   const el = h('section', { class: 'hero' + (backdropMode ? ' hero-backdrop' : '') });
@@ -106,7 +106,7 @@ function hero(slot, pool) {
 
   async function show(meta, focused) {
     const my = ++token;
-    muted = state.settings.trailerMuted; // chaque extrait repart avec le son réglé
+    muted = state.settings.trailerMuted || isMobile(); // chaque extrait repart avec le son réglé
     clearTimeout(timer);
     clearTimeout(trailerTimer);
     const bg = h('div', { class: 'hero-bg' }, h('img', { src: backdropOf(meta), alt: '' }));

@@ -60,6 +60,7 @@ function applyTheme() {
   r.setProperty('--title-font', (FONTS[s.titleFont] || FONTS.modern).css);
   r.setProperty('--card-w', CARD_W[s.cardSize] + 'px');
   document.body.dataset.nav = s.nav;
+  document.body.classList.toggle('mobile', matchMedia('(max-width: 760px), (pointer: coarse) and (max-width: 1024px)').matches);
   document.body.classList.toggle('light', s.theme === 'light' || !!t.light);
   document.body.classList.toggle('flat', !!t.flat);
   document.body.classList.toggle('techno', !!t.techno);
@@ -137,6 +138,8 @@ function renderNav() {
 }
 
 window.addEventListener('scroll', () => document.body.classList.toggle('scrolled', window.scrollY > 30), { passive: true });
+// Bascule téléphone <-> ordinateur (rotation, redimensionnement) : on réapplique la mise en page
+matchMedia('(max-width: 760px), (pointer: coarse) and (max-width: 1024px)').addEventListener('change', () => { applyTheme(); route(); });
 
 // --- Routeur ---
 function currentPath() {

@@ -1080,3 +1080,158 @@ body.techno .btn:not(.primary) { border: 0; }
 .intro-word.moire-word span { opacity: 1; filter: none; background: none; -webkit-background-clip: border-box; background-clip: border-box; color: inherit; }
 .intro-word.moire-word .mw-inner, .intro-word.moire-word .mw-l.done { animation: none; }
 .intro-word.moire-word .mw-l { display: inline-block; }
+
+/* =====================================================================
+   Téléphone (webapp installée sur Android)
+   ===================================================================== */
+html, body { overflow-x: hidden; }
+#view { overflow-x: clip; }
+@media (hover: none) {
+  body:not(.no-anim) .card:hover { transform: none; }
+  .card:hover .card-img { box-shadow: 0 6px 18px rgba(0,0,0,.35) !important; }
+  .track-wrap:hover .arrow { opacity: 0; }
+  .arrow { display: none; }
+}
+body.mobile {
+  --pad: 16px;
+  --nav-h: 56px;
+  --tab-h: calc(62px + env(safe-area-inset-bottom, 0px));
+  --card-w: 112px;
+  font-size: 15px;
+  -webkit-tap-highlight-color: transparent;
+}
+/* Barre d'onglets en bas, quelle que soit la position choisie sur ordinateur */
+body.mobile .nav, body.mobile[data-nav] .nav {
+  position: fixed; left: 0; right: 0; top: auto; bottom: 0; width: auto; height: var(--tab-h); transform: none;
+  padding: 0 6px env(safe-area-inset-bottom, 0px); border-radius: 0; flex-direction: row; align-items: center; justify-content: center; gap: 0;
+  background: color-mix(in srgb, var(--bg) 92%, transparent); backdrop-filter: blur(18px); border: 0; border-top: 1px solid color-mix(in srgb, var(--text) 10%, transparent); box-shadow: none;
+}
+body.mobile .nav-links, body.mobile[data-nav] .nav-links { position: relative; left: auto; transform: none; display: flex; flex-direction: row; width: 100%; justify-content: space-around; gap: 0; margin: 0; }
+body.mobile .nav-link, body.mobile[data-nav] .nav-link {
+  flex: 1; flex-direction: column; gap: 3px; padding: 8px 2px; font-size: 10px !important; letter-spacing: .06em !important; border-radius: 12px; min-width: 0;
+}
+body.mobile .nav-link span { display: block !important; opacity: 1 !important; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+body.mobile .nav-link .icon { display: block !important; width: 22px; height: 22px; }
+body.mobile .nav-pill { border-radius: 12px !important; clip-path: none !important; }
+body.mobile .nav-pill::after { bottom: 3px; }
+body.mobile .nav-links:focus-within .nav-pill { background: color-mix(in srgb, var(--text) 18%, transparent); }
+body.mobile .nav-link:focus, body.mobile .nav-link:focus .icon { color: var(--text) !important; }
+/* Logo en haut à gauche, flottant au-dessus du contenu */
+body.mobile .nav .brand {
+  position: fixed; top: calc(10px + env(safe-area-inset-top, 0px)); left: 14px; z-index: 60; padding: 6px 12px 6px 6px; gap: 8px;
+  border-radius: 999px; background: color-mix(in srgb, var(--bg) 55%, transparent); backdrop-filter: blur(12px);
+}
+body.mobile .brand .moire-mark { width: 30px; height: 30px; }
+body.mobile .brand .moire-word, body.mobile .brand-text { display: inline-flex !important; font-size: 17px; }
+body.mobile #view { margin-left: 0 !important; padding-bottom: calc(var(--tab-h) + 12px); }
+body.mobile #view .page-pad { padding: calc(64px + env(safe-area-inset-top, 0px)) var(--pad) 40px; }
+body.mobile .toast { bottom: calc(var(--tab-h) + 14px); }
+
+/* Accueil : en-tête qui défile, compact */
+body.mobile .hero { height: 74vh; min-height: 460px; max-height: 680px; }
+body.mobile .hero-slot:empty { height: 74vh; min-height: 460px; }
+body.mobile .hero-shade { background: linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 70%, transparent) 30%, transparent 62%), linear-gradient(to bottom, color-mix(in srgb, var(--bg) 55%, transparent), transparent 22%); }
+body.mobile .hero-content { left: var(--pad); right: var(--pad); width: auto; bottom: 46px; top: auto; height: auto; gap: 10px; align-items: flex-start; }
+body.mobile .hero-logo { max-height: 84px; max-width: 72vw; }
+body.mobile .hero-title, body.mobile.techno .hero-title { font-size: clamp(28px, 9vw, 40px); }
+body.mobile .hero-meta { font-size: 13px; gap: 8px; }
+body.mobile .hero-desc { font-size: 14.5px; line-height: 1.45; -webkit-line-clamp: 3; }
+body.mobile .hero-actions { gap: 8px; flex-wrap: nowrap; width: 100%; }
+body.mobile .hero-actions .btn, body.mobile.techno .hero-actions .btn { height: 42px; padding: 0 16px; font-size: 12px; flex: 1; justify-content: center; }
+body.mobile .hero-actions .round { width: 42px; height: 42px; flex: none; }
+body.mobile .hero-dots { bottom: 18px; }
+body.mobile.techno .dot { width: 14px; } body.mobile.techno .dot.active { width: 34px; }
+body.mobile .rows { margin-top: 0; gap: 24px; padding-top: 6px; }
+body.mobile .row-head { margin-bottom: 4px; }
+body.mobile .track { gap: 8px; padding-top: 8px; padding-bottom: 10px; scroll-snap-type: x mandatory; }
+body.mobile .card-landscape { width: calc(var(--card-w) * 2.1); }
+body.mobile .grid-poster { grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 14px 8px; }
+body.mobile .page-title, body.mobile.techno .page-title { font-size: 28px; margin-bottom: 16px; }
+
+/* Fiche */
+body.mobile .detail-top { min-height: 78vh; padding: 0 var(--pad) 28px; }
+body.mobile .detail-shade { background: linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 75%, transparent) 38%, transparent 70%); }
+body.mobile .detail-info { width: 100%; gap: 12px; }
+body.mobile .detail-logo { max-height: 90px; max-width: 75vw; }
+body.mobile .detail-title, body.mobile.techno .detail-title { font-size: clamp(28px, 9vw, 42px); }
+body.mobile .detail-desc { font-size: 15px; }
+body.mobile .detail-info .hero-actions { flex-wrap: wrap; }
+body.mobile .detail-info .hero-actions .btn { flex: 1 1 calc(50% - 8px); min-width: 0; height: 44px; font-size: 12px; padding: 0 12px; justify-content: center; }
+body.mobile .detail-info .hero-actions .btn.primary { flex-basis: 100%; }
+body.mobile .detail-body { padding: 0 var(--pad) 40px; }
+body.mobile .episodes { grid-template-columns: 1fr; gap: 6px; }
+body.mobile .episode { padding: 8px; gap: 10px; }
+body.mobile .ep-thumb { width: 120px; }
+body.mobile .ep-text p { -webkit-line-clamp: 2; font-size: 13px; }
+body.mobile .person { width: 92px; }
+body.mobile .person-photo { width: 76px; height: 76px; }
+body.mobile .facts { grid-template-columns: 1fr 1fr; }
+body.mobile .fact { padding: 10px 12px; }
+body.mobile .fact dd { font-size: 14px; }
+body.mobile .more-info .row { margin: 24px calc(-1 * var(--pad)) 0; }
+
+/* Sources */
+body.mobile .src-head { padding: calc(12px + env(safe-area-inset-top, 0px)) var(--pad) 10px; gap: 12px; }
+body.mobile .src-poster { width: 40px; }
+body.mobile .src-title h2 { font-size: 19px; }
+body.mobile .src-main { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
+body.mobile .src-addons { flex-direction: row; overflow-x: auto; border-right: 0; border-bottom: 1px solid var(--line); padding: 8px var(--pad); gap: 6px; scrollbar-width: none; }
+body.mobile .src-addon { flex: none; padding: 8px 12px; font-size: 13px; }
+body.mobile .src-addon img, body.mobile .src-addon-ico { width: 22px; height: 22px; }
+body.mobile .src-filters { padding: 10px var(--pad) 6px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+body.mobile .src-filters .chip { flex: none; }
+body.mobile .src-list { padding: 4px var(--pad) calc(30px + env(safe-area-inset-bottom, 0px)); gap: 18px; }
+body.mobile .src-item { grid-template-columns: 62px 1fr; gap: 12px; padding: 10px; }
+body.mobile .src-q { height: 54px; }
+body.mobile .src-q b, body.mobile.techno .src-q b { font-size: 15px; }
+body.mobile .src-name { font-size: 14px; }
+body.mobile .src-rest { font-size: 12px; -webkit-line-clamp: 1; }
+body.mobile .tag { height: 21px; font-size: 11px; padding: 0 7px; }
+body.mobile .src-play { display: none; }
+
+/* Lecteur */
+body.mobile .player-top { padding: calc(10px + env(safe-area-inset-top, 0px)) 12px 30px; gap: 8px; flex-wrap: wrap; }
+body.mobile .player-top .select { max-width: 46vw; height: 34px; font-size: 12px; }
+body.mobile .player-top .btn.small { height: 34px; padding: 0 10px; }
+
+/* Recherche, réglages */
+body.mobile .search-bar { height: 52px; padding: 0 14px; margin-bottom: 18px; }
+body.mobile .search-input { font-size: 17px; }
+body.mobile .settings-tabs { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin: 0 calc(-1 * var(--pad)) 18px; padding: 0 var(--pad); }
+body.mobile .settings-tabs .chip { flex: none; }
+body.mobile .settings-section { padding: 14px; }
+body.mobile .field { flex-wrap: wrap; gap: 10px; }
+body.mobile .range input { width: 100%; }
+body.mobile .range { width: 100%; }
+body.mobile .segmented { width: 100%; }
+body.mobile .segmented button { flex: 1; }
+body.mobile .swatches { grid-template-columns: 1fr 1fr; }
+body.mobile .nav-choices { grid-template-columns: repeat(3, 1fr); }
+body.mobile .nav-choice span { font-size: 12px; }
+body.mobile .cat-item { flex-wrap: wrap; }
+body.mobile .cat-item .select { order: 5; flex: 1; }
+body.mobile .addon { flex-wrap: wrap; }
+body.mobile .addon-actions { width: 100%; justify-content: flex-end; }
+body.mobile .inline { flex-wrap: wrap; }
+body.mobile .input { min-width: 0; width: 100%; }
+
+/* Intro sur téléphone */
+@media (max-width: 760px) {
+  .intro-tc { display: none; }
+  .intro-cap { font-size: 10px; }
+  .intro-tl, .intro-bl { left: 20px; } .intro-tr, .intro-br { right: 20px; }
+  .intro::after { left: 20px; right: 20px; }
+  .intro-word { font-size: 13vw !important; }
+  .intro-mark { width: 22vw !important; height: 22vw !important; }
+}
+/* Corrections téléphone : le flou de la barre crée un repère pour le logo fixe -> fond plein */
+body.mobile .nav, body.mobile[data-nav] .nav { backdrop-filter: none !important; background: color-mix(in srgb, var(--bg) 96%, #000) !important; }
+body.mobile .nav .brand { backdrop-filter: none; background: color-mix(in srgb, var(--bg) 70%, transparent); }
+body.mobile .src-main { grid-template-columns: minmax(0, 1fr); }
+body.mobile .src-content, body.mobile .src-list, body.mobile .src-item, body.mobile .src-body { min-width: 0; }
+body.mobile .src-name { word-break: break-all; }
+body.mobile .search .chip { display: none; }
+body.mobile .hero-mute { display: none !important; }
+body.mobile .hero-actions .btn .icon { width: 16px; height: 16px; }
+body.mobile .hero-actions .btn { min-width: 0; }
+body.mobile .sources, body.mobile.techno .sources { background: var(--bg); z-index: 90; }

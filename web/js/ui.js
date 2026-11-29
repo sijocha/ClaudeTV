@@ -57,6 +57,11 @@ export function icon(name) {
   return svg;
 }
 
+// Téléphone / petit écran tactile : pas de mode TV, mise en page mobile
+export function isMobile() {
+  return matchMedia('(max-width: 760px), (pointer: coarse) and (max-width: 1024px)').matches;
+}
+
 export function go(path) {
   location.hash = '#' + path;
 }
@@ -241,7 +246,7 @@ export function setFocusHandler(fn) {
 
 function attachPreview(el, meta, style) {
   const start = () => {
-    if (state.settings.previewMode === 'backdrop' && focusHandler && el.closest('#view .home')) {
+    if (state.settings.previewMode === 'backdrop' && focusHandler && el.closest('#view .home') && !isMobile()) {
       clearTimeout(previewTimer);
       // Petit délai pour ne pas lancer une bande-annonce à chaque tuile survolée en défilant vite
       previewTimer = setTimeout(() => focusHandler && focusHandler(meta), 250);
