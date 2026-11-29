@@ -75,7 +75,19 @@ jobs:
           } >> local.properties
 
       - name: Build fullRelease APK
-        run: ./gradlew :androidApp:assembleFullRelease -Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore --stacktrace
+        run: |
+          ARGS=":androidApp:assembleFullRelease -Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore --stacktrace"
+          # Le portail des plugins Gradle renvoie parfois un « plugin introuvable » passager :
+          # dans ce cas on relance une fois en forçant le rafraîchissement des dépendances.
+          set -o pipefail
+          if ! ./gradlew $ARGS 2>&1 | tee gradle.log; then
+            if grep -q "was not found in any of the following sources" gradle.log; then
+              echo "::warning::Plugin introuvable, nouvelle tentative avec --refresh-dependencies"
+              ./gradlew $ARGS --refresh-dependencies --no-configuration-cache
+            else
+              exit 1
+            fi
+          fi
 
       - name: Collect APKs
         run: |
