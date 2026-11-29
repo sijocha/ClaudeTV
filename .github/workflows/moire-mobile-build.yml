@@ -2,7 +2,8 @@ name: Build Moire Mobile
 
 # Branch "mobile" of this repo = Moire phone app, based on Nuvio Mobile (cmp-rewrite).
 # - Every push on mobile -> signed arm64 APK as a workflow artifact (Actions tab).
-# - Manual run with release_tag (e.g. m0.1.0) -> also published as a GitHub Release.
+# - Every successful build is published as GitHub Release m<version> (APKs replaced on rebuild).
+# - Manual run with release_tag (e.g. m0.1.0) -> published under that tag instead.
 # Uses the same secrets as the TV build: CLAUDETV_KEYSTORE_BASE64, CLAUDETV_KEYSTORE_PASSWORD, TMDB_API_KEY.
 
 on:
@@ -113,10 +114,21 @@ jobs:
           retention-days: 14
 
       - name: Publish release
-        if: inputs.release_tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
           INPUT_TAG: ${{ inputs.release_tag }}
         run: |
-          gh release create "$INPUT_TAG" out/*.apk --target "$GITHUB_SHA" \
-            --title "Moire Mobile $INPUT_TAG" --notes "Build ${GITHUB_SHA::7}" 
+          # Tag choisi à la main, sinon « m » + la version de l'appli (Version.xcconfig).
+          # Si la release existe déjà, ses APK sont remplacés : la page Télécharger
+          # propose ainsi toujours le dernier build réussi.
+          TAG="$INPUT_TAG"
+          if [ -z "$TAG" ]; then
+            TAG="m$(grep -E '^MARKETING_VERSION' iosApp/Configuration/Version.xcconfig | cut -d= -f2 | tr -d ' ')"
+          fi
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" out/*.apk --clobber
+            gh release edit "$TAG" --notes "Build ${GITHUB_SHA::7} (${GITHUB_REF_NAME})"
+          else
+            gh release create "$TAG" out/*.apk --target "$GITHUB_SHA" \
+              --title "Moire Mobile $TAG" --notes "Build ${GITHUB_SHA::7} (${GITHUB_REF_NAME})"
+          fi
