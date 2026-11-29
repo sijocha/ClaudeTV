@@ -26,6 +26,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
+import com.nuvio.app.core.ui.Skin
+import com.nuvio.app.core.ui.SkinStyle
+import com.nuvio.app.features.home.components.MoireFlixHomeTopBar
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -906,8 +910,12 @@ fun HomeScreen(
     val collectionsMap = remember(visibleCollections) {
         visibleCollections.associateBy { "collection_${it.id}" }
     }
-    val sectionsMap = remember(homeUiState.sections) {
-        homeUiState.sections.associateBy(HomeCatalogSection::key)
+    // MoireFlix : filtre « Séries » / « Films » de la barre du haut.
+    var homeTypeFilter by remember { mutableStateOf<String?>(null) }
+    val sectionsMap = remember(homeUiState.sections, homeTypeFilter) {
+        homeUiState.sections
+            .filter { section -> homeTypeFilter == null || section.target.contentType == homeTypeFilter }
+            .associateBy(HomeCatalogSection::key)
     }
     val enabledHomeItems = remember(homeSettingsUiState.items) {
         homeSettingsUiState.items.filter { it.enabled }
@@ -1044,7 +1052,10 @@ fun HomeScreen(
                             )
 
                             homeUiState.heroItems.isNotEmpty() -> HomeHeroSection(
-                                items = pinnedHeroItem?.let { pinned -> listOf(pinned) } ?: homeHeroState.items,
+                                items = pinnedHeroItem?.let { pinned -> listOf(pinned) }
+                                    ?: homeHeroState.items
+                                        .filter { homeTypeFilter == null || it.type == homeTypeFilter }
+                                        .ifEmpty { homeHeroState.items },
                                 modifier = Modifier,
                                 viewportHeight = maxHeight,
                                 mobileBelowSectionHeightHint = mobileHeroBelowSectionHeightHint,
@@ -1277,6 +1288,17 @@ fun HomeScreen(
                 }
                 homeListContent()
             }
+        }
+
+        if (Skin.style == SkinStyle.MOIREFLIX && showHeroSlot && maxWidth < 600.dp) {
+            MoireFlixHomeTopBar(
+                selectedType = homeTypeFilter,
+                onTypeSelected = { type ->
+                    homeTypeFilter = type
+                    pinnedHeroItem = null
+                },
+                modifier = Modifier.align(Alignment.TopCenter),
+            )
         }
     }
 }

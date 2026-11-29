@@ -2618,7 +2618,7 @@
     <string name="settings_licenses_attributions_moire_title">Moire</string>
     <string name="settings_licenses_attributions_moire_body">Moire source code and license terms are available in our GitHub repository.</string>
     <string name="moire_intro_loading">Loading catalogs…</string>
-    <string name="settings_home_header_section">Header & trailers</string>
+    <string name="settings_home_header_section">Header &amp; trailers</string>
     <string name="settings_home_header_fixed">Fixed header</string>
     <string name="settings_home_header_fixed_sub">The header stays at the top of the screen and rows scroll underneath.</string>
     <string name="settings_home_header_trailers">Autoplay trailers</string>
@@ -2631,4 +2631,6 @@
     <string name="settings_home_header_rotation_sub">How long a title stays in the header when it has no trailer.</string>
     <string name="home_header_seconds">%1$s s</string>
     <string name="home_header_more_info">More info</string>
+    <string name="home_filter_series">TV Shows</string>
+    <string name="home_filter_movies">Movies</string>
 </resources>

@@ -36,6 +36,7 @@ import com.nuvio.app.core.ui.Skin
 import com.nuvio.app.core.ui.SkinStyle
 import com.nuvio.app.core.ui.SouffleItem
 import com.nuvio.app.core.ui.SouffleNavigationBar
+import com.nuvio.app.core.ui.NetflixNavigationBar
 import com.nuvio.app.features.profiles.NuvioProfile
 import com.nuvio.app.features.profiles.ProfileSwitcherTab
 import com.nuvio.app.features.settings.NavBarStyle
@@ -211,6 +212,13 @@ internal fun MainTabsDestination(
                                 SouffleItem(stringResource(Res.string.compose_nav_library), MoireIcons.Library, selectedTab == AppScreenTab.Library) { onTabSelected(AppScreenTab.Library) },
                                 SouffleItem(stringResource(Res.string.compose_nav_profile), MoireIcons.Settings, selectedTab == AppScreenTab.Settings) { onTabSelected(AppScreenTab.Settings) },
                             ),
+                        )
+                    } else if (Skin.style == SkinStyle.MOIREFLIX) {
+                        // MoireFlix : barre du bas à la manière de Netflix.
+                        NetflixNavigationBar(
+                            modifier = Modifier.align(Alignment.BottomCenter),
+                            items = floatingNavigationItems,
+                            hazeState = navBarHazeState,
                         )
                     } else {
                         FloatingNavigationBar(
