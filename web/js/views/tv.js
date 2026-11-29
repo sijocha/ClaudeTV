@@ -1,7 +1,7 @@
 // Onglet TV : chaînes des addons de type « tv » (TvVoo…), avec choix des chaînes conservées
 import { state, setSetting } from '../store.js';
 import { fetchCatalog } from '../stremio.js';
-import { h, icon, go, detailPath, emptyState, toast } from '../ui.js';
+import { h, icon, go, detailPath, emptyState, toast, sheet } from '../ui.js';
 import { loader } from '../brand.js';
 
 // Liste des groupes de chaînes : un par catalogue, ou un par option de genre si le catalogue l'exige (pays, bouquet…)
@@ -55,7 +55,7 @@ export function renderTv(root, query = new URLSearchParams()) {
 
   const count = h('span', { class: 'muted small tv-count' });
   const search = h('input', { type: 'search', class: 'tv-search', placeholder: 'Filtrer les chaînes…', 'data-focus': '1', oninput: (e) => { filter = e.target.value.trim().toLowerCase(); drawAll(); } });
-  const editBtn = h('button', { class: 'btn', 'data-focus': '1', onclick: () => { edit = !edit; drawHead(); drawAll(); } });
+  const editBtn = h('button', { class: 'btn', 'data-focus': '1', onclick: () => { edit = !edit; drawHead(); drawAll(); if (edit) window.scrollTo({ top: 0, behavior: 'smooth' }); } });
   const bulk = (hide) => {
     const hidden = { ...(state.settings.tvHidden || {}) };
     groups.forEach((g) => (g.items || []).filter(match).forEach((m) => (hide ? (hidden[m.id] = 1) : delete hidden[m.id])));
@@ -64,7 +64,28 @@ export function renderTv(root, query = new URLSearchParams()) {
   };
   const tools = h('div', { class: 'tv-tools' });
   const head = h('div', { class: 'tv-head' }, h('div', {}, h('h1', { class: 'page-title' }, 'TV'), count), tools);
-  page.append(head, ...groups.map((g) => g.el));
+  const SORTS = [{ value: 'addon', label: 'Ordre de l’addon' }, { value: 'az', label: 'Ordre alphabétique (A–Z)' }, { value: 'za', label: 'Ordre alphabétique (Z–A)' }];
+  const sortBtn = h('button', { class: 'btn ghost', 'data-focus': '1', onclick: () => sheet({ title: 'Trier les chaînes', options: SORTS, value: state.settings.tvSort || 'addon', onPick: (v) => { setSetting('tvSort', v); drawAll(); } }) }, icon('list'), ' Trier');
+  const viewBtn = h('button', { class: 'btn ghost', 'data-focus': '1', onclick: () => displaySheet() }, icon('gear'), ' Affichage');
+  const bottom = h('div', { class: 'tv-bottom' }, editBtn, sortBtn, viewBtn);
+  page.append(head, ...groups.map((g) => g.el), bottom);
+  const applyLook = () => {
+    page.classList.toggle('tv-nolabels', state.settings.tvLabels === false);
+    page.classList.toggle('tv-big', !!state.settings.tvBig);
+    page.classList.toggle('tv-plain', !!state.settings.tvPlain);
+  };
+  applyLook();
+  function displaySheet() {
+    const line = (key, label, hint, invert) => {
+      const input = h('input', { type: 'checkbox', checked: invert ? state.settings[key] === false : !!state.settings[key], onchange: (e) => { setSetting(key, invert ? !e.target.checked : e.target.checked); applyLook(); } });
+      return h('label', { class: 'field switch-field', 'data-focus': '1', tabindex: '0', onkeydown: (e) => e.key === 'Enter' && input.click() },
+        h('div', { class: 'field-label' }, h('span', {}, label), hint ? h('small', { class: 'muted' }, hint) : null), h('span', { class: 'switch' }, input, h('i')));
+    };
+    sheet({ title: 'Affichage des chaînes', content: h('div', { class: 'tv-display' },
+      line('tvLabels', 'Logos seuls', 'Masque le nom sous chaque logo', true),
+      line('tvBig', 'Grands logos', 'Moins de chaînes par ligne, logos plus gros'),
+      line('tvPlain', 'Sans fond', 'Logo seul, sans carte derrière ; il s’éclaire comme un bouton à la sélection')) });
+  }
 
   function drawHead() {
     editBtn.replaceChildren(edit ? icon('check') : icon('list'), edit ? ' Terminé' : ' Choisir les chaînes');
@@ -73,7 +94,7 @@ export function renderTv(root, query = new URLSearchParams()) {
       edit ? search : null,
       edit ? h('button', { class: 'btn ghost', 'data-focus': '1', onclick: () => bulk(false) }, 'Tout garder') : null,
       edit ? h('button', { class: 'btn ghost', 'data-focus': '1', onclick: () => bulk(true) }, 'Tout retirer') : null,
-      editBtn,
+      edit ? h('button', { class: 'btn primary', 'data-focus': '1', onclick: () => { edit = false; drawHead(); drawAll(); } }, icon('check'), ' Terminé') : null,
     ].filter(Boolean));
     page.classList.toggle('editing', edit);
   }
@@ -116,7 +137,9 @@ export function renderTv(root, query = new URLSearchParams()) {
   function drawGroup(g) {
     const title = h('div', { class: 'row-head' }, h('h2', { class: 'row-title' }, g.name), h('span', { class: 'muted small tv-gcount' }));
     if (!g.items) return g.el.replaceChildren(title, loader('', 'inline'));
+    const srt = state.settings.tvSort || 'addon';
     const list = g.items.filter((m) => match(m) && (edit || !isChannelHidden(m.id)));
+    if (srt !== 'addon') list.sort((a, b) => (srt === 'az' ? 1 : -1) * (a.name || '').localeCompare(b.name || '', 'fr'));
     if (!list.length && !edit) return g.el.replaceChildren();
     g.el.replaceChildren(title, list.length ? h('div', { class: 'tv-grid' }, list.map((m) => tile(m, g))) : h('p', { class: 'muted small' }, 'Aucune chaîne'));
     drawGroupCount(g);

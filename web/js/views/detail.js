@@ -2,8 +2,8 @@
 // et sources en plein écran groupées par addon.
 import { state, enabledAddons, toggleLibrary } from '../store.js';
 import { fetchMeta, fetchStreams, backdropOf, logoOf, supports } from '../stremio.js';
-import { getTrailer, getTmdbExtras, resolveTmdbId } from '../trailers.js';
-import { h, icon, toast, trailerLayer, ytCommand, ytEmbedUrl, emptyState, row, go, closeOnBack, sheet } from '../ui.js';
+import { getTrailer, getTmdbExtras, resolveTmdbId, getCollection, getCompanyTitles } from '../trailers.js';
+import { h, icon, toast, trailerLayer, ytCommand, ytEmbedUrl, emptyState, row, go, closeOnBack, sheet, card } from '../ui.js';
 import { openPlayer } from './player.js';
 import { serverAvailable, torrentUrl } from '../server.js';
 import { loader } from '../brand.js';
@@ -35,7 +35,7 @@ export async function renderDetail(root, type, id, query) {
   const bg = h('div', { class: 'detail-bg' }, h('img', { src: backdropOf(meta), alt: '' }));
   const logo = logoOf(meta);
   const lib = !!state.library[meta.id];
-  const muteBtn = h('button', { class: 'round ghost', title: 'Son', 'data-focus': '1', hidden: true }, icon(muted ? 'volumeOff' : 'volumeOn'));
+  const muteBtn = h('button', { class: 'round ghost mute-btn', title: 'Son', 'data-focus': '1', hidden: true }, icon(muted ? 'volumeOff' : 'volumeOn'));
   const trailerBtn = h('button', { class: 'btn', 'data-focus': '1', hidden: true }, icon('movie'), 'Bande-annonce');
 
   const videos = (meta.videos || []).filter((v) => v.season !== undefined || v.episode !== undefined);
@@ -64,7 +64,7 @@ export async function renderDetail(root, type, id, query) {
   const yearEl = year ? h('b', {}, year) : null;
   const runEl = h('b', { hidden: !meta.runtime }, meta.runtime || '');
   const certEl = h('span', { class: 'cert', hidden: true });
-  const imdbEl = meta.imdbRating ? h('span', { class: 'imdb' }, 'IMDb ', h('b', {}, meta.imdbRating)) : null;
+  const imdbEl = h('span', { class: 'imdb', hidden: !meta.imdbRating }, 'IMDb ', h('b', {}, meta.imdbRating || ''));
   const metaLine = h('div', { class: 'detail-metarow' }, yearEl, runEl, certEl, imdbEl, h('span', { class: 'pill' }, meta.type === 'series' ? 'Série' : 'Film'));
   const genresLine = h('div', { class: 'detail-genres' }, (meta.genres || []).slice(0, 3).join(' • '));
   const crewLine = h('p', { class: 'detail-crew', hidden: true });
@@ -104,8 +104,7 @@ export async function renderDetail(root, type, id, query) {
       trailerBtn,
       h('button', { class: 'btn info-btn', 'data-focus': '1', onclick: () => scrollTo('.more-info') }, icon('info'), 'Plus d’infos'),
       libBtn,
-      muteBtn,
-      moreBtn
+      muteBtn
     ),
     metaLine,
     crewLine,
@@ -124,8 +123,17 @@ export async function renderDetail(root, type, id, query) {
   // Sections « Plus d'infos » : casting, recommandations, fiche technique
   const castSlot = h('section', { class: 'detail-section cast-section' });
   const recoSlot = h('div', { class: 'reco-slot' });
+  const vidSlot = h('section', { class: 'row vid-section' });
+  const sagaSlot = h('div', { class: 'saga-slot' });
   const factsSlot = h('section', { class: 'detail-section facts-section' });
-  body.append(h('div', { class: 'more-info' }, castSlot, recoSlot, factsSlot));
+  body.append(h('div', { class: 'more-info' }, castSlot, vidSlot, sagaSlot, recoSlot, factsSlot));
+  // Note IMDb absente de l'addon de métadonnées : on la demande à Cinemeta
+  if (!meta.imdbRating && /^tt\d+/.test(meta.id)) {
+    fetch(`https://v3-cinemeta.strem.io/meta/${meta.type}/${meta.id.split(':')[0]}.json`).then((r) => r.json()).then((d) => {
+      const v = d && d.meta && d.meta.imdbRating;
+      if (v) { imdbEl.querySelector('b').textContent = v; imdbEl.hidden = false; }
+    }).catch(() => {});
+  }
   drawCast(castSlot, (meta.cast || []).map((n) => ({ name: n })));
   drawFacts(factsSlot, meta, null);
 
@@ -142,14 +150,31 @@ export async function renderDetail(root, type, id, query) {
     if (x.certification) { certEl.textContent = x.certification; certEl.hidden = false; }
     const who = x.directors.length ? ['Réalisateur', x.directors] : x.creators.length ? ['Création', x.creators] : null;
     if (who) { crewLine.replaceChildren(h('span', { class: 'muted' }, who[0] + (who[1].length > 1 ? 's' : '') + ' : '), who[1].slice(0, 2).join(', ')); crewLine.hidden = false; }
-    const logos = (x.companies || []).filter((c) => c.logo);
-    if (logos.length) {
-      prodSlot.replaceChildren(h('h2', { class: 'section-title' }, 'Production'), h('div', { class: 'prod-logos' }, logos.map((c) => h('div', { class: 'prod-logo', title: c.name }, h('img', { src: c.logo, alt: c.name, loading: 'lazy' })))));
+    // Production : chaque société ouvre la liste de ses autres titres
+    const comps = (x.companies || []).slice(0, 6);
+    if (comps.length) {
+      prodSlot.replaceChildren(h('h2', { class: 'section-title' }, 'Production'), h('div', { class: 'prod-logos' }, comps.map((c) =>
+        h('a', { class: 'prod-logo' + (c.logo ? '' : ' text'), title: c.name, 'data-focus': '1', href: `#/company/${c.kind}/${c.id}?${c.net ? 'net=1&' : ''}name=${encodeURIComponent(c.name)}` },
+          c.logo ? h('img', { src: c.logo, alt: c.name, loading: 'lazy' }) : h('span', {}, c.name)))));
       prodSlot.hidden = false;
     }
     checkClamp();
     if (x.cast.length) drawCast(castSlot, x.cast);
-    if (x.recommendations.length) recoSlot.replaceChildren(row('Recommandés', x.recommendations, { style: 'poster' }));
+    // Bandes-annonces et extraits
+    if (x.videos && x.videos.length) {
+      vidSlot.replaceChildren(h('div', { class: 'row-head' }, h('h2', { class: 'row-title' }, 'Bandes-annonces et extraits')),
+        h('div', { class: 'track vid-track' }, x.videos.map((v) => h('button', { class: 'vid-card', 'data-focus': '1', onclick: () => trailerModal(v.key) },
+          h('div', { class: 'vid-thumb' }, h('img', { src: `https://i.ytimg.com/vi/${v.key}/hqdefault.jpg`, alt: '', loading: 'lazy' }), h('i', { class: 'vid-play' }, icon('play'))),
+          h('b', {}, v.name), h('small', { class: 'muted' }, [v.type === 'Trailer' ? 'Bande-annonce' : v.type === 'Teaser' ? 'Teaser' : 'Extrait', v.lang ? v.lang.toUpperCase() : null].filter(Boolean).join(' · '))))));
+    }
+    // Saga (Dune, Harry Potter…)
+    if (x.collection) {
+      getCollection(x.collection.id).then((c) => {
+        if (!c || c.parts.length < 2 || !document.body.contains(page)) return;
+        sagaSlot.replaceChildren(row(c.name, c.parts, { style: 'poster' }));
+      }).catch(() => {});
+    }
+    if (x.recommendations.length) recoSlot.replaceChildren(row('Similaires', x.recommendations, { style: 'poster' }));
     drawFacts(factsSlot, meta, x);
   });
 
@@ -492,3 +517,36 @@ export function trailerModal(ytId, sound = true) {
 }
 
 export { row, go };
+
+// Autres titres d'une société de production / d'une chaîne
+export function renderCompany(root, kind, id, query) {
+  const name = query.get('name') || 'Production';
+  const grid = h('div', { class: 'grid grid-poster discover-grid' });
+  const more = h('div', { class: 'discover-more' });
+  root.append(h('div', { class: 'page page-pad company' },
+    h('div', { class: 'page-head' }, h('h1', { class: 'page-title' }, name), h('button', { class: 'round ghost', 'data-focus': '1', 'aria-label': 'Retour', onclick: () => history.back() }, icon('left'))),
+    grid, more));
+  if (!state.settings.tmdbKey.trim()) {
+    grid.append(emptyState('Clé TMDB nécessaire', 'Ajoute ta clé TMDB dans Réglages › Accueil & menu pour voir les autres titres de cette production.'));
+    return;
+  }
+  let page = 1;
+  let busy = false;
+  let done = false;
+  const seen = new Set();
+  const load = async () => {
+    if (busy || done) return;
+    busy = true;
+    more.replaceChildren(loader('', 'inline'));
+    const list = await getCompanyTitles({ id, kind, net: query.get('net') === '1' }, page).catch(() => []);
+    busy = false;
+    more.replaceChildren();
+    const fresh = list.filter((m) => !seen.has(m.id));
+    fresh.forEach((m) => seen.add(m.id));
+    grid.append(...fresh.map((m) => card(m, 'poster', { caption: m.releaseInfo || ' ' })));
+    if (!fresh.length || page >= 10) done = true;
+    page++;
+  };
+  new IntersectionObserver((e) => e[0].isIntersecting && document.body.contains(more) && load(), { rootMargin: '600px' }).observe(more);
+  load();
+}

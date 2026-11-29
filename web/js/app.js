@@ -3,7 +3,7 @@ import { state, onChange, emit, THEMES, FONTS, DEFAULT_ADDONS, listProfiles, swi
 import { fetchManifest, normalizeManifestUrl } from './stremio.js';
 import { h, icon, closePreview, unlockSound, toast } from './ui.js';
 import { renderHome, renderCatalog } from './views/home.js';
-import { renderDetail } from './views/detail.js';
+import { renderDetail, renderCompany } from './views/detail.js';
 import { renderSearch, renderLibrary } from './views/search.js';
 import { renderSettings } from './views/settings.js';
 import { renderPerson } from './views/person.js';
@@ -292,6 +292,7 @@ let lastRoute = '';
 function route() {
   closePreview();
   document.querySelectorAll('.sheet-wrap').forEach((e) => e.remove());
+  document.documentElement.classList.remove('sheet-open');
   const raw = location.hash.slice(1) || '/';
   const [path, qs] = raw.split('?');
   const query = new URLSearchParams(qs || '');
@@ -313,6 +314,8 @@ function route() {
       return renderHome(view, { type: 'series' });
     case 'tv':
       return renderTv(view, query);
+    case 'company':
+      return renderCompany(view, parts[1], parts[2], query);
     case 'catalog':
       return renderCatalog(view, decodeURIComponent(parts[1] || ''));
     case 'detail':

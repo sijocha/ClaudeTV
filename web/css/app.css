@@ -2009,3 +2009,77 @@ body.mobile .detail-desc { font-size: 16px; line-height: 1.6; }
 body .sheet .plain-input, body .sheet .plain-input:focus { background: none !important; box-shadow: none !important; }
 body .btn.danger { background: transparent !important; box-shadow: none !important; border: 1px solid color-mix(in srgb, #ff6b6b 45%, transparent) !important; }
 .library .card-badge { display: none; }
+
+/* =====================================================================
+   v1.3 — Corrections : halos, grain, lueur d'angle, feuilles, fiche, TV
+   ===================================================================== */
+/* plus de halo coloré sous la tuile sélectionnée, quel que soit le thème */
+.card:hover .card-img, .card:focus .card-img, body.flat .card:hover .card-img, body.flat .card:focus .card-img, body.light .card:focus .card-img, body.light .card:hover .card-img,
+body.glass .card:hover .card-img, body.glass .card:focus .card-img { box-shadow: 0 0 0 2px rgba(255,255,255,.92), 0 14px 28px rgba(0,0,0,.45) !important; }
+body.light .card:focus .card-img, body.light .card:hover .card-img { box-shadow: 0 0 0 2px #111, 0 12px 24px rgba(0,0,0,.2) !important; }
+body.techno .card:hover .card-img, body.techno .card:focus .card-img { box-shadow: none !important; }
+body.tiles-chamfer .card:hover, body.tiles-chamfer .card:focus { filter: drop-shadow(0 14px 22px rgba(0,0,0,.5)) !important; }
+body.glass .card.hero-pick .card-img, .card.hero-pick .card-img { box-shadow: 0 0 0 2px rgba(255,255,255,.92) !important; }
+body.techno .card.hero-pick .card-img { box-shadow: none !important; }
+/* plus de tache de lumière colorée en haut à gauche (tous les thèmes, hors intro) */
+.ambience .al1 { display: none !important; }
+/* MoireFlix : pas de grain animé, verre plus fin */
+body.glass .grain-top, body.glass .amb-grain { display: none !important; }
+body.glass.mobile .nav, body.glass.mobile[data-nav] .nav { border: 1px solid rgba(255,255,255,.08) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 14px 34px rgba(0,0,0,.4) !important; background: rgba(28, 28, 30, .5) !important; }
+body.glass .nav-pill { background: rgba(255,255,255,.12) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.18) !important; }
+body.glass .nav-pill::after { width: 12px !important; height: 2px !important; bottom: 5px !important; box-shadow: none !important; }
+body.glass .nav-link.active .icon { filter: none !important; }
+body.glass .btn:not(.primary), body.glass .round { border-color: rgba(255,255,255,.1) !important; box-shadow: none !important; background: rgba(255,255,255,.1) !important; }
+body.glass .btn.primary { background: var(--accent) !important; box-shadow: none !important; }
+body.glass .settings-section, body.glass .facts, body.glass .src-item, body.glass .episode, body.glass .cat-item, body.glass .addon, body.glass .profile-row, body.glass .toast, body.glass .src-addons, body.glass .theme-card {
+  border-color: rgba(255,255,255,.07) !important; box-shadow: none !important; background: rgba(255,255,255,.045) !important; }
+body.glass .sheet { border-color: rgba(255,255,255,.08); box-shadow: 0 -10px 40px rgba(0,0,0,.45); }
+body.glass .sheet-title { border-bottom-color: rgba(255,255,255,.06); }
+body.glass .chip.active, body.glass .segmented button.active { box-shadow: none !important; }
+body.glass .dot.active { box-shadow: none !important; }
+/* feuilles : la languette et le titre se tirent sans actualiser la page */
+html.sheet-open, html.sheet-open body { overscroll-behavior: none; }
+.sheet-grab, .sheet-title { touch-action: none; user-select: none; -webkit-user-select: none; }
+.sheet-grab { padding: 14px 0 10px; }
+.sheet-list { touch-action: pan-y; }
+
+/* --- Fiche : la bande-annonce reste fixe en haut, le contenu défile devant --- */
+.detail-bg, .detail-shade { position: fixed !important; top: 0; left: 0; right: 0; height: 100vh; }
+body.mobile .detail-bg, body.mobile .detail-shade { height: 62vh; }
+.detail-bg { -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent 100%); mask-image: linear-gradient(to bottom, #000 60%, transparent 100%); }
+.detail-body { position: relative; z-index: 2; background: linear-gradient(to bottom, transparent, var(--bg) 140px); padding-top: 40px; }
+body.mobile .detail .detail-top { min-height: 62vh; }
+body.mobile .detail-info { background: linear-gradient(to bottom, transparent, var(--bg) 120px); margin: 0 calc(-1 * var(--pad)); padding: 60px var(--pad) 0; }
+/* téléphone : Lecture, son et Ma liste sur la même ligne ; pas de menu « … » */
+body.mobile .detail-actions .more-btn { display: none !important; }
+body.mobile .detail-actions > .lib-btn:not([hidden]) { display: grid !important; width: 54px !important; height: 54px !important; flex: none; }
+body.mobile .detail-actions > .mute-btn:not([hidden]) { display: grid !important; width: 54px !important; height: 54px !important; flex: none; }
+/* casting et vidéos : défilement bord à bord, comme les rangées */
+.cast-track, .vid-track { margin: 0 calc(-1 * var(--pad)) !important; padding: 6px var(--pad) 14px !important; scroll-padding-inline: var(--pad); }
+.vid-track { display: flex; gap: 12px; overflow-x: auto; scrollbar-width: none; }
+.vid-card { flex: none; width: 240px; display: flex; flex-direction: column; gap: 6px; background: none; border: 0; color: var(--text); text-align: left; padding: 0; cursor: pointer; }
+.vid-thumb { position: relative; aspect-ratio: 16 / 9; overflow: hidden; border-radius: var(--radius); background: var(--surface); }
+.vid-thumb img { width: 100%; height: 100%; object-fit: cover; }
+.vid-play { position: absolute; inset: 0; display: grid; place-items: center; background: linear-gradient(to top, rgba(0,0,0,.45), transparent 60%); }
+.vid-play .icon { width: 34px; height: 34px; color: #fff; filter: drop-shadow(0 2px 6px rgba(0,0,0,.6)); }
+.vid-card b { font-size: 13.5px; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.vid-card small { font-size: 12px; }
+.vid-card:focus { outline: none; }
+.vid-card:focus .vid-thumb { box-shadow: 0 0 0 2px var(--text); }
+body.mobile .vid-card { width: 200px; }
+body.techno .vid-thumb { clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px); }
+.prod-logo { text-decoration: none; }
+.prod-logo.text span { color: #111; font-weight: 700; font-size: 13px; text-align: center; line-height: 1.2; }
+.prod-logo:focus { outline: none; box-shadow: 0 0 0 2px var(--text); }
+
+/* --- TV : boutons en bas, affichage logos seuls / grands / sans fond --- */
+.tv-bottom { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 24px 0 10px; }
+.tv-display { padding: 0 18px 4px; display: flex; flex-direction: column; gap: 4px; }
+.tv-nolabels .tv-name { display: none; }
+.tv-big .tv-grid { grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); }
+body.mobile .tv-big .tv-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.tv-big .tv-logo img { max-width: 82%; max-height: 78%; }
+.tv-plain .tv-logo { background: transparent !important; clip-path: none !important; transition: background .25s, transform .25s; border-radius: var(--radius); }
+.tv-plain .tv-tile:focus .tv-logo, .tv-plain .tv-tile:hover .tv-logo { background: color-mix(in srgb, var(--text) 10%, transparent) !important; }
+.tv-plain .tv-tile:active .tv-logo { transform: scale(.96); }
+.tv-plain .tv-initial { color: var(--text); }

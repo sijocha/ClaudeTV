@@ -153,10 +153,11 @@ export function getTmdbExtras(meta) {
     if (m) hit = { kind: m[1], id: m[2] };
     else hit = await tmdbFind(meta);
     if (!hit) return null;
-    const d = await tmdbGet(`/${hit.kind}/${hit.id}`, { language: lang, append_to_response: 'credits,recommendations,similar,' + (hit.kind === 'tv' ? 'content_ratings' : 'release_dates') });
+    const d = await tmdbGet(`/${hit.kind}/${hit.id}`, { language: lang, append_to_response: 'credits,recommendations,similar,videos,' + (hit.kind === 'tv' ? 'content_ratings' : 'release_dates'), include_video_language: `${lang},en,null` });
     const img = (path, size = 'w185') => (path ? `https://image.tmdb.org/t/p/${size}${path}` : null);
     const crew = (d.credits && d.credits.crew) || [];
-    const recoSrc = (d.recommendations && d.recommendations.results && d.recommendations.results.length ? d.recommendations.results : (d.similar && d.similar.results) || []);
+    // « Similaires » d'abord (demande de l'utilisateur), recommandations en secours
+    const recoSrc = (d.similar && d.similar.results && d.similar.results.length ? d.similar.results : (d.recommendations && d.recommendations.results) || []);
     return {
       overview: d.overview || null,
       tagline: d.tagline || null,
@@ -172,7 +173,9 @@ export function getTmdbExtras(meta) {
       language: d.original_language || null,
       status: d.status || null,
       studios: (d.networks && d.networks.length ? d.networks : d.production_companies || []).slice(0, 3).map((c) => c.name),
-      companies: [...(d.networks || []), ...(d.production_companies || [])].slice(0, 6).map((c) => ({ name: c.name, logo: img(c.logo_path, 'w185') })),
+      companies: [...(d.networks || []).map((c) => ({ ...c, net: true })), ...(d.production_companies || [])].slice(0, 6).map((c) => ({ id: c.id, net: !!c.net, kind: hit.kind, name: c.name, logo: img(c.logo_path, 'w185') })),
+      collection: d.belongs_to_collection ? { id: d.belongs_to_collection.id, name: d.belongs_to_collection.name } : null,
+      videos: ((d.videos && d.videos.results) || []).filter((v) => v.site === 'YouTube' && v.key).sort((a, b) => (a.iso_639_1 === lang ? 0 : 1) - (b.iso_639_1 === lang ? 0 : 1) || (a.type === 'Trailer' ? 0 : 1) - (b.type === 'Trailer' ? 0 : 1)).slice(0, 16).map((v) => ({ key: v.key, name: v.name, type: v.type, lang: v.iso_639_1 })),
       certification: certOf(d, hit.kind),
       seasons: d.number_of_seasons || null,
       episodes: d.number_of_episodes || null,
@@ -210,6 +213,34 @@ function certOf(d, kind) {
   };
   if (kind === 'tv') return pick(d.content_ratings && d.content_ratings.results, (e) => e.rating);
   return pick(d.release_dates && d.release_dates.results, (e) => (e.release_dates || []).map((r) => r.certification).find(Boolean));
+}
+
+const toMeta = (kind) => (r) => ({
+  id: `tmdb:${kind}:${r.id}`,
+  type: kind === 'tv' ? 'series' : 'movie',
+  name: r.title || r.name,
+  poster: r.poster_path ? `https://image.tmdb.org/t/p/w342${r.poster_path}` : null,
+  background: r.backdrop_path ? `https://image.tmdb.org/t/p/w780${r.backdrop_path}` : null,
+  releaseInfo: (r.release_date || r.first_air_date || '').slice(0, 4),
+  imdbRating: r.vote_average ? (Math.round(r.vote_average * 10) / 10).toString() : null,
+  description: r.overview,
+});
+
+// Films d'une saga (collection TMDB), dans l'ordre de sortie
+export async function getCollection(id) {
+  if (!state.settings.tmdbKey.trim()) return null;
+  const d = await tmdbGet(`/collection/${id}`, { language: state.settings.trailerLang || 'fr' });
+  return { name: d.name, parts: (d.parts || []).filter((p) => p.poster_path).sort((a, b) => (a.release_date || '9').localeCompare(b.release_date || '9')).map(toMeta('movie')) };
+}
+
+// Catalogue d'une société de production ou d'une chaîne
+export async function getCompanyTitles({ id, kind, net }, page = 1) {
+  if (!state.settings.tmdbKey.trim()) return [];
+  const k = net ? 'tv' : kind === 'tv' ? 'tv' : 'movie';
+  const params = { language: state.settings.trailerLang || 'fr', sort_by: 'popularity.desc', page: String(page) };
+  params[net ? 'with_networks' : 'with_companies'] = String(id);
+  const d = await tmdbGet(`/discover/${k}`, params);
+  return (d.results || []).filter((r) => r.poster_path).map(toMeta(k));
 }
 
 // Recherche d'acteurs et de réalisateurs (TMDB)

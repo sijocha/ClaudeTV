@@ -457,7 +457,7 @@ export function sheet({ title, options = [], value, onPick, content } = {}) {
     window.removeEventListener('pointerup', release);
     window.removeEventListener('pointercancel', release);
     wrap.classList.add('out');
-    setTimeout(() => wrap.remove(), 260);
+    setTimeout(() => { wrap.remove(); if (!document.querySelector('.sheet-wrap')) document.documentElement.classList.remove('sheet-open'); }, 260);
   };
   const close = closeOnBack(finish);
   const onKey = (e) => {
@@ -508,6 +508,7 @@ export function sheet({ title, options = [], value, onPick, content } = {}) {
   window.addEventListener('pointerup', release);
   window.addEventListener('pointercancel', release);
   document.body.append(wrap);
+  document.documentElement.classList.add('sheet-open'); // pas de « tirer pour actualiser » pendant le glissé
   document.addEventListener('keydown', onKey, true);
   setTimeout(() => (panel.querySelector('.sheet-opt.on') || panel.querySelector('[data-focus], input, button'))?.focus(), 60);
   const on = panel.querySelector('.sheet-opt.on');
