@@ -55,6 +55,8 @@ import nuvio.composeapp.generated.resources.settings_home_header_tile_preview
 import nuvio.composeapp.generated.resources.settings_home_header_tile_preview_sub
 import nuvio.composeapp.generated.resources.settings_home_header_trailers
 import nuvio.composeapp.generated.resources.settings_home_header_trailers_sub
+import nuvio.composeapp.generated.resources.settings_home_header_sound
+import nuvio.composeapp.generated.resources.settings_home_header_sound_sub
 import com.nuvio.app.features.home.components.HomeEmptyStateCard
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.action_retry
