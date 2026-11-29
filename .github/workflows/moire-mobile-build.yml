@@ -1,0 +1,87 @@
+name: Build Moire Mobile
+
+# Branch "mobile" of this repo = Moire phone app, based on Nuvio Mobile (cmp-rewrite).
+# - Every push on mobile -> signed arm64 APK as a workflow artifact (Actions tab).
+# - Manual run with release_tag (e.g. m0.1.0) -> also published as a GitHub Release.
+# Uses the same secrets as the TV build: CLAUDETV_KEYSTORE_BASE64, CLAUDETV_KEYSTORE_PASSWORD, TMDB_API_KEY.
+
+on:
+  push:
+    branches: [mobile]
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Publish a release with this tag (e.g. m0.1.0). Leave empty for a test build."
+        required: false
+        type: string
+
+permissions:
+  contents: write
+
+concurrency:
+  group: moire-mobile-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Free disk space
+        run: sudo rm -rf /usr/share/dotnet /opt/ghc /usr/local/share/boost "$AGENT_TOOLSDIRECTORY" || true
+
+      - name: Prepare local.properties and signing
+        env:
+          TMDB_API_KEY: ${{ secrets.TMDB_API_KEY }}
+          KEYSTORE_BASE64: ${{ secrets.CLAUDETV_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.CLAUDETV_KEYSTORE_PASSWORD }}
+        run: |
+          : > local.properties
+          if [ -n "$TMDB_API_KEY" ]; then echo "TMDB_API_KEY=$TMDB_API_KEY" >> local.properties
+          else echo "::warning::TMDB_API_KEY missing"; fi
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            echo "::error::Signing secrets missing"; exit 1; fi
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/moire.jks"
+          {
+            echo "NUVIO_RELEASE_STORE_FILE=$RUNNER_TEMP/moire.jks"
+            echo "NUVIO_RELEASE_KEY_ALIAS=claudetv"
+            echo "NUVIO_RELEASE_KEY_PASSWORD=$KEYSTORE_PASSWORD"
+            echo "NUVIO_RELEASE_STORE_PASSWORD=$KEYSTORE_PASSWORD"
+          } >> local.properties
+
+      - name: Build fullRelease APK
+        run: ./gradlew :androidApp:assembleFullRelease -Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore --stacktrace
+
+      - name: Collect APKs
+        run: |
+          mkdir -p out
+          find androidApp/build/outputs/apk -name "*.apk" | while read apk; do
+            name="$(basename "$apk" | sed 's/^androidApp-full-/Moire-/; s/-release//')"
+            cp "$apk" "out/$name"
+          done
+          ls -la out
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Moire-mobile-${{ github.sha }}
+          path: out/*arm64*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+      - name: Publish release
+        if: inputs.release_tag != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          INPUT_TAG: ${{ inputs.release_tag }}
+        run: |
+          gh release create "$INPUT_TAG" out/*.apk --target "$GITHUB_SHA" \
+            --title "Moire Mobile $INPUT_TAG" --notes "Build ${GITHUB_SHA::7}" --prerelease
