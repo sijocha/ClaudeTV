@@ -2598,8 +2598,11 @@
     <string name="subtitle_shadow_size">Taille de l’ombre</string>
     <string name="subtitle_outline_width">Épaisseur du contour</string>
     <string name="subtitle_reset_appearance">Réinitialiser l’apparence</string>
-    <string name="theme_moire">Moire</string>
+    <string name="theme_moire">Moire sombre</string>
     <string name="theme_moireflix">MoireFlix</string>
+    <string name="theme_moire_light">Moire clair</string>
+    <string name="settings_appearance_accent">Couleur d’accent</string>
+    <string name="settings_appearance_accent_auto">Couleur du thème</string>
     <string name="settings_licenses_attributions_moire_title">Moire</string>
     <string name="settings_licenses_attributions_moire_body">Code source de Moire et termes de la licence sur notre dépôt GitHub.</string>
     <string name="moire_intro_loading">Chargement des catalogues…</string>

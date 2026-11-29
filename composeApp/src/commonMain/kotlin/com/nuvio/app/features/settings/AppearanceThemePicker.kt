@@ -43,11 +43,15 @@ import com.nuvio.app.core.ui.accentBrush
 import com.nuvio.app.core.ui.labelRes
 import com.nuvio.app.core.ui.nuvio
 import com.nuvio.app.features.membership.MemberAccessRepository
-import com.nuvio.app.features.membership.availableAppThemes
+import com.nuvio.app.features.membership.availableAccentThemes
+import com.nuvio.app.core.ui.MoireBaseThemes
+import com.nuvio.app.core.ui.isBaseTheme
 import com.nuvio.app.features.profiles.ProfileRepository
 import nuvio.composeapp.generated.resources.Res
 import nuvio.composeapp.generated.resources.cd_selected
 import nuvio.composeapp.generated.resources.custom_theme_edit
+import nuvio.composeapp.generated.resources.settings_appearance_accent
+import nuvio.composeapp.generated.resources.settings_appearance_accent_auto
 import org.jetbrains.compose.resources.stringResource
 
 @Composable
@@ -65,7 +69,9 @@ internal fun AppearanceThemePicker(
     val profileId = profileState.activeProfile?.profileIndex
     val gradientEnabled = memberAccess.tier != null
     var showEditor by rememberSaveable(profileId, gradientEnabled) { mutableStateOf(false) }
-    val themes = availableAppThemes(memberAccess.entitlements)
+    val selectedAccent by ThemeSettingsRepository.selectedAccent.collectAsStateWithLifecycle()
+    val accents = availableAccentThemes(memberAccess.entitlements)
+    val baseTheme = selectedTheme.takeIf { it.isBaseTheme } ?: AppTheme.MOIRE
     val themeSpacing = if (isTablet) NuvioTokens.Space.s16 else NuvioTokens.Space.s12
     BoxWithConstraints(
         modifier = Modifier
@@ -75,23 +81,48 @@ internal fun AppearanceThemePicker(
                 vertical = if (isTablet) NuvioTokens.Space.s18 else NuvioTokens.Space.s14,
             ),
     ) {
-        val preferredColumns = if (isTablet) 4 else 3
-        val minThemeCellWidth = if (isTablet) 92.dp else 78.dp
+        val preferredColumns = if (isTablet) 5 else 4
+        val minThemeCellWidth = if (isTablet) 92.dp else 72.dp
         val themeColumns = ((maxWidth + themeSpacing) / (minThemeCellWidth + themeSpacing))
             .toInt().coerceIn(1, preferredColumns)
         Column(verticalArrangement = Arrangement.spacedBy(themeSpacing)) {
-            themes.chunked(themeColumns).forEach { rowThemes ->
+            // 1. Les trois thèmes du concept
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(themeSpacing),
+            ) {
+                MoireBaseThemes.forEach { theme ->
+                    BaseThemeChip(
+                        theme = theme,
+                        isSelected = theme == baseTheme,
+                        onClick = { onThemeSelected(theme) },
+                        modifier = Modifier.weight(1f),
+                    )
+                }
+            }
+            // 2. Couleur d'accent
+            Text(
+                text = stringResource(Res.string.settings_appearance_accent),
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.nuvio.colors.textSecondary,
+                modifier = Modifier.padding(top = NuvioTokens.Space.s8),
+            )
+            val accentEntries: List<AppTheme?> = listOf<AppTheme?>(null) + accents
+            accentEntries.chunked(themeColumns).forEach { rowThemes ->
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(themeSpacing),
                 ) {
-                    rowThemes.forEach { theme ->
+                    rowThemes.forEach { accent ->
                         ThemeChip(
-                            theme = theme,
+                            theme = accent ?: baseTheme,
+                            label = if (accent == null) stringResource(Res.string.settings_appearance_accent_auto) else null,
                             customColors = customColors,
-                            isSelected = theme == selectedTheme,
+                            isSelected = accent == selectedAccent,
+                            showEdit = accent == AppTheme.CUSTOM,
                             onClick = {
-                                if (theme == AppTheme.CUSTOM) showEditor = true else onThemeSelected(theme)
+                                if (accent == AppTheme.CUSTOM) showEditor = true
+                                else ThemeSettingsRepository.setAccent(accent)
                             },
                             modifier = Modifier.weight(1f),
                         )
@@ -118,6 +149,8 @@ private fun ThemeChip(
     isSelected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    label: String? = null,
+    showEdit: Boolean = theme == AppTheme.CUSTOM,
 ) {
     val tokens = MaterialTheme.nuvio
     val palette = remember(theme, customColors) { ThemeColors.getColorPalette(theme, customColors) }
@@ -142,7 +175,7 @@ private fun ThemeChip(
                     .background(palette.accentBrush()),
                 contentAlignment = Alignment.Center,
             ) {
-                if (isSelected || theme == AppTheme.CUSTOM) {
+                if (isSelected || showEdit) {
                     Icon(
                         imageVector = if (isSelected) Icons.Default.Check else Icons.Default.Edit,
                         contentDescription = stringResource(
@@ -156,12 +189,81 @@ private fun ThemeChip(
         }
         Spacer(Modifier.height(NuvioTokens.Space.s6))
         Text(
-            text = stringResource(theme.labelRes),
+            text = label ?: stringResource(theme.labelRes),
             style = MaterialTheme.typography.labelMedium,
             color = if (isSelected) tokens.colors.textPrimary else tokens.colors.textSecondary,
             fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
             textAlign = TextAlign.Center,
             maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.fillMaxWidth(),
+        )
+    }
+}
+
+/** Aperçu d'un thème de base : son fond, une carte et sa couleur d'accent. */
+@Composable
+private fun BaseThemeChip(
+    theme: AppTheme,
+    isSelected: Boolean,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val tokens = MaterialTheme.nuvio
+    val palette = remember(theme) { ThemeColors.getColorPalette(theme) }
+    Column(
+        modifier = modifier
+            .clip(tokens.shapes.compactCard)
+            .selectable(selected = isSelected, role = Role.RadioButton, onClick = onClick)
+            .padding(horizontal = NuvioTokens.Space.s4, vertical = NuvioTokens.Space.s8),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(NuvioTokens.Space.s56)
+                .clip(tokens.shapes.card)
+                .background(palette.background)
+                .border(
+                    width = if (isSelected) tokens.borders.medium else tokens.borders.hairline,
+                    color = if (isSelected) tokens.colors.focusRing else tokens.colors.borderDefault,
+                    shape = tokens.shapes.card,
+                )
+                .padding(NuvioTokens.Space.s8),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth(0.62f)
+                    .height(NuvioTokens.Space.s12)
+                    .clip(tokens.shapes.chip)
+                    .background(palette.backgroundCard),
+            )
+            Box(
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .size(NuvioTokens.Space.s22)
+                    .clip(CircleShape)
+                    .background(palette.accentBrush()),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (isSelected) {
+                    Icon(
+                        imageVector = Icons.Default.Check,
+                        contentDescription = stringResource(Res.string.cd_selected),
+                        tint = palette.onSecondary,
+                        modifier = Modifier.size(NuvioTokens.Space.s14),
+                    )
+                }
+            }
+        }
+        Spacer(Modifier.height(NuvioTokens.Space.s6))
+        Text(
+            text = stringResource(theme.labelRes),
+            style = MaterialTheme.typography.labelMedium,
+            color = if (isSelected) tokens.colors.textPrimary else tokens.colors.textSecondary,
+            fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
+            textAlign = TextAlign.Center,
+            maxLines = 1,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.fillMaxWidth(),
         )

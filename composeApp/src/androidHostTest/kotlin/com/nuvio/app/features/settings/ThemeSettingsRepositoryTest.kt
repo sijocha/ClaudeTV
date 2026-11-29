@@ -60,7 +60,7 @@ class ThemeSettingsRepositoryTest {
         ThemeSettingsRepository.setCustomTheme(colors)
         ThemeSettingsRepository.onProfileChanged()
 
-        assertEquals(AppTheme.CUSTOM, ThemeSettingsRepository.selectedTheme.value)
+        assertEquals(AppTheme.CUSTOM, ThemeSettingsRepository.selectedAccent.value)
         assertEquals(colors, ThemeSettingsRepository.customThemeColors.value)
         assertEquals(colors, ThemeSettingsRepository.customThemePreference.value)
         assertEquals(colors.encode(), ThemeSettingsStorage.loadCustomThemeColors())
@@ -71,7 +71,7 @@ class ThemeSettingsRepositoryTest {
         ThemeSettingsRepository.setCustomTheme(CustomThemeColors(0x112233, 0x445566, 0x778899))
         val expected = CustomThemeColors.solid(0x445566)
 
-        assertEquals(AppTheme.CUSTOM, ThemeSettingsRepository.selectedTheme.value)
+        assertEquals(AppTheme.CUSTOM, ThemeSettingsRepository.selectedAccent.value)
         assertEquals(expected, ThemeSettingsRepository.customThemeColors.value)
         assertEquals(expected, ThemeSettingsRepository.customThemePreference.value)
         assertEquals(expected.encode(), ThemeSettingsStorage.loadCustomThemeColors())
@@ -87,7 +87,7 @@ class ThemeSettingsRepositoryTest {
         ThemeSettingsRepository.setTheme(AppTheme.WHITE)
         ThemeSettingsRepository.setTheme(AppTheme.CUSTOM)
 
-        assertEquals(AppTheme.CUSTOM, ThemeSettingsRepository.selectedTheme.value)
+        assertEquals(AppTheme.CUSTOM, ThemeSettingsRepository.selectedAccent.value)
         assertEquals(CustomThemeColors.solid(0x445566), ThemeSettingsRepository.customThemeColors.value)
         assertEquals(saved, ThemeSettingsRepository.customThemePreference.value)
         assertEquals(saved.encode(), ThemeSettingsStorage.exportToSyncPayload().decodeSyncString("custom_theme_colors"))

@@ -2,6 +2,7 @@ package com.nuvio.app.features.membership
 
 import com.nuvio.app.core.ui.AppTheme
 import com.nuvio.app.core.ui.CustomThemeColors
+import com.nuvio.app.core.ui.isBaseTheme
 
 private val supporterThemes = linkedMapOf(
     AppTheme.GOLD to CosmeticEntitlement.GOLD_THEME,
@@ -11,8 +12,9 @@ private val supporterThemes = linkedMapOf(
     AppTheme.GRAPHITE to CosmeticEntitlement.GRAPHITE_THEME,
 )
 
-private val standardThemes = listOf(AppTheme.MOIRE, AppTheme.MOIREFLIX, AppTheme.WHITE) + AppTheme.entries.filterNot {
-    it == AppTheme.MOIRE || it == AppTheme.MOIREFLIX || it == AppTheme.WHITE || it == AppTheme.CUSTOM || it in supporterThemes
+private val standardThemes = listOf(AppTheme.MOIRE, AppTheme.MOIRE_LIGHT, AppTheme.MOIREFLIX, AppTheme.WHITE) + AppTheme.entries.filterNot {
+    it == AppTheme.MOIRE || it == AppTheme.MOIRE_LIGHT || it == AppTheme.MOIREFLIX || it == AppTheme.WHITE ||
+        it == AppTheme.CUSTOM || it in supporterThemes
 }
 
 fun availableAppThemes(entitlements: CosmeticEntitlements): List<AppTheme> {
@@ -36,6 +38,10 @@ fun resolveAppTheme(
     }
     return selectedTheme.takeIf { it in availableAppThemes(entitlements) } ?: AppTheme.MOIRE
 }
+
+/** Couleurs d'accent proposées : toutes les palettes sauf les trois thèmes de base. */
+fun availableAccentThemes(entitlements: CosmeticEntitlements): List<AppTheme> =
+    availableAppThemes(entitlements).filterNot { it.isBaseTheme }
 
 fun resolveCustomThemeColors(colors: CustomThemeColors, memberTier: MemberTier?): CustomThemeColors =
     if (memberTier == null) CustomThemeColors.solid(colors.second) else colors

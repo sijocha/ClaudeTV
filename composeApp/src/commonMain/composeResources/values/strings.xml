@@ -2610,8 +2610,11 @@
     <string name="subtitle_shadow_size">Shadow size</string>
     <string name="subtitle_outline_width">Outline width</string>
     <string name="subtitle_reset_appearance">Reset appearance</string>
-    <string name="theme_moire">Moire</string>
+    <string name="theme_moire">Moire dark</string>
     <string name="theme_moireflix">MoireFlix</string>
+    <string name="theme_moire_light">Moire light</string>
+    <string name="settings_appearance_accent">Accent colour</string>
+    <string name="settings_appearance_accent_auto">Theme colour</string>
     <string name="settings_licenses_attributions_moire_title">Moire</string>
     <string name="settings_licenses_attributions_moire_body">Moire source code and license terms are available in our GitHub repository.</string>
     <string name="moire_intro_loading">Loading catalogs…</string>

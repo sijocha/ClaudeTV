@@ -15,11 +15,13 @@ import nuvio.composeapp.generated.resources.theme_arctic_blue
 import nuvio.composeapp.generated.resources.theme_graphite
 import nuvio.composeapp.generated.resources.theme_custom
 import nuvio.composeapp.generated.resources.theme_moire
+import nuvio.composeapp.generated.resources.theme_moire_light
 import nuvio.composeapp.generated.resources.theme_moireflix
 import org.jetbrains.compose.resources.StringResource
 
 enum class AppTheme {
     MOIRE,
+    MOIRE_LIGHT,
     MOIREFLIX,
     GOLD,
     JADE,
@@ -39,6 +41,7 @@ enum class AppTheme {
 val AppTheme.labelRes: StringResource
     get() = when (this) {
         AppTheme.MOIRE -> Res.string.theme_moire
+        AppTheme.MOIRE_LIGHT -> Res.string.theme_moire_light
         AppTheme.MOIREFLIX -> Res.string.theme_moireflix
         AppTheme.GOLD -> Res.string.theme_gold
         AppTheme.JADE -> Res.string.theme_jade
@@ -60,7 +63,39 @@ enum class SkinStyle { NUVIO, MOIRE, MOIREFLIX }
 
 val AppTheme.skinStyle: SkinStyle
     get() = when (this) {
-        AppTheme.MOIRE -> SkinStyle.MOIRE
+        AppTheme.MOIRE, AppTheme.MOIRE_LIGHT -> SkinStyle.MOIRE
         AppTheme.MOIREFLIX -> SkinStyle.MOIREFLIX
         else -> SkinStyle.NUVIO
     }
+
+/** Les trois thèmes du concept Moire. Les autres entrées servent de couleurs d'accent. */
+val MoireBaseThemes: List<AppTheme> = listOf(AppTheme.MOIRE, AppTheme.MOIRE_LIGHT, AppTheme.MOIREFLIX)
+
+val AppTheme.isBaseTheme: Boolean
+    get() = this in MoireBaseThemes
+
+/**
+ * Choix d'apparence complet : un thème de base et, en option, une couleur d'accent prise
+ * dans une autre palette (null = couleur propre au thème). Enregistré sous la forme
+ * « THEME » ou « THEME+ACCENT » pour rester compatible avec les anciennes valeurs.
+ */
+data class ThemeSelection(val base: AppTheme, val accent: AppTheme? = null) {
+    fun encode(): String = if (accent == null) base.name else "${base.name}+${accent.name}"
+
+    companion object {
+        val Default = ThemeSelection(AppTheme.MOIRE)
+
+        fun decode(raw: String?): ThemeSelection? {
+            if (raw.isNullOrBlank()) return null
+            val parts = raw.split('+')
+            val first = AppTheme.entries.firstOrNull { it.name == parts[0] } ?: return null
+            val accent = parts.getOrNull(1)?.let { name -> AppTheme.entries.firstOrNull { it.name == name } }
+            // Ancienne valeur Nuvio (Crimson, Ocean, personnalisé…) : thème Moire + cet accent.
+            return if (first.isBaseTheme) {
+                ThemeSelection(first, accent?.takeUnless { it.isBaseTheme })
+            } else {
+                ThemeSelection(AppTheme.MOIRE, first)
+            }
+        }
+    }
+}

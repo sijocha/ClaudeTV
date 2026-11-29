@@ -9,6 +9,7 @@ import androidx.activity.compose.setContent
 
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.SystemBarStyle
+import android.graphics.Color
 import androidx.appcompat.app.AppCompatActivity
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import com.nuvio.app.core.auth.AuthStorage
@@ -51,6 +52,11 @@ import com.nuvio.app.features.search.SearchHistoryStorage
 import com.nuvio.app.features.settings.SentrySettingsStorage
 import com.nuvio.app.features.settings.AppIconPlatform
 import com.nuvio.app.features.settings.ThemeSettingsStorage
+import com.nuvio.app.features.settings.ThemeSettingsRepository
+import com.nuvio.app.core.ui.AppTheme
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import com.nuvio.app.features.trakt.TraktAuthStorage
 import com.nuvio.app.features.trakt.TraktCommentsStorage
 import com.nuvio.app.features.trakt.TraktLibraryStorage
@@ -155,6 +161,22 @@ open class MainActivity : AppCompatActivity() {
         handleIncomingAppIntent(intent)
 
         setContent {
+            // Moire clair : icônes sombres dans les barres système.
+            val baseTheme by ThemeSettingsRepository.selectedTheme.collectAsState()
+            val lightTheme = baseTheme == AppTheme.MOIRE_LIGHT
+            LaunchedEffect(lightTheme) {
+                if (lightTheme) {
+                    enableEdgeToEdge(
+                        statusBarStyle = SystemBarStyle.light(Color.TRANSPARENT, Color.TRANSPARENT),
+                        navigationBarStyle = SystemBarStyle.light(0xFFF2F1EE.toInt(), 0xFFF2F1EE.toInt()),
+                    )
+                } else {
+                    enableEdgeToEdge(
+                        statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+                        navigationBarStyle = SystemBarStyle.dark(scrim = 0xFF020404.toInt()),
+                    )
+                }
+            }
             App()
         }
     }

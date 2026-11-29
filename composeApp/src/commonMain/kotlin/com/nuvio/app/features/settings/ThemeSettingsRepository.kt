@@ -4,7 +4,11 @@ import com.nuvio.app.core.ui.AppTheme
 import com.nuvio.app.core.ui.CustomThemeColors
 import com.nuvio.app.core.ui.NativeTabBridge
 import com.nuvio.app.core.ui.ThemeColors
+import com.nuvio.app.core.ui.ThemeSelection
+import com.nuvio.app.core.ui.isBaseTheme
+import com.nuvio.app.core.ui.palette
 import com.nuvio.app.features.membership.MemberAccessRepository
+import com.nuvio.app.features.membership.availableAccentThemes
 import com.nuvio.app.features.membership.availableAppThemes
 import com.nuvio.app.features.membership.resolveAppTheme
 import com.nuvio.app.features.membership.resolveCustomThemeColors
@@ -22,6 +26,11 @@ object ThemeSettingsRepository {
     val selectedThemePreference: StateFlow<AppTheme?> = _selectedThemePreference.asStateFlow()
     private val _selectedTheme = MutableStateFlow(AppTheme.MOIRE)
     val selectedTheme: StateFlow<AppTheme> = _selectedTheme.asStateFlow()
+
+    private val _accentPreference = MutableStateFlow<AppTheme?>(null)
+    private val _selectedAccent = MutableStateFlow<AppTheme?>(null)
+    /** Couleur d'accent choisie (null = couleur propre au thème). */
+    val selectedAccent: StateFlow<AppTheme?> = _selectedAccent.asStateFlow()
 
     private val _customThemePreference = MutableStateFlow(CustomThemeColors.Default)
     val customThemePreference: StateFlow<CustomThemeColors> = _customThemePreference.asStateFlow()
@@ -60,6 +69,8 @@ object ThemeSettingsRepository {
         hasLoaded = false
         _selectedThemePreference.value = null
         _selectedTheme.value = AppTheme.MOIRE
+        _accentPreference.value = null
+        _selectedAccent.value = null
         _customThemePreference.value = CustomThemeColors.Default
         _customThemeColors.value = CustomThemeColors.solid(CustomThemeColors.Default.second)
         _amoledEnabled.value = false
@@ -73,17 +84,9 @@ object ThemeSettingsRepository {
 
     private fun loadFromDisk() {
         hasLoaded = true
-        val stored = ThemeSettingsStorage.loadSelectedTheme()
-        val theme = if (stored != null) {
-            try {
-                AppTheme.valueOf(stored)
-            } catch (_: IllegalArgumentException) {
-                null
-            }
-        } else {
-            null
-        }
-        _selectedThemePreference.value = theme
+        val stored = ThemeSelection.decode(ThemeSettingsStorage.loadSelectedTheme())
+        _selectedThemePreference.value = stored?.base
+        _accentPreference.value = stored?.accent
         _customThemePreference.value = CustomThemeColors.decode(ThemeSettingsStorage.loadCustomThemeColors())
         applyEffectiveTheme()
         _amoledEnabled.value = ThemeSettingsStorage.loadAmoledEnabled() ?: false
@@ -101,9 +104,25 @@ object ThemeSettingsRepository {
         ensureLoaded()
         val access = MemberAccessRepository.access.value
         if (theme !in availableAppThemes(access.entitlements)) return
+        if (!theme.isBaseTheme) {
+            // Ancien choix de couleur Nuvio : devient la couleur d'accent du thème actuel.
+            setAccent(theme)
+            return
+        }
         if (_selectedThemePreference.value == theme) return
         _selectedThemePreference.value = theme
-        ThemeSettingsStorage.saveSelectedTheme(theme.name)
+        saveSelection()
+        applyEffectiveTheme()
+    }
+
+    /** Choisit la couleur d'accent ; null revient à la couleur du thème. */
+    fun setAccent(accent: AppTheme?) {
+        ensureLoaded()
+        val access = MemberAccessRepository.access.value
+        if (accent != null && accent !in availableAccentThemes(access.entitlements)) return
+        if (_accentPreference.value == accent) return
+        _accentPreference.value = accent
+        saveSelection()
         applyEffectiveTheme()
     }
 
@@ -112,10 +131,18 @@ object ThemeSettingsRepository {
         val access = MemberAccessRepository.access.value
         val selectedColors = resolveCustomThemeColors(colors, access.tier)
         ThemeSettingsStorage.saveCustomThemeColors(selectedColors.encode())
-        ThemeSettingsStorage.saveSelectedTheme(AppTheme.CUSTOM.name)
         _customThemePreference.value = selectedColors
-        _selectedThemePreference.value = AppTheme.CUSTOM
+        _accentPreference.value = AppTheme.CUSTOM
+        saveSelection()
         applyEffectiveTheme()
+    }
+
+    private fun saveSelection() {
+        val selection = ThemeSelection(
+            base = _selectedThemePreference.value ?: _selectedTheme.value,
+            accent = _accentPreference.value,
+        )
+        ThemeSettingsStorage.saveSelectedTheme(selection.encode())
     }
 
     fun setAmoled(enabled: Boolean) {
@@ -171,11 +198,13 @@ object ThemeSettingsRepository {
         val effective = resolveAppTheme(
             selectedTheme = _selectedThemePreference.value,
             entitlements = access.entitlements,
-        )
+        ).takeIf { it.isBaseTheme } ?: AppTheme.MOIRE
+        val accent = _accentPreference.value?.takeIf { it in availableAccentThemes(access.entitlements) }
         _customThemeColors.value = resolveCustomThemeColors(_customThemePreference.value, access.tier)
         _selectedTheme.value = effective
+        _selectedAccent.value = accent
         NativeTabBridge.publishAccentColor(
-            ThemeColors.getColorPalette(effective, _customThemeColors.value).nativeAccentHex,
+            ThemeSelection(effective, accent).palette(_customThemeColors.value).nativeAccentHex,
         )
     }
 }

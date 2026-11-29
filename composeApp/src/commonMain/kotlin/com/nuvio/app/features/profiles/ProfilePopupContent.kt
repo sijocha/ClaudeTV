@@ -36,6 +36,7 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import com.nuvio.app.core.ui.floatingChrome
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -104,6 +105,7 @@ internal fun ProfilePopupContent(
             },
             contentAlignment = panelAlignment,
         ) {
+            val popupChrome = MaterialTheme.floatingChrome
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -114,9 +116,9 @@ internal fun ProfilePopupContent(
                         if (hazeState != null) {
                             Modifier.hazeEffect(hazeState) {
                                 blurRadius = 24.dp
-                                backgroundColor = Color(0xFF1C1C1E)
-                                tints = listOf(HazeTint(Color(0xFF1C1C1E).copy(alpha = 0.55f)))
-                                fallbackTint = HazeTint(Color(0xFF1C1C1E).copy(alpha = 0.94f))
+                                backgroundColor = popupChrome
+                                tints = listOf(HazeTint(popupChrome.copy(alpha = 0.55f)))
+                                fallbackTint = HazeTint(popupChrome.copy(alpha = 0.94f))
                                 noiseFactor = 0f
                             }
                         } else {

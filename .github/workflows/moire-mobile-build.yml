@@ -76,6 +76,13 @@ jobs:
 
       - name: Build fullRelease APK
         run: |
+          # Le runner GitHub a 16 Go : le daemon Gradle (12 Go) + le daemon Kotlin (8 Go) le
+          # faisaient tomber pendant R8. On compile Kotlin dans le daemon Gradle, limité à 10 Go.
+          mkdir -p ~/.gradle
+          {
+            echo "org.gradle.jvmargs=-Xmx10g -Dfile.encoding=UTF-8 -XX:MaxMetaspaceSize=2048m"
+            echo "kotlin.compiler.execution.strategy=in-process"
+          } >> ~/.gradle/gradle.properties
           ARGS=":androidApp:assembleFullRelease -Pnuvio.android.distribution=full -Pnuvio.ios.distribution=appstore --stacktrace"
           # Le portail des plugins Gradle renvoie parfois un « plugin introuvable » passager :
           # dans ce cas on relance une fois en forçant le rafraîchissement des dépendances.

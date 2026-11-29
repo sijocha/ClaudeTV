@@ -1,6 +1,8 @@
 package com.nuvio.app.core.ui
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 
 data class ThemeColorPalette(
     val secondary: Color,
@@ -14,7 +16,31 @@ data class ThemeColorPalette(
     val background: Color = Color(0xFF0D0D0D),
     val backgroundElevated: Color = Color(0xFF1A1A1A),
     val backgroundCard: Color = Color(0xFF242424),
+    /** Thème clair : textes sombres sur fond clair. */
+    val isLight: Boolean = false,
 )
+
+/**
+ * Applique la couleur d'accent d'une autre palette sur un thème de base, en gardant
+ * ses fonds. Sur un thème clair, un accent trop pâle est foncé pour rester lisible.
+ */
+fun ThemeColorPalette.withAccent(accent: ThemeColorPalette): ThemeColorPalette {
+    fun readable(color: Color): Color =
+        if (isLight && color.luminance() > 0.6f) lerp(color, Color.Black, 0.55f) else color
+    val main = readable(accent.secondary)
+    val variant = readable(accent.secondaryVariant)
+    fun on(color: Color) = if (color.luminance() > 0.45f) Color(0xFF111111) else Color.White
+    return copy(
+        secondary = main,
+        secondaryVariant = variant,
+        accentGradient = accent.accentGradient.map(::readable),
+        nativeAccentHex = accent.nativeAccentHex,
+        onSecondary = on(main),
+        onSecondaryVariant = on(variant),
+        focusRing = if (isLight) main else accent.focusRing,
+        focusBackground = lerp(backgroundCard, main, if (isLight) 0.16f else 0.22f),
+    )
+}
 
 object ThemeColors {
 
@@ -31,6 +57,22 @@ object ThemeColors {
         background = Color(0xFF080808),
         backgroundElevated = Color(0xFF121212),
         backgroundCard = Color(0xFF1A1A1A),
+    )
+
+    /** Moire clair : papier, encre noire et accents monochromes. */
+    val MoireLight = ThemeColorPalette(
+        secondary = Color(0xFF1B1B1B),
+        secondaryVariant = Color(0xFF575651),
+        accentGradient = listOf(Color(0xFF000000), Color(0xFF1B1B1B), Color(0xFF575651)),
+        nativeAccentHex = "#1B1B1B",
+        onSecondary = Color(0xFFF7F6F2),
+        onSecondaryVariant = Color(0xFFF7F6F2),
+        focusRing = Color(0xFF151515),
+        focusBackground = Color(0xFFDDDBD5),
+        background = Color(0xFFF2F1EE),
+        backgroundElevated = Color(0xFFFBFAF7),
+        backgroundCard = Color(0xFFE8E6E1),
+        isLight = true,
     )
 
     /** MoireFlix : verre sombre, accent rouge. */
@@ -209,6 +251,7 @@ object ThemeColors {
     ): ThemeColorPalette = when (theme) {
         AppTheme.CUSTOM -> customColors.toColorPalette()
         AppTheme.MOIRE -> Moire
+        AppTheme.MOIRE_LIGHT -> MoireLight
         AppTheme.MOIREFLIX -> MoireFlix
         AppTheme.GOLD -> Gold
         AppTheme.JADE -> Jade
@@ -223,4 +266,11 @@ object ThemeColors {
         AppTheme.ROSE -> Rose
         AppTheme.WHITE -> White
     }
+}
+
+/** Palette finale d'un choix d'apparence (thème de base + accent éventuel). */
+fun ThemeSelection.palette(customColors: CustomThemeColors = CustomThemeColors.Default): ThemeColorPalette {
+    val basePalette = ThemeColors.getColorPalette(base, customColors)
+    val accentTheme = accent ?: return basePalette
+    return basePalette.withAccent(ThemeColors.getColorPalette(accentTheme, customColors))
 }

@@ -9,6 +9,7 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.material3.darkColorScheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalDensity
@@ -44,6 +45,18 @@ val MaterialTheme.themePalette: ThemeColorPalette
     @ReadOnlyComposable
     get() = LocalThemePalette.current
 
+/** Vrai sur Moire clair : les fonds sont clairs et l'encre est noire. */
+val MaterialTheme.isLightTheme: Boolean
+    @Composable
+    @ReadOnlyComposable
+    get() = LocalThemePalette.current.isLight
+
+/** Fond « verre » des barres et menus flottants, sombre ou clair selon le thème. */
+val MaterialTheme.floatingChrome: Color
+    @Composable
+    @ReadOnlyComposable
+    get() = if (LocalThemePalette.current.isLight) Color(0xFFFBFAF7) else Color(0xFF1C1C1E)
+
 val MaterialTheme.appTheme: AppTheme
     @Composable
     @ReadOnlyComposable
@@ -52,23 +65,46 @@ val MaterialTheme.appTheme: AppTheme
 private fun contentColorFor(background: Color): Color =
     if (background.luminance() > 0.5f) Color(0xFF111111) else Color(0xFFF5F7F8)
 
-private fun buildColorScheme(palette: ThemeColorPalette, amoled: Boolean = false) = darkColorScheme(
-    primary = palette.secondary,
-    onPrimary = palette.onSecondary,
-    primaryContainer = palette.focusBackground,
-    onPrimaryContainer = contentColorFor(palette.focusBackground),
-    secondary = palette.secondaryVariant,
-    onSecondary = palette.onSecondaryVariant,
-    background = if (amoled) Color.Black else palette.background,
-    onBackground = Color(0xFFF5F7F8),
-    surface = palette.backgroundElevated,
-    onSurface = Color(0xFFF5F7F8),
-    surfaceVariant = palette.backgroundCard,
-    onSurfaceVariant = Color(0xFF969CA3),
-    outline = Color(0xFF252A2A),
-    error = Color(0xFFE36A8A),
-    onError = Color(0xFFFCE5EC),
-)
+private fun buildColorScheme(palette: ThemeColorPalette, amoled: Boolean = false) =
+    if (palette.isLight) {
+        lightColorScheme(
+            primary = palette.secondary,
+            onPrimary = palette.onSecondary,
+            primaryContainer = palette.focusBackground,
+            onPrimaryContainer = contentColorFor(palette.focusBackground),
+            secondary = palette.secondaryVariant,
+            onSecondary = palette.onSecondaryVariant,
+            background = palette.background,
+            onBackground = LightInk,
+            surface = palette.backgroundElevated,
+            onSurface = LightInk,
+            surfaceVariant = palette.backgroundCard,
+            onSurfaceVariant = Color(0xFF575651),
+            outline = Color(0xFFCFCCC5),
+            error = Color(0xFFB3261E),
+            onError = Color.White,
+        )
+    } else {
+        darkColorScheme(
+            primary = palette.secondary,
+            onPrimary = palette.onSecondary,
+            primaryContainer = palette.focusBackground,
+            onPrimaryContainer = contentColorFor(palette.focusBackground),
+            secondary = palette.secondaryVariant,
+            onSecondary = palette.onSecondaryVariant,
+            background = if (amoled) Color.Black else palette.background,
+            onBackground = Color(0xFFF5F7F8),
+            surface = palette.backgroundElevated,
+            onSurface = Color(0xFFF5F7F8),
+            surfaceVariant = palette.backgroundCard,
+            onSurfaceVariant = Color(0xFF969CA3),
+            outline = Color(0xFF252A2A),
+            error = Color(0xFFE36A8A),
+            onError = Color(0xFFFCE5EC),
+        )
+    }
+
+internal val LightInk = Color(0xFF151515)
 
 private val JetBrainsSans: FontFamily
     @Composable
@@ -248,15 +284,18 @@ private val NuvioRippleConfiguration = RippleConfiguration(
 fun NuvioTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     appTheme: AppTheme = AppTheme.MOIRE,
+    accent: AppTheme? = null,
     amoled: Boolean = false,
     customThemeColors: CustomThemeColors = CustomThemeColors.Default,
     content: @Composable () -> Unit,
 ) {
-    val palette = remember(appTheme, customThemeColors) {
-        ThemeColors.getColorPalette(appTheme, customThemeColors)
+    val palette = remember(appTheme, accent, customThemeColors) {
+        ThemeSelection(appTheme, accent).palette(customThemeColors)
     }
-    val colorScheme = buildColorScheme(palette, amoled = amoled)
-    val tokens = defaultNuvioThemeTokens(palette, amoled = amoled, colorScheme = colorScheme)
+    // Le noir AMOLED n'a pas de sens sur le thème clair.
+    val useAmoled = amoled && !palette.isLight
+    val colorScheme = buildColorScheme(palette, amoled = useAmoled)
+    val tokens = defaultNuvioThemeTokens(palette, amoled = useAmoled, colorScheme = colorScheme)
 
     val skin = appTheme.skinStyle
     Skin.style = skin
