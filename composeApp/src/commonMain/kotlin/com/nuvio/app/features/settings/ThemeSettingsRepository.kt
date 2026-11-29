@@ -58,6 +58,10 @@ object ThemeSettingsRepository {
     /** Position du menu (enregistrée avec le style : « style@position »). */
     val navPosition: StateFlow<NavPosition> = _navPosition.asStateFlow()
 
+    private val _navLabels = MutableStateFlow(false)
+    /** Affiche le nom des onglets sous les icônes (enregistré avec le style : « style@position@labels »). */
+    val navLabels: StateFlow<Boolean> = _navLabels.asStateFlow()
+
     private val _navBarGlowEnabled = MutableStateFlow(true)
     val navBarGlowEnabled: StateFlow<Boolean> = _navBarGlowEnabled.asStateFlow()
 
@@ -91,6 +95,7 @@ object ThemeSettingsRepository {
         _navBarGlowEnabled.value = true
         _navBarStyle.value = NavBarStyle.ADAPTIVE
         _navPosition.value = NavPosition.BOTTOM
+        _navLabels.value = false
     }
 
     private fun loadFromDisk() {
@@ -110,8 +115,10 @@ object ThemeSettingsRepository {
         _selectedAppLanguage.value = appLanguage
         _navBarGlowEnabled.value = ThemeSettingsStorage.loadNavBarGlowEnabled() ?: true
         val storedNav = ThemeSettingsStorage.loadNavBarStyle()
-        _navBarStyle.value = NavBarStyle.fromKey(storedNav?.substringBefore('@'))
-        _navPosition.value = NavPosition.fromKey(storedNav?.substringAfter('@', ""))
+        val navParts = storedNav?.split('@').orEmpty()
+        _navBarStyle.value = NavBarStyle.fromKey(navParts.getOrNull(0))
+        _navPosition.value = NavPosition.fromKey(navParts.getOrNull(1))
+        _navLabels.value = navParts.getOrNull(2) == NAV_LABELS_KEY
     }
 
     fun setTheme(theme: AppTheme) {
@@ -204,10 +211,22 @@ object ThemeSettingsRepository {
         saveNavBar()
     }
 
+    fun setNavLabels(enabled: Boolean) {
+        ensureLoaded()
+        if (_navLabels.value == enabled) return
+        _navLabels.value = enabled
+        saveNavBar()
+    }
+
     private fun saveNavBar() {
         val style = _navBarStyle.value.key
         val position = _navPosition.value
-        ThemeSettingsStorage.saveNavBarStyle(if (position == NavPosition.BOTTOM) style else "$style@${position.key}")
+        val encoded = when {
+            _navLabels.value -> "$style@${position.key}@$NAV_LABELS_KEY"
+            position == NavPosition.BOTTOM -> style
+            else -> "$style@${position.key}"
+        }
+        ThemeSettingsStorage.saveNavBarStyle(encoded)
     }
 
     fun setNavBarGlowEnabled(enabled: Boolean) {
@@ -243,3 +262,5 @@ object ThemeSettingsRepository {
         )
     }
 }
+
+private const val NAV_LABELS_KEY = "labels"

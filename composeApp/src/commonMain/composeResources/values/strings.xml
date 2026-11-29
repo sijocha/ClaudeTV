@@ -2641,4 +2641,9 @@
     <string name="settings_appearance_corners_auto">Theme</string>
     <string name="settings_appearance_corners_chamfer">Bevelled</string>
     <string name="settings_appearance_corners_round">Rounded</string>
+    <string name="settings_nav_labels">Tab labels</string>
+    <string name="settings_nav_labels_hidden">Hidden</string>
+    <string name="settings_nav_labels_shown">Shown</string>
+    <string name="settings_home_header_sound">Trailer sound</string>
+    <string name="settings_home_header_sound_sub">Trailers start with sound instead of muted</string>
 </resources>

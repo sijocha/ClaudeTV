@@ -45,6 +45,8 @@ internal fun NavigationBarSettingsSheet(
     onDismiss: () -> Unit,
     selectedPosition: NavPosition = NavPosition.BOTTOM,
     onPositionSelected: (NavPosition) -> Unit = {},
+    labelsEnabled: Boolean = false,
+    onLabelsChanged: (Boolean) -> Unit = {},
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val scope = rememberCoroutineScope()
@@ -101,6 +103,32 @@ internal fun NavigationBarSettingsSheet(
                                     onClick = { onPositionSelected(position) },
                                 )
                             }
+                        }
+                    }
+                }
+            }
+            if (!isTablet) {
+                item(key = "nav_labels") {
+                    Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+                        Text(
+                            text = stringResource(Res.string.settings_nav_labels),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                        Row(
+                            modifier = Modifier.padding(top = 10.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            Chip(
+                                label = stringResource(Res.string.settings_nav_labels_hidden),
+                                selected = !labelsEnabled,
+                                onClick = { onLabelsChanged(false) },
+                            )
+                            Chip(
+                                label = stringResource(Res.string.settings_nav_labels_shown),
+                                selected = labelsEnabled,
+                                onClick = { onLabelsChanged(true) },
+                            )
                         }
                     }
                 }

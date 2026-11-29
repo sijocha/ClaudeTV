@@ -92,6 +92,8 @@ data class HomeHeaderSettings(
     val rotationSeconds: Int = 30,
     /** Appui court (ou tuile sélectionnée à la télécommande) : la tuile passe dans l'en-tête. */
     val tilePreview: Boolean = true,
+    /** Les bandes-annonces démarrent avec le son (sinon en muet). */
+    val trailerSound: Boolean = false,
 ) {
     companion object {
         val TrailerDelayChoicesMs = listOf(0, 500, 800, 1500, 3000, 5000)
@@ -232,6 +234,7 @@ object HomeCatalogSettingsRepository {
         val updated = transform(_header.value)
         if (updated == _header.value) return
         _header.value = updated
+        com.nuvio.app.features.details.HeroTrailerAudioState.setMuted(!updated.trailerSound)
         persist()
     }
 
@@ -342,6 +345,7 @@ object HomeCatalogSettingsRepository {
         if (parsedPayload != null) {
             heroEnabled = parsedPayload.heroEnabled
             _header.value = parsedPayload.header
+            com.nuvio.app.features.details.HeroTrailerAudioState.setMuted(!parsedPayload.header.trailerSound)
             showCatalogType = parsedPayload.showCatalogType
             hideUnreleasedContent = parsedPayload.hideUnreleasedContent
             preferences = parsedPayload.items.associateBy { it.key }

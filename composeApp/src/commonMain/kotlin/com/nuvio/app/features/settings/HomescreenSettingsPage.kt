@@ -160,6 +160,14 @@ internal fun LazyListScope.homescreenSettingsContent(
                 )
                 SettingsGroupDivider(isTablet = isTablet)
                 SettingsSwitchRow(
+                    title = stringResource(Res.string.settings_home_header_sound),
+                    description = stringResource(Res.string.settings_home_header_sound_sub),
+                    checked = header.trailerSound,
+                    isTablet = isTablet,
+                    onCheckedChange = { value -> HomeCatalogSettingsRepository.updateHeader { it.copy(trailerSound = value) } },
+                )
+                SettingsGroupDivider(isTablet = isTablet)
+                SettingsSwitchRow(
                     title = stringResource(Res.string.settings_home_header_tile_preview),
                     description = stringResource(Res.string.settings_home_header_tile_preview_sub),
                     checked = header.tilePreview,

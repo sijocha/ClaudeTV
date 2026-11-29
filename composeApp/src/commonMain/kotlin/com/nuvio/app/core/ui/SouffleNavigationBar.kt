@@ -51,6 +51,7 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.sin
@@ -74,6 +75,7 @@ fun SouffleNavigationBar(
     items: List<SouffleItem>,
     modifier: Modifier = Modifier,
     contentPadding: PaddingValues = floatingNavigationBarPadding(),
+    showLabels: Boolean = false,
 ) {
     if (items.isEmpty()) return
     val tokens = MaterialTheme.nuvio
@@ -243,6 +245,9 @@ fun SouffleNavigationBar(
                             },
                         contentAlignment = Alignment.Center,
                     ) {
+                      androidx.compose.foundation.layout.Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                      ) {
                         Icon(
                             imageVector = item.icon,
                             contentDescription = null,
@@ -261,6 +266,17 @@ fun SouffleNavigationBar(
                                     }
                                 },
                         )
+                        if (showLabels) {
+                            androidx.compose.material3.Text(
+                                text = item.label,
+                                color = tint,
+                                fontSize = 10.sp,
+                                maxLines = 1,
+                                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                                modifier = Modifier.padding(top = 3.dp),
+                            )
+                        }
+                      }
                     }
                 }
             }

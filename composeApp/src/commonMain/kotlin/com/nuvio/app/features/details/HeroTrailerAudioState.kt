@@ -8,6 +8,10 @@ object HeroTrailerAudioState {
     private val _muted = MutableStateFlow(true)
     val muted: StateFlow<Boolean> = _muted.asStateFlow()
 
+    fun setMuted(muted: Boolean) {
+        _muted.value = muted
+    }
+
     fun toggleMuted() {
         _muted.value = !_muted.value
     }

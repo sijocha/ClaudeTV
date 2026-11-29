@@ -88,6 +88,7 @@ internal fun MainTabsDestination(
         val navBarHazeState = rememberHazeState()
         val navBarStyleSetting by remember { ThemeSettingsRepository.navBarStyle }.collectAsStateWithLifecycle()
         val navPositionSetting by remember { ThemeSettingsRepository.navPosition }.collectAsStateWithLifecycle()
+        val navLabels by remember { ThemeSettingsRepository.navLabels }.collectAsStateWithLifecycle()
         // Position du menu (Moire) : seulement sur téléphone et avec les barres Moire.
         val navPosition = if (!isTabletLayout && !useNativeBottomTabs && navBarStyleSetting != NavBarStyle.CLASSIC) {
             navPositionSetting
@@ -247,6 +248,7 @@ internal fun MainTabsDestination(
                                 SouffleItem(stringResource(Res.string.compose_nav_library), MoireIcons.Library, selectedTab == AppScreenTab.Library) { onTabSelected(AppScreenTab.Library) },
                                 SouffleItem(stringResource(Res.string.compose_nav_profile), MoireIcons.Settings, selectedTab == AppScreenTab.Settings) { onTabSelected(AppScreenTab.Settings) },
                             ),
+                            showLabels = navLabels,
                         )
                     } else if (Skin.style == SkinStyle.MOIREFLIX) {
                         // MoireFlix : barre du bas à la manière de Netflix.

@@ -2629,4 +2629,9 @@
     <string name="settings_appearance_corners_auto">Selon le thème</string>
     <string name="settings_appearance_corners_chamfer">Biseautés</string>
     <string name="settings_appearance_corners_round">Arrondis</string>
+    <string name="settings_nav_labels">Noms des onglets</string>
+    <string name="settings_nav_labels_hidden">Masqués</string>
+    <string name="settings_nav_labels_shown">Affichés</string>
+    <string name="settings_home_header_sound">Son des bandes-annonces</string>
+    <string name="settings_home_header_sound_sub">Les bandes-annonces démarrent avec le son au lieu d\'être muettes</string>
 </resources>
