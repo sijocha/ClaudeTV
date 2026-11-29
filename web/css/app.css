@@ -1602,3 +1602,18 @@ body.techno .tv-tile:focus .tv-logo { box-shadow: none; outline: 2px solid var(-
 body.mobile .tv-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
 body.mobile .tv-search { min-width: 0; flex: 1 1 100%; }
 .nav-label { white-space: nowrap; }
+
+/* v0.9.1 — Téléphone : titre en haut du header, description complète, bouton son */
+body.mobile .mode-mobile-hero .hero-content {
+  top: calc(env(safe-area-inset-top, 0px) + 18px); bottom: 40px; justify-content: flex-start; gap: 8px;
+  overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; padding-right: 4px;
+  -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent); mask-image: linear-gradient(to bottom, #000 calc(100% - 18px), transparent);
+}
+body.mobile .mode-mobile-hero .hero-content::-webkit-scrollbar { display: none; }
+body.mobile .mode-mobile-hero .hero-content > * { flex: none; }
+body.mobile.has-profiles .mode-mobile-hero .hero-content { padding-right: 52px; }
+body.mobile .mode-mobile-hero .hero-logo { max-height: 48px; }
+body.mobile .mode-mobile-hero .hero-desc { -webkit-line-clamp: unset; display: block; max-height: none; overflow: visible; font-size: 14px; line-height: 1.5; }
+body.mobile .mode-mobile-hero .hero-shade { background: linear-gradient(to bottom, color-mix(in srgb, var(--bg) 62%, transparent) 0%, color-mix(in srgb, var(--bg) 40%, transparent) 55%, var(--bg) 100%); }
+body.mobile .mode-mobile-hero .hero-mute { display: grid !important; position: absolute; right: 12px; bottom: 6px; z-index: 6; width: 36px; height: 36px; }
+body.mobile .mode-mobile-hero .hero-mute[hidden] { display: none !important; }

@@ -232,6 +232,7 @@ function drawProfileButton() {
   if (!b) return;
   const p = currentProfile();
   b.hidden = listProfiles().length < 2;
+  document.body.classList.toggle('has-profiles', !b.hidden);
   b.replaceChildren(h('span', { class: 'avatar', style: { '--pc': p.color } }, (p.name || '?').trim().charAt(0).toUpperCase()));
 }
 

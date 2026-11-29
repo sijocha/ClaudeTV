@@ -98,7 +98,7 @@ function hero(slot, pool) {
   let trailerTimer = null;
   let token = 0;
   let controlled = false; // l'utilisateur a pris la main : plus de rotation automatique
-  let muted = state.settings.trailerMuted || isMobile(); // sur téléphone, le son auto est bloqué
+  let muted = state.settings.trailerMuted; // sur téléphone, le son démarre dès le premier toucher
   const items = pool.slice(0, 8);
 
   const el = h('section', { class: 'hero' + (backdropMode ? ' hero-backdrop' : '') + (mobile ? ' hero-mobile' : '') });
@@ -116,7 +116,7 @@ function hero(slot, pool) {
     if (current === meta && document.body.contains(el) && el.firstChild) return;
     current = meta;
     const my = ++token;
-    muted = state.settings.trailerMuted || isMobile(); // chaque extrait repart avec le son réglé
+    muted = state.settings.trailerMuted; // chaque extrait repart avec le son réglé
     clearTimeout(timer);
     clearTimeout(trailerTimer);
     const bg = h('div', { class: 'hero-bg' }, h('img', { src: backdropOf(meta), alt: '' }));
@@ -157,7 +157,7 @@ function hero(slot, pool) {
       actions
     );
     el.classList.remove('trailer-on');
-    el.replaceChildren(...[bg, h('div', { class: 'hero-shade' }), content, focused && !mobile ? null : dots].filter(Boolean));
+    el.replaceChildren(...[bg, h('div', { class: 'hero-shade' }), content, focused && !mobile ? null : dots, mobile ? muteBtn : null].filter(Boolean));
     [...dots.children].forEach((d, j) => d.classList.toggle('active', !focused && j === idx));
     el.__meta = meta;
 
