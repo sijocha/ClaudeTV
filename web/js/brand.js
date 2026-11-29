@@ -1,6 +1,6 @@
 // Identité MOIRE : cercle de moirage animé (monochrome, couleur du texte) + lettres qui se déroulent
 // depuis le cercle avec une trame moirée, intro avec fuites de lumière et grain.
-import { state } from './store.js';
+import { state, THEMES } from './store.js';
 
 const NAME = 'MOIRE';
 const NS = 'http://www.w3.org/2000/svg';
@@ -77,7 +77,7 @@ export function brandWord(cls = 'brand-text', delay = 0.3, { grow = false } = {}
 }
 
 export function playIntro() {
-  if (!state.settings.intro || sessionStorage.getItem('moire-intro')) return Promise.resolve();
+  if (!state.settings.intro || sessionStorage.getItem('moire-intro') || !(THEMES[state.settings.theme] || {}).techno) return Promise.resolve();
   sessionStorage.setItem('moire-intro', '1');
   return new Promise((resolve) => {
     const ov = document.createElement('div');

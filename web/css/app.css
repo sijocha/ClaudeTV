@@ -1749,3 +1749,123 @@ body.techno .src-head { box-shadow: 0 12px 24px -12px color-mix(in srgb, var(--b
 body.techno .nav-link:not(.stable):focus, body.techno .nav-link:not(.stable):focus .icon { color: var(--muted) !important; }
 body.techno:not(.mobile)[data-nav='top'] .souffle { height: 100%; -webkit-mask-image: linear-gradient(to bottom, #000 35%, transparent 100%); mask-image: linear-gradient(to bottom, #000 35%, transparent 100%); }
 .mw-wave { display: none !important; }
+
+/* =====================================================================
+   v1.1 — Header téléphone compact, paysage, MoireFlix en verre et lumière
+   ===================================================================== */
+
+/* --- Header téléphone : bloc compact en bas, la bande-annonce reste visible au-dessus --- */
+body.mobile .mode-mobile-hero .hero-content { top: auto !important; bottom: 34px !important; overflow: visible !important; -webkit-mask-image: none !important; mask-image: none !important; padding-right: 0 !important; gap: 6px !important; }
+body.mobile.has-profiles .mode-mobile-hero .hero-content { padding-right: 0 !important; }
+body.mobile .mode-mobile-hero .hero-title { font-size: clamp(22px, 6.4vw, 30px) !important; }
+body.mobile .mode-mobile-hero .hero-logo { max-height: 44px !important; }
+body.mobile .mode-mobile-hero .hero-desc { display: -webkit-box !important; -webkit-box-orient: vertical; -webkit-line-clamp: 3 !important; overflow: hidden !important; max-height: none; font-size: 13.5px !important; line-height: 1.45; cursor: pointer; }
+body.mobile .mode-mobile-hero .hero-desc.open { display: block !important; -webkit-line-clamp: unset !important; max-height: 32vh; overflow-y: auto !important; }
+body.mobile .mode-mobile-hero .hero-shade { background: linear-gradient(to top, var(--bg) 0%, color-mix(in srgb, var(--bg) 82%, transparent) 30%, color-mix(in srgb, var(--bg) 25%, transparent) 62%, transparent 82%) !important; }
+/* boutons plus petits, le son sur la même ligne */
+body.mobile .mode-mobile-hero .hero-actions { gap: 8px; flex-wrap: nowrap; align-items: center; }
+body.mobile .mode-mobile-hero .hero-actions .btn { height: 34px !important; padding: 0 14px !important; font-size: 11.5px !important; gap: 6px; }
+body.mobile .mode-mobile-hero .hero-actions .btn .icon { width: 16px; height: 16px; }
+body.mobile .mode-mobile-hero .hero-actions .round { width: 34px !important; height: 34px !important; flex: none; }
+body.mobile .mode-mobile-hero .hero-mute { position: static !important; display: grid !important; width: 34px !important; height: 34px !important; }
+body.mobile .mode-mobile-hero .hero-mute[hidden] { display: none !important; }
+
+/* --- Fermer la bande-annonce et le lecteur, même en paysage --- */
+.modal-video { width: min(1200px, 94vw, calc((100vh - 40px) * 16 / 9)) !important; }
+.modal-close { position: fixed !important; top: calc(12px + env(safe-area-inset-top, 0px)) !important; right: calc(12px + env(safe-area-inset-right, 0px)) !important; z-index: 96; width: 44px; height: 44px; background: rgba(0,0,0,.55) !important; color: #fff !important; backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.player-error { z-index: 3; overflow-y: auto; justify-content: safe center; padding-top: calc(60px + env(safe-area-inset-top, 0px)) !important; }
+.player.has-error .player-top { opacity: 1 !important; z-index: 4; }
+.player-error-close { position: absolute; top: calc(12px + env(safe-area-inset-top, 0px)); right: calc(12px + env(safe-area-inset-right, 0px)); width: 44px; height: 44px; z-index: 5; }
+.player.has-error .player-top .round:first-child { visibility: hidden; }
+
+/* --- Téléphone en paysage : rail d'icônes à gauche, la bande-annonce prend la place --- */
+@media (orientation: landscape) and (max-height: 560px) {
+  body.mobile { --tab-h: 0px; --rail: calc(62px + env(safe-area-inset-left, 0px)); }
+  body.mobile .nav, body.mobile[data-nav] .nav, body.mobile.techno .nav, body.mobile.techno[data-nav] .nav {
+    top: 0 !important; bottom: 0 !important; left: 0 !important; right: auto !important; width: var(--rail) !important; height: auto !important;
+    padding: 8px 0 8px env(safe-area-inset-left, 0px) !important; flex-direction: column !important; justify-content: center !important; border-radius: 0 !important; clip-path: none !important; }
+  body.mobile .nav-links, body.mobile[data-nav] .nav-links { flex-direction: column !important; width: 100% !important; height: auto !important; justify-content: center !important; gap: 2px !important; }
+  body.mobile .nav-link, body.mobile[data-nav] .nav-link { flex: 0 0 auto !important; width: 100%; padding: 9px 0 !important; }
+  body.mobile .nav-link .nav-label { display: none !important; }
+  body.mobile #view { padding-left: var(--rail); padding-bottom: 12px; }
+  body.mobile .mode-mobile-hero .hero-slot { left: var(--rail) !important; height: 74vh !important; }
+  body.mobile .mode-mobile-hero .hero-slot:empty { height: 74vh !important; }
+  body.mobile .mode-mobile-hero .rows { margin-top: 74vh !important; }
+  body.mobile .mode-mobile-hero .hero-content { bottom: 26px !important; right: 30% !important; }
+  body.mobile .mode-mobile-hero .hero-title { font-size: 22px !important; }
+  body.mobile .mode-mobile-hero .hero-desc { -webkit-line-clamp: 2 !important; font-size: 12.5px !important; }
+  body.mobile .mode-mobile-hero .hero-actions .btn { height: 30px !important; }
+  body.mobile .mode-mobile-hero .hero-actions .round { width: 30px !important; height: 30px !important; }
+  body.mobile .hero-mobile .yt-bg { width: max(100vw, 132vh) !important; height: max(56.25vw, 74vh) !important; }
+  body.mobile.techno .souffle { left: 0 !important; top: 0 !important; bottom: 0 !important; right: auto !important; width: 150px !important; height: auto !important; }
+  body.mobile.techno .sf-veil { background: linear-gradient(to right, color-mix(in srgb, var(--bg) 70%, transparent), transparent) !important; -webkit-mask-image: linear-gradient(to right, #000 35%, transparent) !important; mask-image: linear-gradient(to right, #000 35%, transparent) !important; }
+  body.mobile.techno .sf-floor { -webkit-mask-image: linear-gradient(to right, #000 10%, transparent 60%) !important; mask-image: linear-gradient(to right, #000 10%, transparent 60%) !important; }
+  body.mobile.techno .sf-waves { -webkit-mask-image: linear-gradient(to right, #000 35%, transparent 92%) !important; mask-image: linear-gradient(to right, #000 35%, transparent 92%) !important; }
+  body.mobile .nav-profile { top: 8px !important; right: 10px !important; }
+  body.mobile:not(.techno) .nav, body.mobile:not(.techno)[data-nav] .nav { top: 10px !important; bottom: 10px !important; left: calc(8px + env(safe-area-inset-left, 0px)) !important; width: 56px !important; padding: 6px 0 !important; border-radius: 20px !important; }
+  body.mobile:not(.techno) { --rail: calc(72px + env(safe-area-inset-left, 0px)); }
+}
+
+/* --- MoireFlix : verre et lumière, aucune trame moirée --- */
+body:not(.techno) .nav-pill::before, body:not(.techno) .nav-links::before, body:not(.techno) .nav::before, body:not(.techno) .nav::after, body:not(.techno) .poster::after { display: none !important; content: none !important; }
+body:not(.techno) .nav-home .ic-stack { display: none !important; }
+body.techno .nav-home > .icon:not(.ic-warp):not(.ic-clean) { display: none !important; }
+body:not(.techno) .brand > * { display: none !important; }
+body:not(.techno) .brand::after { content: 'MOIREFLIX'; font: 800 25px var(--title-font); letter-spacing: .04em; color: var(--accent); text-shadow: 0 0 22px color-mix(in srgb, var(--accent) 55%, transparent); }
+body:not(.techno) .pp-mark { display: none; }
+body:not(.techno) .moire-loader .ml-mark { display: none; }
+body:not(.techno) .moire-loader::before { content: ''; width: 44px; height: 44px; border-radius: 50%; border: 3px solid color-mix(in srgb, var(--text) 18%, transparent); border-top-color: var(--accent); animation: spin360 .9s linear infinite; filter: drop-shadow(0 0 8px color-mix(in srgb, var(--accent) 60%, transparent)); }
+body:not(.techno) .moire-loader.tiny::before { width: 16px; height: 16px; border-width: 2px; }
+body:not(.techno) .moire-loader.inline::before { width: 28px; height: 28px; }
+@keyframes spin360 { to { transform: rotate(360deg); } }
+/* lumières d'ambiance teintées par l'accent */
+body.glass .al1 { background: color-mix(in srgb, var(--accent) 26%, transparent) !important; }
+body.glass .al2 { background: color-mix(in srgb, var(--accent) 16%, rgba(120, 40, 255, .1)) !important; }
+body.glass .al3 { background: rgba(255, 210, 170, .09) !important; }
+body.glass .grain-top { opacity: .035 !important; }
+/* menu en verre */
+body.glass:not(.mobile)[data-nav='top'] .nav { background: rgba(18, 18, 20, .42) !important; backdrop-filter: blur(22px) saturate(180%); -webkit-backdrop-filter: blur(22px) saturate(180%); box-shadow: inset 0 -1px 0 rgba(255,255,255,.07), 0 10px 30px rgba(0,0,0,.25); }
+body.glass.mobile .nav, body.glass.mobile[data-nav] .nav { background: rgba(30, 30, 33, .42) !important; backdrop-filter: blur(24px) saturate(190%) !important; -webkit-backdrop-filter: blur(24px) saturate(190%) !important;
+  border: 1px solid rgba(255,255,255,.14) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.2), inset 0 -1px 0 rgba(255,255,255,.04), 0 18px 44px rgba(0,0,0,.5) !important; }
+body.glass .nav-pill { background: linear-gradient(180deg, rgba(255,255,255,.22), rgba(255,255,255,.05)) !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.4), inset 0 0 0 1px rgba(255,255,255,.08), 0 6px 22px color-mix(in srgb, var(--accent) 38%, transparent) !important; }
+body.glass .nav-pill::after { display: block !important; content: ''; position: absolute; left: 50%; bottom: 4px; width: 16px; height: 3px; border-radius: 3px; transform: translateX(-50%); background: var(--accent); box-shadow: 0 0 10px var(--accent), 0 0 20px color-mix(in srgb, var(--accent) 60%, transparent); }
+body.glass .nav-links:focus-within .nav-pill { background: linear-gradient(180deg, rgba(255,255,255,.95), rgba(255,255,255,.8)) !important; }
+body.glass .nav-links:focus-within .nav-pill::after { opacity: 0; }
+body.glass .nav-link.active .icon { color: #fff !important; filter: drop-shadow(0 0 6px rgba(255,255,255,.35)); }
+/* surfaces en verre */
+body.glass .settings-section, body.glass .facts, body.glass .src-item, body.glass .episode, body.glass .cat-item, body.glass .addon, body.glass .profile-row, body.glass .toast, body.glass .src-addons, body.glass .theme-card {
+  background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.03)) !important; backdrop-filter: blur(18px) saturate(160%); -webkit-backdrop-filter: blur(18px) saturate(160%);
+  border: 1px solid rgba(255,255,255,.09) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.08), 0 10px 30px rgba(0,0,0,.25) !important; }
+body.glass .src-item:focus, body.glass .episode:focus, body.glass .cat-item:focus-within { border-color: color-mix(in srgb, var(--accent) 70%, transparent) !important; box-shadow: inset 0 1px 0 rgba(255,255,255,.1), 0 0 26px color-mix(in srgb, var(--accent) 35%, transparent) !important; }
+body.glass .theme-card.active { border-color: var(--accent) !important; box-shadow: 0 0 24px color-mix(in srgb, var(--accent) 40%, transparent) !important; }
+/* boutons : verre ; principal : accent lumineux */
+body.glass .btn:not(.primary), body.glass .round { background: rgba(255,255,255,.12) !important; backdrop-filter: blur(14px) saturate(160%); -webkit-backdrop-filter: blur(14px) saturate(160%); border: 1px solid rgba(255,255,255,.14) !important; color: #fff; box-shadow: inset 0 1px 0 rgba(255,255,255,.18); }
+body.glass .btn.primary { background: linear-gradient(180deg, color-mix(in srgb, var(--accent) 82%, #fff), var(--accent) 55%) !important; color: var(--accent-ink) !important; border: 0 !important;
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.35), 0 8px 26px color-mix(in srgb, var(--accent) 45%, transparent) !important; }
+body.glass .btn:focus, body.glass .round:focus { background: #fff !important; color: #111 !important; box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 60%, transparent), 0 0 24px color-mix(in srgb, var(--accent) 40%, transparent) !important; }
+body.glass .chip.active, body.glass .segmented button.active { background: var(--accent) !important; color: var(--accent-ink) !important; box-shadow: 0 0 16px color-mix(in srgb, var(--accent) 45%, transparent); }
+/* tuile sélectionnée : liseré blanc + halo d'accent */
+body.glass .card:hover .card-img, body.glass .card:focus .card-img { box-shadow: 0 0 0 2px rgba(255,255,255,.9), 0 0 30px color-mix(in srgb, var(--accent) 55%, transparent), 0 16px 34px rgba(0,0,0,.5) !important; }
+body.glass .card.hero-pick .card-img { box-shadow: 0 0 0 2px var(--accent), 0 0 26px color-mix(in srgb, var(--accent) 50%, transparent) !important; }
+body.glass .card-progress i, body.glass progress::-webkit-progress-value { background: var(--accent) !important; box-shadow: 0 0 8px var(--accent); }
+body.glass .dot.active { background: var(--accent) !important; box-shadow: 0 0 10px color-mix(in srgb, var(--accent) 70%, transparent); }
+body.glass .rating .icon { color: #f5c518 !important; }
+body.glass .hero-mute { background: rgba(0,0,0,.35) !important; }
+body.glass .modal-video iframe { box-shadow: 0 0 60px color-mix(in srgb, var(--accent) 25%, transparent); }
+body:not(.techno) .nav .nav-link.nav-home span.ic-stack { display: none !important; }
+body.mobile .mode-mobile-hero .hero-actions .btn { flex: none !important; }
+@media (orientation: landscape) and (max-height: 560px) {
+  body.mobile .mode-mobile-hero .hero-content { bottom: 42px !important; }
+  body.mobile .mode-mobile-hero .hero-dots { bottom: 10px !important; }
+}
+/* menu : plus de bruit propre, seul le grain de fond reste */
+.souffle .sf-static { display: none !important; }
+/* import Stremio : champs plus grands ; en portrait, e-mail et mot de passe sur deux lignes */
+.stremio-login input { flex: 1 1 220px; min-width: 0; height: 46px; font-size: 16px; }
+@media (orientation: portrait) {
+  body.mobile .stremio-login { flex-direction: column; align-items: stretch; gap: 10px; }
+  body.mobile .stremio-login input, body.mobile .stremio-login .btn { width: 100%; flex: none; }
+  body.mobile .stremio-login .btn { height: 44px; justify-content: center; }
+}
+@media (orientation: portrait) { body.mobile #view { padding-bottom: calc(var(--tab-h) + 56px); } }

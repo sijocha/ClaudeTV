@@ -67,6 +67,7 @@ function applyTheme() {
   document.body.classList.toggle('light', s.theme === 'light' || !!t.light);
   document.body.classList.toggle('flat', !!t.flat);
   document.body.classList.toggle('techno', !!t.techno);
+  document.body.classList.toggle('glass', !!t.glass);
   document.body.classList.toggle('ambient', !!t.ambient && s.animations);
   document.body.dataset.theme = s.theme;
   document.body.classList.toggle('tiles-chamfer', s.tileShape !== 'round');
@@ -120,7 +121,7 @@ function renderNav() {
         const clean = icon(ic);
         ico.classList.add('ic-warp');
         clean.classList.add('ic-clean');
-        const a = h('a', { class: 'nav-link' + (href === '/' ? ' nav-home' : ''), href: '#' + href, 'data-focus': '1', 'data-path': href, 'aria-label': label }, h('span', { class: 'ic-stack' }, ico, clean), h('span', { class: 'nav-label' }, label));
+        const a = h('a', { class: 'nav-link' + (href === '/' ? ' nav-home' : ''), href: '#' + href, 'data-focus': '1', 'data-path': href, 'aria-label': label }, h('span', { class: 'ic-stack' }, ico, clean), href === '/' ? icon('house') : null, h('span', { class: 'nav-label' }, label));
         a.addEventListener('mouseenter', () => { links.classList.add('pointing'); placePill(a); });
         a.addEventListener('focus', () => { links.classList.add('pointing'); placePill(a); });
         return a;
@@ -136,20 +137,36 @@ function renderNav() {
     let dragging = false;
     let hovered = null;
     let swallowClick = false;
-    const linkAt = (x) => [...links.querySelectorAll('.nav-link')].find((l) => { const r = l.getBoundingClientRect(); return x >= r.left && x <= r.right; });
-    const follow = (x) => {
+    // Barre horizontale (portrait) ou rail vertical (paysage) : on suit l'axe de la barre
+    const vertical = () => getComputedStyle(links).flexDirection.startsWith('column');
+    const linkAt = (x, y) => {
+      const v = vertical();
+      return [...links.querySelectorAll('.nav-link:not([hidden])')].find((l) => {
+        const r = l.getBoundingClientRect();
+        return v ? y >= r.top && y <= r.bottom : x >= r.left && x <= r.right;
+      });
+    };
+    let lastY = 0;
+    const follow = (x, y = lastY) => {
+      lastY = y;
       const pill = links.querySelector('.nav-pill');
       const lr = links.getBoundingClientRect();
-      const w = parseFloat(pill.style.width) || 60;
-      const left = Math.min(Math.max(x - lr.left - w / 2, 0), lr.width - w);
-      pill.style.transform = `translate(${left}px, ${pill.style.transform.match(/,\s*([-\d.]+)px/)?.[1] || 0}px)`;
-      const l = linkAt(x);
+      if (vertical()) {
+        const ph = parseFloat(pill.style.height) || 50;
+        const top = Math.min(Math.max(y - lr.top - ph / 2, 0), lr.height - ph);
+        pill.style.transform = `translate(${pill.style.transform.match(/\(\s*([-\d.]+)px/)?.[1] || 0}px, ${top}px)`;
+      } else {
+        const w = parseFloat(pill.style.width) || 60;
+        const left = Math.min(Math.max(x - lr.left - w / 2, 0), lr.width - w);
+        pill.style.transform = `translate(${left}px, ${pill.style.transform.match(/,\s*([-\d.]+)px/)?.[1] || 0}px)`;
+      }
+      const l = linkAt(x, y);
       if (l !== hovered) {
         hovered && hovered.classList.remove('drag-over');
         hovered = l;
         if (l) {
           l.classList.add('drag-over');
-          pill.style.width = l.getBoundingClientRect().width + 'px';
+          if (!vertical()) pill.style.width = l.getBoundingClientRect().width + 'px';
           if (navigator.vibrate) navigator.vibrate(6);
         }
       }
@@ -163,6 +180,7 @@ function renderNav() {
       if (!document.body.classList.contains('mobile') || e.pointerType === 'mouse') return;
       clearTimeout(pressTimer);
       const x = e.clientX;
+      const y0 = e.clientY;
       touchAt(e.clientX, e.clientY);
       nav.classList.add('touching');
       const onActive = e.target.closest('.nav-link.active');
@@ -172,14 +190,14 @@ function renderNav() {
         nav.classList.add('dragging');
         try { links.setPointerCapture(e.pointerId); } catch (err) { /* ignore */ }
         if (navigator.vibrate) navigator.vibrate(12);
-        follow(x);
+        follow(x, y0);
       }, onActive ? 140 : 260);
     });
     links.addEventListener('pointermove', (e) => {
       if (nav.classList.contains('touching')) touchAt(e.clientX, e.clientY);
       if (dragging) {
         e.preventDefault();
-        follow(e.clientX);
+        follow(e.clientX, e.clientY);
       }
     });
     const endDrag = (e) => {

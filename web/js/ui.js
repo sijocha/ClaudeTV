@@ -73,6 +73,7 @@ const moireLine = () => {
 };
 const LINE = {
   home: moireLine,
+  house: 'M3.5 11L12 3.5l8.5 7.5M6 9v11h4.5v-6h3v6H18V9',
   movie: 'M5 4h14l2 2v12l-2 2H5l-2-2V6zM7.5 4v16M16.5 4v16M3 12h4.5M16.5 12H21',
   tv: 'M5 5h14l2 2v8l-2 2H5l-2-2V7zM8 21h8M7 9.5h6M7 12.5h9',
   antenna: 'M5 8h14l2 2v8l-2 2H5l-2-2v-8zM8 3.5l4 4 4-4M10 11.5v5l4-2.5z',
@@ -96,6 +97,26 @@ const LINE = {
   volumeOn: 'M4 9h4l5-4v14l-5-4H4zM16 9a4 4 0 010 6M18.5 6.5a8 8 0 010 11',
   volumeOff: 'M4 9h4l5-4v14l-5-4H4zM16.5 9.5l5 5M21.5 9.5l-5 5',
 };
+
+// Fenêtre plein écran (bande-annonce, lecteur) : le bouton Retour du téléphone la ferme aussi
+export function closeOnBack(close) {
+  let done = false;
+  history.pushState({ overlay: Date.now() }, '');
+  const onPop = () => {
+    if (done) return;
+    done = true;
+    window.removeEventListener('popstate', onPop);
+    close();
+  };
+  window.addEventListener('popstate', onPop);
+  return () => {
+    if (done) return;
+    done = true;
+    window.removeEventListener('popstate', onPop);
+    close();
+    history.back();
+  };
+}
 
 // Téléphone / petit écran tactile : pas de mode TV, mise en page mobile
 export function isMobile() {

@@ -1,6 +1,6 @@
 // Service worker : réseau d'abord pour les fichiers de l'appli (mises à jour immédiates),
 // cache en secours pour démarrer hors ligne. Les requêtes vers les addons ne passent pas par le cache.
-const CACHE = 'moire-shell-v26';
+const CACHE = 'moire-shell-v28';
 const SHELL = ['./', './index.html', './css/app.css', './js/app.js', './js/store.js', './js/stremio.js', './js/ui.js', './js/trailers.js', './js/server.js', './js/brand.js',
   './js/views/home.js', './js/views/detail.js', './js/views/player.js', './js/views/search.js', './js/views/settings.js', './js/views/person.js',
   './js/views/tv.js',

@@ -9,7 +9,7 @@ export const DEFAULT_ADDONS = [
 export const THEMES = {
   moire: { name: 'Moire sombre', bg: '#111112', surface: '#1a1a1b', text: '#efece6', muted: '#a7a39c', accent: '#efece6', font: 'grotesk', titleFont: 'orbitron', radius: 6, ambient: true, techno: true, tiles: 'chamfer' },
   moireLight: { name: 'Moire clair', bg: '#f2f1ee', surface: '#fbfaf7', text: '#151515', muted: '#575651', accent: '#1b1b1b', font: 'grotesk', titleFont: 'orbitron', radius: 6, ambient: true, techno: true, light: true, tiles: 'chamfer' },
-  netflix: { name: 'MoireFlix', bg: '#141414', surface: '#1f1f1f', text: '#ffffff', muted: '#b3b3b3', accent: '#e50914', font: 'modern', titleFont: 'cinema', radius: 12, tiles: 'round', rounded: true },
+  netflix: { name: 'MoireFlix', bg: '#141414', surface: '#1f1f1f', text: '#ffffff', muted: '#b3b3b3', accent: '#e50914', font: 'modern', titleFont: 'cinema', radius: 12, tiles: 'round', rounded: true, ambient: true, glass: true },
 };
 
 export const FONTS = {

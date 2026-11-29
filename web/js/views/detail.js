@@ -3,7 +3,7 @@
 import { state, enabledAddons, toggleLibrary } from '../store.js';
 import { fetchMeta, fetchStreams, backdropOf, logoOf, supports } from '../stremio.js';
 import { getTrailer, getTmdbExtras, resolveTmdbId } from '../trailers.js';
-import { h, icon, toast, trailerLayer, ytCommand, ytEmbedUrl, emptyState, row, go } from '../ui.js';
+import { h, icon, toast, trailerLayer, ytCommand, ytEmbedUrl, emptyState, row, go, closeOnBack } from '../ui.js';
 import { openPlayer } from './player.js';
 import { serverAvailable, torrentUrl } from '../server.js';
 import { loader } from '../brand.js';
@@ -421,10 +421,11 @@ function renderSources(meta, video) {
 }
 
 export function trailerModal(ytId, sound = true) {
-  const close = () => {
+  const close = closeOnBack(() => {
     m.remove();
     document.removeEventListener('keydown', onKey, true);
-  };
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+  });
   const onKey = (e) => {
     if (e.key === 'Escape' || e.key === 'Backspace') {
       e.preventDefault();
@@ -435,8 +436,8 @@ export function trailerModal(ytId, sound = true) {
   const m = h('div', { class: 'modal', onclick: (e) => e.target === m && close() },
     h('div', { class: 'modal-video' },
       h('iframe', { src: ytEmbedUrl(ytId, { muted: !sound, controls: true }), allow: 'autoplay; encrypted-media; fullscreen; picture-in-picture', allowfullscreen: true, title: 'Bande-annonce' }),
-      h('button', { class: 'round modal-close', onclick: close, 'data-focus': '1' }, icon('close'))
-    )
+    ),
+    h('button', { class: 'round modal-close', onclick: close, 'data-focus': '1', 'aria-label': 'Fermer' }, icon('close'))
   );
   document.body.append(m);
   document.addEventListener('keydown', onKey, true);

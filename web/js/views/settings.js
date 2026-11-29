@@ -20,16 +20,34 @@ const TABS = [
   ['profiles', 'Profils'],
 ];
 
+// Position de défilement des onglets, gardée d'un affichage à l'autre (sinon ils reviennent à gauche)
+let tabsScroll = 0;
+
 export function renderSettings(root, tab = 'home') {
   if (!TABS.some(([k]) => k === tab)) tab = 'home';
   const body = h('div', { class: 'settings-body' });
+  const tabs = h('nav', { class: 'settings-tabs', onscroll: (e) => (tabsScroll = e.target.scrollLeft) },
+    TABS.map(([k, l]) => h('a', { class: 'chip' + (k === tab ? ' active' : ''), href: `#/settings/${k}`, 'data-focus': '1', onclick: () => (tabsScroll = tabs.scrollLeft) }, l)));
   root.append(
     h('div', { class: 'page page-pad settings' },
       h('h1', { class: 'page-title' }, 'Réglages'),
-      h('nav', { class: 'settings-tabs' }, TABS.map(([k, l]) => h('a', { class: 'chip' + (k === tab ? ' active' : ''), href: `#/settings/${k}`, 'data-focus': '1' }, l))),
+      tabs,
       body
     )
   );
+  tabs.scrollLeft = tabsScroll;
+  requestAnimationFrame(() => {
+    tabs.scrollLeft = tabsScroll;
+    // l'onglet choisi reste visible, sans faire sauter la barre s'il l'est déjà
+    const a = tabs.querySelector('.chip.active');
+    if (a) {
+      const tr = tabs.getBoundingClientRect();
+      const ar = a.getBoundingClientRect();
+      if (ar.left < tr.left) tabs.scrollLeft -= tr.left - ar.left + 16;
+      else if (ar.right > tr.right) tabs.scrollLeft += ar.right - tr.right + 16;
+      tabsScroll = tabs.scrollLeft;
+    }
+  });
   ({ look, home, player, catalogs, addons, data, profiles }[tab])(body);
 }
 
@@ -360,7 +378,7 @@ function addons(body) {
     ),
     section('Importer depuis mon compte Stremio',
       h('p', { class: 'muted small' }, 'Récupère d’un coup les addons de ton compte Stremio. Tes identifiants sont envoyés uniquement à Stremio et ne sont pas enregistrés.'),
-      h('div', { class: 'inline wrap' }, email, pass, importBtn)
+      h('div', { class: 'inline wrap stremio-login' }, email, pass, importBtn)
     )
   );
 }

@@ -1,7 +1,7 @@
 // Lecteur : <video> HTML5 pour les liens directs, sous-titres des addons, repli vers VLC/mpv.
 import { state, enabledAddons, saveProgress } from '../store.js';
 import { fetchSubtitles, backdropOf } from '../stremio.js';
-import { h, icon, toast } from '../ui.js';
+import { h, icon, toast, closeOnBack } from '../ui.js';
 import { loader } from '../brand.js';
 import { serverAvailable, transcodeUrl, attachHls, proxyUrl, isHls } from '../server.js';
 
@@ -33,7 +33,7 @@ export function openPlayer({ meta, video, videoId, stream, addonName }) {
   const subSelect = h('select', { class: 'select', title: 'Sous-titres' }, h('option', { value: '' }, 'Sous-titres : aucun'));
   const err = h('div', { class: 'player-error', hidden: true });
 
-  const close = () => {
+  const close = closeOnBack(() => {
     if (hls) hls.destroy();
     persist();
     v.pause();
@@ -42,7 +42,7 @@ export function openPlayer({ meta, video, videoId, stream, addonName }) {
     overlay.remove();
     document.removeEventListener('keydown', onKey, true);
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-  };
+  });
   const onKey = (e) => {
     if (e.key === 'Escape' && !document.fullscreenElement) {
       e.preventDefault();
@@ -120,7 +120,9 @@ export function openPlayer({ meta, video, videoId, stream, addonName }) {
   const showError = (why) => {
     err.hidden = false;
     status.textContent = '';
+    overlay.classList.add('has-error');
     err.replaceChildren(
+      h('button', { class: 'round player-error-close', onclick: close, 'aria-label': 'Fermer' }, icon('close')),
       h('h3', {}, 'Lecture impossible ici'),
       h('p', {}, why),
       h('div', { class: 'hero-actions' },

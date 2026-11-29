@@ -125,7 +125,8 @@ function hero(slot, pool) {
       ? h('img', { class: 'hero-logo', src: logo, alt: meta.name, onerror: (e) => e.target.replaceWith(h('h1', { class: 'hero-title' }, meta.name)) })
       : h('h1', { class: 'hero-title' }, meta.name);
     const lib = !!state.library[meta.id];
-    const desc = h('p', { class: 'hero-desc' }, meta.description || '');
+    // Téléphone : description courte (3 lignes) ; un toucher l'ouvre en entier, un autre la referme
+    const desc = h('p', { class: 'hero-desc', onclick: mobile ? () => desc.classList.toggle('open') : null }, meta.description || '');
     const genres = h('span', { class: 'muted' }, meta.genres ? meta.genres.slice(0, 3).join(' • ') : '');
     const langBadge = h('span', { class: 'pill accent', hidden: true }, 'VF');
     const muteBtn = h('button', { class: 'round ghost hero-mute', 'data-focus': focused ? null : '1', title: 'Son (M)', hidden: true }, icon(muted ? 'volumeOff' : 'volumeOn'));
@@ -157,7 +158,7 @@ function hero(slot, pool) {
       actions
     );
     el.classList.remove('trailer-on');
-    el.replaceChildren(...[bg, h('div', { class: 'hero-shade' }), content, focused && !mobile ? null : dots, mobile ? muteBtn : null].filter(Boolean));
+    el.replaceChildren(...[bg, h('div', { class: 'hero-shade' }), content, focused && !mobile ? null : dots].filter(Boolean));
     [...dots.children].forEach((d, j) => d.classList.toggle('active', !focused && j === idx));
     el.__meta = meta;
 
