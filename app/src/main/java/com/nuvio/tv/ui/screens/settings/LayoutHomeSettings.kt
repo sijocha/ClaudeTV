@@ -217,6 +217,20 @@ internal fun LayoutSidebarSection(
     onEvent: (LayoutSettingsEvent) -> Unit
 ) {
     SettingsToggleRow(
+        title = stringResource(R.string.layout_moire_top_navigation),
+        subtitle = stringResource(R.string.layout_moire_top_navigation_sub),
+        checked = uiState.topNavigationEnabled,
+        onToggle = { onEvent(LayoutSettingsEvent.SetTopNavigationEnabled(!uiState.topNavigationEnabled)) }
+    )
+    if (uiState.topNavigationEnabled) {
+        DiscoverLocationRow(
+            selectedLocation = uiState.discoverLocation,
+            rememberedLocation = uiState.lastNonOffDiscoverLocation,
+            onLocationSelected = { location -> onEvent(LayoutSettingsEvent.SetDiscoverLocation(location)) }
+        )
+        return
+    }
+    SettingsToggleRow(
         title = stringResource(R.string.layout_modern_sidebar),
         subtitle = stringResource(R.string.layout_modern_sidebar_sub),
         checked = uiState.modernSidebarEnabled,

@@ -269,7 +269,8 @@ private data class MainUiPrefs(
     val settingsUiStyle: SettingsUiStyle = SettingsUiStyle.CLASSIC,
     val cardDepthStyle: CardDepthStyle = CardDepthStyle(),
     val landscapePosterMode: Boolean = false,
-    val alwaysBackdropWithLogo: Boolean = false
+    val alwaysBackdropWithLogo: Boolean = false,
+    val topNavigationEnabled: Boolean = false
 )
 
 @AndroidEntryPoint
@@ -589,8 +590,9 @@ open class MainActivity : ComponentActivity() {
                 }
                 val landscapePrefsFlow = combine(
                     layoutPreferenceDataStore.modernLandscapePostersEnabled,
-                    layoutPreferenceDataStore.alwaysShowLandscapeClearlogo
-                ) { landscape, backdropWithLogo -> landscape to backdropWithLogo }
+                    layoutPreferenceDataStore.alwaysShowLandscapeClearlogo,
+                    layoutPreferenceDataStore.topNavigationEnabled
+                ) { landscape, backdropWithLogo, topNav -> Triple(landscape, backdropWithLogo, topNav) }
 
                 combine(
                     themeAndExperienceFlow,
@@ -598,7 +600,7 @@ open class MainActivity : ComponentActivity() {
                     extraFeaturesFlow,
                     layoutPreferenceDataStore.cardDepthStyle,
                     landscapePrefsFlow
-                ) { themePrefs, layoutPrefs, extraPrefs, cardDepthStyle, (landscapePosterMode, alwaysBackdropWithLogo) ->
+                ) { themePrefs, layoutPrefs, extraPrefs, cardDepthStyle, (landscapePosterMode, alwaysBackdropWithLogo, topNavigationEnabled) ->
                     themePrefs.copy(
                         hasChosenLayout = layoutPrefs.hasChosenLayout,
                         sidebarCollapsed = layoutPrefs.sidebarCollapsed,
@@ -612,7 +614,8 @@ open class MainActivity : ComponentActivity() {
                         settingsUiStyle = extraPrefs.settingsUiStyle,
                         cardDepthStyle = cardDepthStyle,
                         landscapePosterMode = landscapePosterMode,
-                        alwaysBackdropWithLogo = alwaysBackdropWithLogo
+                        alwaysBackdropWithLogo = alwaysBackdropWithLogo,
+                        topNavigationEnabled = topNavigationEnabled
                     )
                 }
             }
@@ -1229,7 +1232,23 @@ open class MainActivity : ComponentActivity() {
                         }
                         Box(modifier = Modifier.fillMaxSize()) {
                             CompositionLocalProvider(LocalNavViewModelStoreOwner provides navViewModelStoreOwner) {
-                                if (modernSidebarEnabled) {
+                                if (mainUiPrefs.topNavigationEnabled) {
+                                    TopNavigationScaffold(
+                                        longPressBackHeld = longPressBackHeld,
+                                        navController = navController,
+                                        startDestination = startDestination,
+                                        currentRoute = currentRoute,
+                                        rootRoutes = rootRoutes,
+                                        drawerItems = drawerItems,
+                                        selectedDrawerRoute = selectedDrawerRoute,
+                                        activeProfileName = activeProfile?.name ?: "",
+                                        activeProfileColorHex = activeProfile?.avatarColorHex ?: "#1E88E5",
+                                        showProfileSelector = profiles.size > 1,
+                                        onSwitchProfile = handleSwitchProfile,
+                                        onNavigate = { optimisticRoute = it },
+                                        onExitApp = handleExitApp
+                                    )
+                                } else if (modernSidebarEnabled) {
                                     ModernSidebarScaffold(
                                         longPressBackHeld = longPressBackHeld,
                                         navController = navController,
@@ -2523,4 +2542,190 @@ object LocaleCache {
 
     @Volatile
     var localeTag: String = UNSET
+}
+
+
+/**
+ * Moire : menu principal en barre horizontale en haut de l'écran (façon Netflix).
+ * Haut sur la télécommande depuis le contenu, ou « Retour », amène le focus sur la barre ;
+ * « Retour » depuis la barre quitte l'application.
+ */
+@Composable
+private fun TopNavigationScaffold(
+    longPressBackHeld: MutableState<Boolean>,
+    navController: NavHostController,
+    startDestination: String,
+    currentRoute: String?,
+    rootRoutes: Set<String>,
+    drawerItems: List<DrawerItem>,
+    selectedDrawerRoute: String?,
+    activeProfileName: String,
+    activeProfileColorHex: String,
+    showProfileSelector: Boolean,
+    onSwitchProfile: () -> Unit,
+    onNavigate: (String) -> Unit,
+    onExitApp: () -> Unit
+) {
+    val showBar = currentRoute in rootRoutes
+    val itemFocusRequesters = remember(drawerItems) { drawerItems.map { FocusRequester() } }
+    val contentFocusRequester = remember { FocusRequester() }
+    var barHasFocus by remember { mutableStateOf(false) }
+
+    LaunchedEffect(currentRoute) {
+        longPressBackHeld.value = false
+    }
+
+    BackHandler(enabled = showBar && !barHasFocus) {
+        val index = drawerItems.indexOfFirst { it.route == selectedDrawerRoute }.coerceAtLeast(0)
+        runCatching { itemFocusRequesters.getOrNull(index)?.requestFocus() }
+    }
+    BackHandler(enabled = showBar && barHasFocus) {
+        if (longPressBackHeld.value) return@BackHandler
+        onExitApp()
+    }
+
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(NuvioTheme.colors.Background)
+    ) {
+        if (showBar) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(start = 48.dp, end = 48.dp, top = 18.dp, bottom = 10.dp)
+                    .onFocusChanged { barHasFocus = it.hasFocus },
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Image(
+                    painter = painterResource(R.drawable.app_logo_wordmark),
+                    contentDescription = null,
+                    modifier = Modifier
+                        .height(26.dp)
+                        .padding(end = 26.dp)
+                )
+                drawerItems.forEachIndexed { index, item ->
+                    TopNavigationItem(
+                        item = item,
+                        selected = item.route == selectedDrawerRoute,
+                        modifier = Modifier.focusRequester(itemFocusRequesters[index]),
+                        onClick = {
+                            onNavigate(item.route)
+                            navigateToDrawerRoute(navController, currentRoute, item.route)
+                        }
+                    )
+                }
+                Spacer(modifier = Modifier.weight(1f))
+                if (showProfileSelector && activeProfileName.isNotEmpty()) {
+                    val profileColor = runCatching {
+                        Color(android.graphics.Color.parseColor(activeProfileColorHex))
+                    }.getOrDefault(Color(0xFF1E88E5))
+                    Surface(
+                        onClick = onSwitchProfile,
+                        shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(CircleShape),
+                        colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
+                            containerColor = profileColor,
+                            focusedContainerColor = profileColor
+                        ),
+                        border = androidx.tv.material3.ClickableSurfaceDefaults.border(
+                            focusedBorder = androidx.tv.material3.Border(
+                                border = androidx.compose.foundation.BorderStroke(2.dp, Color.White),
+                                shape = CircleShape
+                            )
+                        ),
+                        modifier = Modifier.size(38.dp)
+                    ) {
+                        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                            Text(
+                                text = activeProfileName.take(1).uppercase(),
+                                color = Color.White,
+                                fontSize = 16.sp
+                            )
+                        }
+                    }
+                }
+            }
+        }
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .weight(1f)
+        ) {
+            CompositionLocalProvider(LocalContentFocusRequester provides contentFocusRequester) {
+                NuvioNavHost(
+                    navController = navController,
+                    startDestination = startDestination,
+                    hideBuiltInHeaders = false,
+                    discoverIsRoot = Screen.Discover.route in rootRoutes
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun TopNavigationItem(
+    item: DrawerItem,
+    selected: Boolean,
+    modifier: Modifier = Modifier,
+    onClick: () -> Unit
+) {
+    var isFocused by remember { mutableStateOf(false) }
+    val contentColor = when {
+        isFocused -> Color.Black
+        selected -> NuvioTheme.colors.TextPrimary
+        else -> NuvioTheme.colors.TextSecondary
+    }
+    Surface(
+        onClick = onClick,
+        modifier = modifier.onFocusChanged { isFocused = it.isFocused },
+        shape = androidx.tv.material3.ClickableSurfaceDefaults.shape(RoundedCornerShape(50)),
+        colors = androidx.tv.material3.ClickableSurfaceDefaults.colors(
+            containerColor = Color.Transparent,
+            focusedContainerColor = Color.White,
+            contentColor = contentColor,
+            focusedContentColor = Color.Black
+        ),
+        scale = androidx.tv.material3.ClickableSurfaceDefaults.scale(focusedScale = 1.04f)
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                when {
+                    item.iconRes != null -> Icon(
+                        painter = painterResource(item.iconRes),
+                        contentDescription = null,
+                        tint = contentColor,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    item.icon != null -> Icon(
+                        imageVector = item.icon,
+                        contentDescription = null,
+                        tint = contentColor,
+                        modifier = Modifier.size(18.dp)
+                    )
+                }
+                Spacer(modifier = Modifier.width(8.dp))
+                Text(
+                    text = item.label,
+                    color = contentColor,
+                    fontSize = 15.sp,
+                    maxLines = 1
+                )
+            }
+            Box(
+                modifier = Modifier
+                    .padding(top = 4.dp)
+                    .width(18.dp)
+                    .height(2.dp)
+                    .background(
+                        if (selected && !isFocused) NuvioTheme.colors.Secondary else Color.Transparent,
+                        RoundedCornerShape(1.dp)
+                    )
+            )
+        }
+    }
 }

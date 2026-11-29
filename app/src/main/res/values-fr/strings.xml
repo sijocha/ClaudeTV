@@ -3583,4 +3583,6 @@
     </plurals>
     <string name="auth_moire_use_qr">Se connecter avec le QR code</string>
     <string name="auth_moire_use_email">Se connecter avec e-mail et mot de passe</string>
+    <string name="layout_moire_top_navigation">Menu en haut</string>
+    <string name="layout_moire_top_navigation_sub">Afficher le menu principal dans une barre en haut de l’écran au lieu de la barre latérale.</string>
 </resources>

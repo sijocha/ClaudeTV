@@ -3583,4 +3583,6 @@
     </plurals>
     <string name="auth_moire_use_qr">Sign in with QR code</string>
     <string name="auth_moire_use_email">Sign in with email</string>
+    <string name="layout_moire_top_navigation">Top menu bar</string>
+    <string name="layout_moire_top_navigation_sub">Show the main menu as a bar at the top of the screen instead of the sidebar.</string>
 </resources>
